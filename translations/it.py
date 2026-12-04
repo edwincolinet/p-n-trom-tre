@@ -357,6 +357,34 @@ TRANSLATIONS = {
                                            "Verifica automatica degli aggiornamenti attivata.",
     "Vérification automatique des mises à jour désactivée.":
                                            "Verifica automatica degli aggiornamenti disattivata.",
+    "Installer maintenant":                "Installa ora",
+    "Mettre à jour":                       "Aggiorna",
+    "Mettre à jour quand même ?":          "Aggiornare comunque?",
+    "Recherche de la mise à jour…":        "Ricerca dell'aggiornamento…",
+    "Aucune mise à jour disponible ou aucune connexion réseau.":
+                                           "Nessun aggiornamento disponibile o nessuna connessione di rete.",
+    "Aucun installeur plus récent trouvé dans le dossier configuré.":
+        "Nessun installer più recente trovato nella cartella configurata.",
+    "Installer {nom} et redémarrer l'application ?":
+                                           "Installare {nom} e riavviare l'applicazione?",
+    "Télécharger et installer la version {tag} ?\n"
+    "L'application va se fermer puis redémarrer.":
+        "Scaricare e installare la versione {tag}?\n"
+        "L'applicazione si chiuderà e poi si riavvierà.",
+    "Téléchargement de la mise à jour":    "Download dell'aggiornamento",
+    "Téléchargement…":                     "Download in corso…",
+    "Mise à jour annulée.":                "Aggiornamento annullato.",
+    "Erreur de mise à jour":               "Errore di aggiornamento",
+    "Le fichier téléchargé ne correspond pas à l'empreinte "
+    "publiée — installation annulée par sécurité.":
+        "Il file scaricato non corrisponde all'impronta "
+        "pubblicata — installazione annullata per sicurezza.",
+    "L'intégrité du fichier téléchargé n'a pas pu être "
+    "vérifiée (empreinte absente de la release).\n"
+    "Installer quand même ?":
+        "Non è stato possibile verificare l'integrità del file "
+        "scaricato (impronta assente dalla release).\n"
+        "Installare comunque?",
 
     # ── Progetto di esempio ───────────────────────────────────────────
     "Mission d'exemple ouverte en lecture seule. "

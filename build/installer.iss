@@ -62,3 +62,22 @@ Name: "{userdesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename:
 
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "Lancer {#MyAppName}"; Flags: nowait postinstall skipifsilent
+; Mise à jour auto depuis l'app (ReglagesMixin.action_install_update) :
+; silencieuse par défaut (skipifsilent ci-dessus la saute), mais l'appli
+; doit redémarrer après s'être mise à jour elle-même. Le paramètre
+; /RELAUNCH (propre à ce projet, absent des déploiements IT silencieux
+; habituels) active ce second lancement UNIQUEMENT quand il est passé
+; explicitement — un déploiement de poste classique (/VERYSILENT sans
+; /RELAUNCH) ne relance jamais l'app toute seule.
+Filename: "{app}\{#MyAppExe}"; Flags: nowait; Check: DoitRelancerApresMAJSilencieuse
+
+[Code]
+function DoitRelancerApresMAJSilencieuse(): Boolean;
+var
+  i: Integer;
+begin
+  Result := False;
+  for i := 1 to ParamCount do
+    if CompareText(ParamStr(i), '/RELAUNCH') = 0 then
+      Result := True;
+end;

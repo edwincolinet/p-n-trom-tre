@@ -363,6 +363,34 @@ TRANSLATIONS = {
                                            "Automatic update check enabled.",
     "Vérification automatique des mises à jour désactivée.":
                                            "Automatic update check disabled.",
+    "Installer maintenant":                "Install now",
+    "Mettre à jour":                       "Update",
+    "Mettre à jour quand même ?":          "Update anyway?",
+    "Recherche de la mise à jour…":        "Looking for an update…",
+    "Aucune mise à jour disponible ou aucune connexion réseau.":
+                                           "No update available or no network connection.",
+    "Aucun installeur plus récent trouvé dans le dossier configuré.":
+        "No newer installer found in the configured folder.",
+    "Installer {nom} et redémarrer l'application ?":
+                                           "Install {nom} and restart the application?",
+    "Télécharger et installer la version {tag} ?\n"
+    "L'application va se fermer puis redémarrer.":
+        "Download and install version {tag}?\n"
+        "The application will close then restart.",
+    "Téléchargement de la mise à jour":    "Downloading the update",
+    "Téléchargement…":                     "Downloading…",
+    "Mise à jour annulée.":                "Update cancelled.",
+    "Erreur de mise à jour":               "Update error",
+    "Le fichier téléchargé ne correspond pas à l'empreinte "
+    "publiée — installation annulée par sécurité.":
+        "The downloaded file does not match the published checksum — "
+        "installation cancelled for safety.",
+    "L'intégrité du fichier téléchargé n'a pas pu être "
+    "vérifiée (empreinte absente de la release).\n"
+    "Installer quand même ?":
+        "The integrity of the downloaded file could not be "
+        "verified (checksum missing from the release).\n"
+        "Install anyway?",
 
     # ── Mission d'exemple ─────────────────────────────────────────────
     "Mission d'exemple ouverte en lecture seule. "
