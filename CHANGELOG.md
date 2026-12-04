@@ -3,6 +3,17 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## 3.8.1 — 2026-12-04 (mise à jour auto)
+
+### Interne
+
+- **Mise à jour silencieuse depuis l'app** (Windows) : bouton « Installer
+  maintenant » sur la bannière de mise à jour — télécharge l'installeur de
+  la dernière release GitHub (ou le localise dans le dossier partagé du
+  cabinet), vérifie son empreinte SHA256, l'installe en silencieux et
+  relance l'app. Jusqu'ici, la mise à jour imposait de télécharger
+  l'installeur et de remplacer l'ancienne version à la main.
+
 ## 3.8.0 — 2026-11-23 (saisie terrain et exports)
 
 ### Saisie « terrain » : diamètre sur écorce, écorce locale
