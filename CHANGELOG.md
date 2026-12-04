@@ -3,8 +3,13 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## Non publié — comparaison (ré-inspection)
+## 3.9.0 — 2026-12-04 (comparaison ré-inspection)
 
+- **Mise à jour silencieuse depuis l'app** (Windows) : bouton « Installer
+  maintenant » sur la bannière de mise à jour — télécharge l'installeur de
+  la dernière release GitHub (ou le localise dans le dossier partagé du
+  cabinet), vérifie son empreinte SHA256, l'installe en silencieux et
+  relance l'app (déjà publié en 3.8.1, embarqué ici aussi).
 - **La croissance ne masque plus la progression** : le verdict porte sur
   l'avancée de la dégradation, mesurée par rapport au centre du tronc
   (altération interne et fond des dégradations externes). Le t/R minimal reste
