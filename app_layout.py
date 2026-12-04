@@ -114,6 +114,7 @@ class LayoutMixin(_MixinBase):
         def _open_last_export_file(self) -> None: ...
         def _update_save_indicator(self) -> None: ...
         def _open_update_url(self) -> None: ...
+        def action_install_update(self) -> None: ...
         def _dismiss_update_banner(self) -> None: ...
         def action_restart(self) -> None: ...
         def _dismiss_restart_banner(self) -> None: ...
@@ -760,10 +761,26 @@ class LayoutMixin(_MixinBase):
             font=font_small_bold())
         self._update_banner_lbl.pack(side="left")
         self._update_banner_url = ""
-        ttk.Button(
-            self._update_banner, text=_("Télécharger"), style="Accent.TButton",
-            command=self._open_update_url,
-        ).pack(side="left", padx=(10, 0))
+        # « Installer maintenant » : mise à jour silencieuse (télécharge,
+        # vérifie l'empreinte, lance l'installeur et redémarre l'app) —
+        # seulement là où c'est possible : binaire figé (PyInstaller/Nuitka,
+        # pas un lancement depuis les sources) et Windows (seule plateforme
+        # avec un installeur Inno Setup aujourd'hui). Ailleurs, seul
+        # « Télécharger » (ouvre la page/le dossier de release) reste offert.
+        if sys.platform == "win32" and getattr(sys, "frozen", False):
+            ttk.Button(
+                self._update_banner, text=_("Installer maintenant"),
+                style="Accent.TButton", command=self.action_install_update,
+            ).pack(side="left", padx=(10, 0))
+            ttk.Button(
+                self._update_banner, text=_("Télécharger"),
+                style="Ghost.TButton", command=self._open_update_url,
+            ).pack(side="left", padx=(6, 0))
+        else:
+            ttk.Button(
+                self._update_banner, text=_("Télécharger"),
+                style="Accent.TButton", command=self._open_update_url,
+            ).pack(side="left", padx=(10, 0))
         ttk.Button(
             self._update_banner, text=ICON_DELETE, style="Ghost.TButton",
             command=self._dismiss_update_banner,

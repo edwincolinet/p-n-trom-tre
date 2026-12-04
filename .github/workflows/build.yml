@@ -170,10 +170,25 @@ jobs:
 
           Remove-Item $certPath
 
+      # Sidecar d'intégrité : `update_checker.find_update_asset` le lit pour
+      # vérifier l'installeur avant exécution silencieuse (mise à jour
+      # auto déclenchée depuis l'app, cf. ReglagesMixin.action_install_update).
+      # Signé ou non, le hash protège contre une release corrompue/altérée
+      # entre la publication et le téléchargement.
+      - name: Calculer le SHA256 de l'installeur
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "dist\installer\Penetrometre-*-Setup.exe" `
+            | Select-Object -First 1
+          $hash = (Get-FileHash $installer.FullName -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "$($installer.FullName).sha256" -Value $hash -NoNewline -Encoding ascii
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: windows-installer
-          path: dist/installer/Penetrometre-*-Setup.exe
+          path: |
+            dist/installer/Penetrometre-*-Setup.exe
+            dist/installer/Penetrometre-*-Setup.exe.sha256
 
   # ──────────────────────────────────────────────
   # macOS arm64 (Apple Silicon, M1/M2/M3)
