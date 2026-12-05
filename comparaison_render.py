@@ -437,14 +437,13 @@ _LEGENDE_EVO = (
     ("degrade", "rot", "Bois dégradé"),
     ("ecorce", "bark", "Écorce"),
     ("sondage", "arrow", "Sondage"),
-    ("bois_neuf", f"solid:{COLOR_NEW_WOOD}", "Bois formé depuis"),
     ("progression", f"solid:{_ORANGE_HEX}", "Progression"),
     ("recouvrement", f"solid:{_VERT_HEX}", "Recouvrement"),
     ("ecart", "hatch:{}:#{:02X}{:02X}{:02X}".format(_ECART_HEX, *_ECART_TRAIT),
      "Écart de mesure"),
 )
 # Légende compacte (onglet, PDF) : seulement ce qui est propre à l'évolution.
-_COMPACTE = ("bois_neuf", "progression", "recouvrement", "ecart")
+_COMPACTE = ("progression", "recouvrement", "ecart")
 
 
 def _evo_legende_complete(d: Any, f_base: Any, cur_b: "Brin", size: int,
@@ -477,14 +476,14 @@ def _evo_legende_compacte(d: Any, f_base: Any, size: int,
                           avec_ref: bool, non_comparable: bool) -> None:
     """Légende compacte (dessin de l'onglet Évolution, page 1 du PDF) : en
     bas À GAUCHE, seuls les éléments propres à l'évolution **réellement
-    présents** (bois formé, progression, recouvrement, écart de mesure)."""
+    présents** (progression, recouvrement, écart de mesure)."""
     sf = f_base(int(size * 0.030), "sans")
     line_h = int(size * 0.04)
     x0 = int(size * 0.02)
     sw_w, sw_h = max(20, int(size * 0.035)), max(16, int(size * 0.028))
-    couleurs = {"bois_neuf": COLOR_NEW_WOOD, "progression": _ORANGE,
+    couleurs = {"progression": _ORANGE,
                 "recouvrement": _VERT, "ecart": _ECART}
-    libelles = {"bois_neuf": "bois formé depuis", "progression": "progression",
+    libelles = {"progression": "progression",
                 "recouvrement": "recouvrement",
                 "ecart": "écart de mesure/extrapolation"}
     lines: List[str] = []
