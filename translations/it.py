@@ -1159,8 +1159,6 @@ TRANSLATIONS = {
         "Generazione dei confronti…",
     "PDF d'évolution enregistré ({n} arbre(s))":
         "PDF di evoluzione salvato ({n} albero/i)",
-    "≈ écart de mesure":
-        "≈ scarto di misura",
     (
         "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
         "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "

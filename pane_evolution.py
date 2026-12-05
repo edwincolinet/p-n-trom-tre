@@ -94,8 +94,7 @@ def _paire_du_brin(ref: Campagne, cur: Campagne, brin: Optional[Brin]
 def _cellule_cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ +{d.progression:.1f}"
-    if d.anomalie:
-        return _("≈ écart de mesure")
+    # Un écart de mesure (recul impossible) compte comme stable : « = ».
     if d.recouverte:
         return _("✓ recouverte")
     if d.non_resondee:

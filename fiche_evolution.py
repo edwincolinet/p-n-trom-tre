@@ -138,8 +138,6 @@ def _etat(classe: Optional[str], tr: Optional[float]) -> str:
 def _cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ progression {d.progression:+.1f} cm"
-    if d.anomalie:
-        return "≈ écart de mesure (stable)"
     if d.recouverte:
         return "✓ recouverte"
     if d.non_resondee:
@@ -169,10 +167,10 @@ def _page_dessins(ctx: _Contexte, sous_titre: str, ref_img: Any,
     pg.image(evo_img, (W - grand) / 2, y + 28, grand, grand)
     y += 28 + grand + 8
 
-    titre, precisions = verdict_lignes(detail)
+    # Verdict seul : le détail (t/R, directions) est dans les tableaux.
+    titre, _precisions = verdict_lignes(detail)
     y = _texte(pg, y, titre, 22, "sans_bold",
                verdict_couleur(detail) or COLOR_INK, max_lignes=2)
-    y = _texte(pg, y + 4, precisions, 15, max_lignes=4)
     y += 8
     pg.text(_MARGE, y, f"{ref_label} : "
             f"{_etat(detail.classe_ref, detail.tR_min_ref)}",

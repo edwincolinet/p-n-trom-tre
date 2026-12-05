@@ -1175,8 +1175,6 @@ TRANSLATIONS = {
         "Generating comparisons…",
     "PDF d'évolution enregistré ({n} arbre(s))":
         "Evolution PDF saved ({n} tree(s))",
-    "≈ écart de mesure":
-        "≈ measurement gap",
     (
         "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
         "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "
