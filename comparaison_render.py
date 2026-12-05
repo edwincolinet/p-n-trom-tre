@@ -90,14 +90,18 @@ def _hachures(size: Tuple[int, int], pas: int = 8) -> "PILImage":
 
 
 def _peindre_evolution(img: "PILImage", ref_polys: List[Any],
-                       cur_polys: List[Any], couleur_recul: Any) -> None:
+                       cur_polys: List[Any], couleur_recul: Any
+                       ) -> Tuple[bool, bool, bool]:
     """Peint sur `img` la différence entre deux ensembles de zones
     dégradées (polygones écran) : **orange** = dégradé maintenant mais pas à
     la référence (progression), `couleur_recul` (couleur RGB ou image-motif
     de la taille de `img`) = dégradé à la référence mais plus maintenant,
     `COLOR_ROT` = dégradé aux deux campagnes.
     Par masques (et non par simple superposition) : seule façon de montrer
-    à la fois ce qui s'ajoute et ce qui disparaît."""
+    à la fois ce qui s'ajoute et ce qui disparaît.
+
+    Renvoie `(recul, ajout, commun)` : chaque zone est-elle réellement
+    visible ? (légende dynamique)."""
     from PIL import Image as _Image
     from PIL import ImageChops, ImageDraw
     m_ref = _Image.new("L", img.size, 0)
@@ -106,9 +110,14 @@ def _peindre_evolution(img: "PILImage", ref_polys: List[Any],
         dm = ImageDraw.Draw(mask)
         for pts in polys:
             dm.polygon(pts, fill=255)
-    img.paste(couleur_recul, mask=ImageChops.subtract(m_ref, m_cur))
-    img.paste(_ORANGE, mask=ImageChops.subtract(m_cur, m_ref))
-    img.paste(COLOR_ROT, mask=ImageChops.multiply(m_ref, m_cur))
+    recul = ImageChops.subtract(m_ref, m_cur)
+    ajout = ImageChops.subtract(m_cur, m_ref)
+    commun = ImageChops.multiply(m_ref, m_cur)
+    img.paste(couleur_recul, mask=recul)
+    img.paste(_ORANGE, mask=ajout)
+    img.paste(COLOR_ROT, mask=commun)
+    return (recul.getbbox() is not None, ajout.getbbox() is not None,
+            commun.getbbox() is not None)
 
 
 def render_evolution_section(ref_arbre: "Arbre", cur_arbre: "Arbre",
@@ -228,17 +237,18 @@ def render_evolution_section_brin(ref_b: Optional["Brin"], cur_b: "Brin",
                font=f(54, "serif_bold"), fill=COLOR_RENDER_ACCENT,
                anchor="mm")
 
-    _evo_couches(img, d, f, ref_b, cur_b, cx, cy, scale, ds, port=port,
-                 meche=meche, show_sondages=show_sondages,
-                 show_cernes=show_cernes)
+    presents = _evo_couches(img, d, f, ref_b, cur_b, cx, cy, scale, ds,
+                            port=port, meche=meche,
+                            show_sondages=show_sondages,
+                            show_cernes=show_cernes)
 
     if show_title:
-        _evo_legende_complete(d, f_base, cur_b, size, caption_h,
+        _evo_legende_complete(d, f_base, cur_b, size, caption_h, presents,
                               avec_ref=ref_b is not None,
-                              show_sondages=show_sondages,
                               non_comparable=non_comparable)
     else:
-        _evo_legende_compacte(d, f_base, size, avec_ref=ref_b is not None,
+        _evo_legende_compacte(d, f_base, size, presents,
+                              avec_ref=ref_b is not None,
                               non_comparable=non_comparable)
     return img
 
@@ -279,13 +289,18 @@ def _evo_cadrage(cur_b: "Brin", size: int, ds: float, *, show_title: bool,
 def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
                  cur_b: "Brin", cx: float, cy: float, scale: float,
                  ds: float, *, port: str, meche: float,
-                 show_sondages: bool, show_cernes: bool = False) -> None:
+                 show_sondages: bool, show_cernes: bool = False
+                 ) -> "set[str]":
     """Peint les couches de la section d'évolution, du fond vers le premier
     plan : écorce + bois sain, bois neuf, cernes (si `show_cernes`),
     dégradations externes (diff réf → courant), cavité interne (diff),
     repères (ticks, cardinales), sondages (si `show_sondages`), échelle
     radiale. Les cernes passent SOUS les zones dégradées, comme dans la
-    section réelle (`pil_render._pil_draw_brin`)."""
+    section réelle (`pil_render._pil_draw_brin`).
+
+    Renvoie les éléments **réellement peints** (clés de `_LEGENDE_EVO`),
+    pour que la légende n'affiche que ceux-là."""
+    presents: "set[str]" = {"sain"}
     from diagnostic import compute_alteration_par_grade
 
     rot = cur_b.rotation_grades
@@ -329,8 +344,11 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
         rw = R * scale
         d.ellipse([cx - rw, cy - rw, cx + rw, cy + rw], fill=COLOR_WOOD)
 
+    if ep > 0:
+        presents.add("ecorce")
     # Bois formé depuis la référence (anneau plus clair).
     if ref_b is not None and R > ref_b.rayon_tronc_cm:
+        presents.add("bois_neuf")
         d.polygon(ring_polygon_points(
             contour_polygon(R_of, cx, cy, scale, rotation_grades=rot),
             contour_polygon(ref_b.rayon_a_grade, cx, cy, scale,
@@ -360,8 +378,12 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     croissance = (max(0.0, cur_b.rayon_tronc_cm - ref_b.rayon_tronc_cm)
                   if ref_b is not None else 0.0)
     cal_ref = [croissance if d.recouverte else 0.0 for d in ref_degs]
-    _peindre_evolution(img, _ext_polys(ref_degs, cal_ref),
-                       _ext_polys(cur_b.degradations_externes, cal_cur), _VERT)
+    recul, ajout, commun = _peindre_evolution(
+        img, _ext_polys(ref_degs, cal_ref),
+        _ext_polys(cur_b.degradations_externes, cal_cur), _VERT)
+    presents |= {k for k, v in (("recouvrement", recul),
+                                ("progression", ajout),
+                                ("degrade", commun)) if v}
 
     for deg, cal in zip(cur_b.degradations_externes, cal_cur):
         if deg.recouverte:
@@ -370,26 +392,21 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
                 rotation_grades=rot, cal_cm=cal)
             if bourrelet:
                 d.polygon(bourrelet, fill=_VERT, outline=COLOR_BARK)
+                presents.add("recouvrement")
 
     # Cavité interne (`cavity_polygon` = primitive du rendu réel, Catmull-Rom
     # centrée) : orange = anneau creusé depuis la réf., gris hachuré = cavité
     # en recul — impossible, donc écart de mesure ou d'extrapolation (compté
     # comme stable dans les chiffres et le verdict).
-    _peindre_evolution(
+    recul, ajout, commun = _peindre_evolution(
         img,
         [cavity_polygon(ref_alt, cx, cy, scale, rotation_grades=rot)]
         if any(a > 0 for a in ref_alt) else [],
         [cavity_polygon(cur_alt, cx, cy, scale, rotation_grades=rot)]
         if any(a > 0 for a in cur_alt) else [],
         _hachures(img.size, max(8, int(8 * ds))))
-
-    # Contour de l'ancienne cavité, en tireté.
-    if ref_b is not None and any(a > 0 for a in ref_alt):
-        bord = cavity_polygon(ref_alt, cx, cy, scale, rotation_grades=rot)
-        bord.append(bord[0])
-        for i in range(0, len(bord) - 1, 4):
-            d.line(bord[i:i + 3], fill=(255, 255, 255),
-                   width=max(2, int(2 * ds)))
+    presents |= {k for k, v in (("ecart", recul), ("progression", ajout),
+                                ("degrade", commun)) if v}
 
     d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(230, 230, 226))
 
@@ -398,40 +415,51 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     _pil_draw_ticks(d, cx, cy, r_ext_of, scale)
     _pil_draw_cardinales(d, f, cx, cy, r_ext_of, scale)
 
-    if show_sondages:
+    if show_sondages and cur_b.sondages:
         bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * ds))
         _pil_draw_sondages(d, f, cur_b, port, meche, cx, cy, R, scale, bullet_r)
+        presents.add("sondage")
 
     # Échelle radiale (premier plan, comme la section réelle) : esquive une
     # flèche de sondage seulement si `show_sondages` (sinon plein Est).
     _pil_draw_echelle_radiale(d, f, cur_b, cx, cy, scale, ds,
                               show_sondages=show_sondages)
+    return presents
+
+
+# Éléments propres à la section d'évolution, dans l'ordre de la légende :
+# clé de présence (`_evo_couches`) → (kind de pastille, libellé).
+_LEGENDE_EVO = (
+    ("sain", "wood", "Bois sain"),
+    ("degrade", "rot", "Bois dégradé"),
+    ("ecorce", "bark", "Écorce"),
+    ("sondage", "arrow", "Sondage"),
+    ("bois_neuf", f"solid:{COLOR_NEW_WOOD}", "Bois formé depuis"),
+    ("progression", f"solid:{_ORANGE_HEX}", "Progression"),
+    ("recouvrement", f"solid:{_VERT_HEX}", "Recouvrement"),
+    ("ecart", "hatch:{}:#{:02X}{:02X}{:02X}".format(_ECART_HEX, *_ECART_TRAIT),
+     "Écart de mesure"),
+)
+# Légende compacte (onglet, PDF) : seulement ce qui est propre à l'évolution.
+_COMPACTE = ("bois_neuf", "progression", "recouvrement", "ecart")
 
 
 def _evo_legende_complete(d: Any, f_base: Any, cur_b: "Brin", size: int,
-                          caption_h: int, *, avec_ref: bool,
-                          show_sondages: bool,
-                          non_comparable: bool) -> None:
-    """Légende complète de l'export PNG « rapport » (`show_title=True`) :
-    Bois sain / dégradé / écorce / sondage + « Progression » (orange),
-    « Recouvrement » (vert) et « Écart de mesure » (gris) ; note si pas de
-    référence exploitable."""
+                          caption_h: int, presents: "set[str]", *,
+                          avec_ref: bool, non_comparable: bool) -> None:
+    """Légende complète de l'export PNG/JPEG « rapport » (`show_title=True`)
+    : **dynamique**, seuls les éléments réellement peints (`presents`) ;
+    note si pas de référence exploitable."""
     legend_y = size - caption_h + int(size * 0.012)
-    extra_items = ((("Progression", _ORANGE_HEX),
-                    ("Recouvrement", _VERT_HEX),
-                    ("Écart de mesure", _ECART_HEX))
-                   if avec_ref else ())
+    items = [(kind, label) for cle, kind, label in _LEGENDE_EVO
+             if cle in presents]
     # `height` pilote la taille de police/pastille de la légende, PAS le
     # cadrage (qui reste `width=size`, le vrai canevas) : à `size` réel
-    # (2400), les 5 items possibles (sain/dégradé/écorce/sondage/perdu)
-    # débordent du canevas si la police suit `size` — même artifice que
-    # `fiche_pdf` (légende dimensionnée sur une hauteur fixe, collée sur
-    # une page plus large qu'elle).
-    legend_font_h = int(size * 0.6)
+    # (2400), la police suivant `size` déborderait du canevas.
+    legend_font_h = int(size * (0.6 if len(items) <= 6 else 0.5))
     _draw_horizontal_legend_pil(d, cur_b, y_top=legend_y, width=size,
                                 height=legend_font_h, font_fn=f_base,
-                                show_sondage_item=show_sondages,
-                                show_classes=False, extra_items=extra_items)
+                                show_classes=False, items=items)
     if not avec_ref:
         note_font = f_base(int(size * 0.022), "sans")
         d.text((size * 0.5, legend_y + int(size * 0.06)),
@@ -441,41 +469,48 @@ def _evo_legende_complete(d: Any, f_base: Any, cur_b: "Brin", size: int,
                font=note_font, fill=COLOR_MUTED, anchor="mm")
 
 
-def _evo_legende_compacte(d: Any, f_base: Any, size: int, *,
+def _evo_legende_compacte(d: Any, f_base: Any, size: int,
+                          presents: "set[str]", *,
                           avec_ref: bool, non_comparable: bool) -> None:
-    """Légende d'origine, compacte, conservée pour les usages existants
-    (dessin de l'onglet Évolution, page PDF à 3 colonnes) : ces vues
-    affichent déjà les dates autour du dessin, pas besoin de la légende complète ici,
-    et le cadrage doit rester identique aux colonnes voisines. En bas À
-    GAUCHE : centrée, elle passait sous la lettre cardinale « S » ; dans le
-    coin elle reste lisible sans toucher au cadrage."""
+    """Légende compacte (dessin de l'onglet Évolution, page 1 du PDF) : en
+    bas À GAUCHE, seuls les éléments propres à l'évolution **réellement
+    présents** (bois formé, progression, recouvrement, écart de mesure)."""
     sf = f_base(int(size * 0.030), "sans")
     line_h = int(size * 0.04)
     x0 = int(size * 0.02)
-    if avec_ref:
-        lines: List[str] = []
-        entries = [(_ORANGE, "progression"), (_VERT, "recouvrement"),
-                   (_ECART, "écart de mesure/extrapolation")]
-    elif non_comparable:
+    sw_w, sw_h = max(20, int(size * 0.035)), max(16, int(size * 0.028))
+    couleurs = {"bois_neuf": COLOR_NEW_WOOD, "progression": _ORANGE,
+                "recouvrement": _VERT, "ecart": _ECART}
+    libelles = {"bois_neuf": "bois formé depuis", "progression": "progression",
+                "recouvrement": "recouvrement",
+                "ecart": "écart de mesure/extrapolation"}
+    lines: List[str] = []
+    entries = [(cle, couleurs[cle], libelles[cle]) for cle in _COMPACTE
+               if avec_ref and cle in presents]
+    if non_comparable:
         lines = [_("hauteurs différentes"), _("— état courant seul")]
-        entries = []
-    else:
+    elif not avec_ref:
         lines = [_("pas de brin de référence"), _("— état courant seul")]
-        entries = []
-    n_lines = len(entries) or len(lines)
+    n_lines = len(entries) + len(lines)
+    if not n_lines:
+        return
     cap_y = size - n_lines * line_h - 8
-    for k, (col, libelle) in enumerate(entries):
+    for k, (cle, col, libelle) in enumerate(entries):
         y0 = cap_y + k * line_h
-        d.rectangle([x0, y0, x0 + 20, y0 + 16], fill=col,
+        d.rectangle([x0, y0, x0 + sw_w, y0 + sw_h], fill=col,
                     outline=(150, 150, 146))
-        if col == _ECART:
-            for k2 in (4, 10, 16):
-                d.line([(x0 + k2 - 4, y0 + 15), (x0 + k2 + 4, y0 + 1)],
-                       fill=_ECART_TRAIT, width=2)
-        d.text((x0 + 26, y0 + 8), libelle, font=sf, fill=COLOR_MUTED,
-               anchor="lm")
+        if cle == "ecart":
+            pas = max(6, sw_w // 3)
+            for xh in range(x0 - sw_h, x0 + sw_w, pas):
+                xa, xb = max(xh, x0), min(xh + sw_h, x0 + sw_w)
+                if xb > xa:
+                    d.line([(xa, y0 + sw_h - (xa - xh)),
+                            (xb, y0 + sw_h - (xb - xh))],
+                           fill=_ECART_TRAIT, width=2)
+        d.text((x0 + sw_w + 6, y0 + sw_h / 2), libelle, font=sf,
+               fill=COLOR_MUTED, anchor="lm")
     for i, ln in enumerate(lines):
-        d.text((x0, cap_y + 8 + i * line_h), ln, font=sf,
+        d.text((x0, cap_y + (len(entries) + i) * line_h + 8), ln, font=sf,
                fill=COLOR_MUTED, anchor="lm")
 
 

@@ -75,8 +75,9 @@ class _Contexte:
         self.logo_path = logo_path
         self.cabinet_name = cabinet_name
 
-    def nouvelle_page(self, sous_titre: str) -> "Tuple[_Page, float]":
-        self.pdf.add_page()
+    def nouvelle_page(self, sous_titre: str,
+                      paysage: bool = False) -> "Tuple[_Page, float]":
+        self.pdf.add_page(orientation="L" if paysage else "P")
         pg = _Page(self.pdf)
         y = _draw_en_tete(pg, self.chantier, self.logo_path, _MARGE, _MARGE,
                           titre=_TITRE)
@@ -84,7 +85,8 @@ class _Contexte:
                 COLOR_INK)
         y += 48
         pg.text(_MARGE, y, _fit_text(pg, sous_titre, 18, "sans",
-                                     W - 2 * _MARGE), 18, "sans", COLOR_MUTED)
+                                     pg.pdf.w - 2 * _MARGE), 18, "sans",
+                COLOR_MUTED)
         y += 36
         _draw_footer(pg, self.arbre, self.chantier, self.cabinet_name, _MARGE)
         return pg, y
@@ -93,7 +95,7 @@ class _Contexte:
 def _texte(pg: _Page, y: float, texte: str, taille: float,
            style: str = "sans", couleur: Any = COLOR_INK,
            max_lignes: int = 4) -> float:
-    for ligne in _wrap_lines(pg, texte, taille, style, W - 2 * _MARGE,
+    for ligne in _wrap_lines(pg, texte, taille, style, pg.pdf.w - 2 * _MARGE,
                              max_lines=max_lignes):
         pg.text(_MARGE, y, ligne, taille, style, couleur)
         y += taille * 1.4
@@ -109,6 +111,7 @@ def _tableau(pg: _Page, y: float, entetes: Sequence[str],
              lignes: "Sequence[Sequence[str]]",
              parts: Sequence[float], row_h: int = 32) -> float:
     """Tableau pleine largeur ; `parts` = largeurs relatives."""
+    W = pg.pdf.w
     largeur = W - 2 * _MARGE
     xs = [float(_MARGE)]
     for part in parts:
@@ -148,24 +151,27 @@ def _cavite(d: DirectionDelta) -> str:
 def _page_dessins(ctx: _Contexte, sous_titre: str, ref_img: Any,
                   cur_img: Any, evo_img: Any, detail: ComparaisonDetail,
                   ref_label: str, cur_label: str) -> None:
-    pg, y = ctx.nouvelle_page(sous_titre)
-    cote, ecart = 540, W - 2 * _MARGE - 2 * 540
-    for i, (titre, img) in enumerate(((f"Référence — {ref_label}", ref_img),
-                                      (f"Actuel — {cur_label}", cur_img))):
-        x = _MARGE + i * (cote + ecart)
-        pg.text(x + cote / 2, y, titre, 18, "sans_bold", COLOR_INK,
+    # Paysage : les trois dessins côte à côte, l'évolution en plus grand.
+    pg, y = ctx.nouvelle_page(sous_titre, paysage=True)
+    largeur = pg.pdf.w - 2 * _MARGE
+    cote, grand = 460, 640
+    ecart = (largeur - 2 * cote - grand) / 2
+    colonnes = ((f"Référence — {ref_label}", ref_img, cote),
+                (f"Actuel — {cur_label}", cur_img, cote),
+                ("Évolution", evo_img, grand))
+    x = float(_MARGE)
+    for titre, img, taille in colonnes:
+        haut = y + (grand - taille) / 2     # centrés verticalement
+        pg.text(x + taille / 2, haut, titre, 18, "sans_bold", COLOR_INK,
                 anchor="mt")
         if img is None:
-            pg.text(x + cote / 2, y + 28 + cote / 2,
+            pg.text(x + taille / 2, haut + 28 + taille / 2,
                     _("pas de brin de référence"), 18, "sans", COLOR_MUTED,
                     anchor="mm")
         else:
-            pg.image(img, x, y + 28, cote, cote)
-    y += 28 + cote + 6
-    grand = 580
-    pg.text(W / 2, y, "Évolution", 18, "sans_bold", COLOR_INK, anchor="mt")
-    pg.image(evo_img, (W - grand) / 2, y + 28, grand, grand)
-    y += 28 + grand + 8
+            pg.image(img, x, haut + 28, taille, taille)
+        x += taille + ecart
+    y += 28 + grand + 12
 
     # Verdict seul : le détail (t/R, directions) est dans les tableaux.
     titre, _precisions = verdict_lignes(detail)
@@ -175,7 +181,7 @@ def _page_dessins(ctx: _Contexte, sous_titre: str, ref_img: Any,
     pg.text(_MARGE, y, f"{ref_label} : "
             f"{_etat(detail.classe_ref, detail.tR_min_ref)}",
             16, "sans_bold", COLOR_INK)
-    pg.text(W / 2, y, f"{cur_label} : "
+    pg.text(pg.pdf.w / 2, y, f"{cur_label} : "
             f"{_etat(detail.classe_cur, detail.tR_min_cur)}",
             16, "sans_bold", COLOR_INK)
 

@@ -213,6 +213,24 @@ class ComparaisonExportPagesTests(unittest.TestCase):
         self.assertNotEqual(rendu(show_sondages=True), nu)
         self.assertNotEqual(rendu(show_cernes=True), nu)
 
+    def test_pdf_evolution_page_des_dessins_en_paysage(self):
+        pdf = self._pdf(self._arbre(1, 8.0), self._arbre(1, 5.0))
+        w1, h1 = pdf.pages[1].dimensions()
+        w2, h2 = pdf.pages[2].dimensions()
+        self.assertGreater(w1, h1)      # page 1 : dessins, paysage
+        self.assertLess(w2, h2)         # page 2 : chiffres, portrait
+
+    def test_legende_d_evolution_dynamique(self):
+        """Sans changement entre les dates : ni orange (progression) ni
+        hachures (écart) dans la légende compacte."""
+        from comparaison_render import _ORANGE, render_evolution_section_brin
+        a = self._arbre(1, 5.0)
+        img = render_evolution_section_brin(a.brins[0], a.brins[0], 400)
+        self.assertNotIn(_ORANGE, {c for _n, c in img.getcolors(1 << 16)})
+        img = render_evolution_section_brin(
+            self._arbre(1, 8.0).brins[0], a.brins[0], 400)
+        self.assertIn(_ORANGE, {c for _n, c in img.getcolors(1 << 16)})
+
     def test_pdf_evolution_ajoute_a_un_document_existant(self):
         """Export de toute la mission : les pages de chaque arbre s'ajoutent
         au même document."""
