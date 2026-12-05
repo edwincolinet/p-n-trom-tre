@@ -217,8 +217,6 @@ TRANSLATIONS = {
         'Confronta',
     'Croissance':
         'Crescita',
-    "Dates de l'onglet Évolution":
-        'Date della scheda Evoluzione',
     'Depuis le précédent':
         'Dal precedente',
     'Dégradation':
@@ -1136,4 +1134,29 @@ TRANSLATIONS = {
         'Tutta la missione (un solo file)',
     'Synthèse mission':
         'Riepilogo della missione',
+    # Export de l'évolution : JPEG et toute la mission
+    "Arbre courant (dates de l'onglet Évolution)":
+        "Albero corrente (date della scheda Evoluzione)",
+    "Toute la mission (dernier relevé de chaque arbre suivi)":
+        "Tutta la missione (ultimo rilievo di ogni albero monitorato)",
+    "Fiche PDF (un seul fichier)":
+        "Scheda PDF (un solo file)",
+    "Évolution (JPEG)":
+        "Evoluzione (JPEG)",
+    "Évolution (PNG, un fichier par arbre)":
+        "Evoluzione (PNG, un file per albero)",
+    "Évolution (JPEG, un fichier par arbre)":
+        "Evoluzione (JPEG, un file per albero)",
+    "Aucun arbre de la mission n'a de relevé antérieur.":
+        "Nessun albero della missione ha un rilievo precedente.",
+    "Dossier des dessins d'évolution":
+        "Cartella dei disegni di evoluzione",
+    "Export PDF de l'évolution":
+        "Esportazione PDF dell'evoluzione",
+    "Export des dessins d'évolution":
+        "Esportazione dei disegni di evoluzione",
+    "Génération des comparaisons…":
+        "Generazione dei confronti…",
+    "PDF d'évolution enregistré ({n} arbre(s))":
+        "PDF di evoluzione salvato ({n} albero/i)",
 }

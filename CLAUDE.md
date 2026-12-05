@@ -322,7 +322,13 @@ penetrometre.py  (Tk + main) ← undo.py
   deux dates, **aucune tolérance de mesure**, bois dégradé jamais « redevenu
   sain » (à vérifier), plaie recouverte = progrès, **hauteurs de sondage
   différentes = refus de conclure** ; UI = onglet Évolution (plus de fenêtre
-  séparée ni de référence en session) ; plan :
+  séparée ni de référence en session) ; le **dessin d'évolution suit les
+  cases « Afficher sondages » et « Afficher les cernes »** comme la section
+  réelle (tout appelant de `render_evolution_section_brin` doit passer
+  `show_sondages`/`show_cernes`/`port`/`meche`, défauts à `False`) ; export
+  de l'évolution : arbre courant (PDF/PNG/JPEG, dates de l'onglet) ou **toute
+  la mission** (PDF unique, PNG/JPEG un fichier par arbre suivi —
+  `campagnes.derniere_paire` = dernier relevé archivé vs actuel) ; plan :
   `.claude/docs/comparaisons-plan.md`) ; case « Afficher sondages » (`var_show_sondages`) gouverne aussi les
   exports ; préconisation = champs genet, **valeur persistée toujours française**
   (`translate_values` / `untranslate_value`) ; synthèse mission =

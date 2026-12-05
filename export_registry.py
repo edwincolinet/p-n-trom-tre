@@ -137,12 +137,30 @@ def export_types() -> Tuple[ExportType, ...]:
                 ExportFormat("csv", "CSV", "action_export_synthesis_csv"),
             )),
         )),
+        # Portée « arbre » : les deux dates choisies dans l'onglet Évolution.
+        # Portée « mission » : chaque arbre ayant un relevé antérieur, son
+        # dernier relevé archivé comparé à l'état actuel (le choix par
+        # défaut de l'onglet). Les portées sans historique sont retirées du
+        # dialogue (`ExportActionsMixin.action_export_choose`).
         ExportType("comparaison", _("Évolution (ré-inspection)"), (
-            ExportScope("comparaison", _("Dates de l'onglet Évolution"), (
+            ExportScope("comparaison",
+                        _("Arbre courant (dates de l'onglet Évolution)"), (
                 ExportFormat("pdf", _("Fiche PDF"),
                              "action_export_comparison_pdf"),
                 ExportFormat("png", _("Évolution (PNG)"),
                              "action_export_comparison_png"),
+                ExportFormat("jpeg", _("Évolution (JPEG)"),
+                             "action_export_comparison_jpeg"),
+            )),
+            ExportScope(SCOPE_MISSION, _(
+                "Toute la mission (dernier relevé de chaque arbre suivi)"), (
+                ExportFormat("pdf", _("Fiche PDF (un seul fichier)"),
+                             "action_export_comparison_pdf_mission"),
+                ExportFormat("png", _("Évolution (PNG, un fichier par arbre)"),
+                             "action_export_comparison_png_mission"),
+                ExportFormat("jpeg",
+                             _("Évolution (JPEG, un fichier par arbre)"),
+                             "action_export_comparison_jpeg_mission"),
             )),
         ), needs_history=True),
     )

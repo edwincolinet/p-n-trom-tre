@@ -434,14 +434,17 @@ class EvolutionPane(ttk.Frame):
                                        show_sondages=show_sondages,
                                        show_cernes=show_cernes)
         return render_evolution_section_brin(
-            ref_b, cur_b, taille,
+            ref_b, cur_b, taille, port=cur.arbre.port_arbre,
+            meche=cur.arbre.meche_cm, show_sondages=show_sondages,
+            show_cernes=show_cernes,
             non_comparable=detail.hauteurs_incompatibles is not None)
 
     def constructeur_export(self, fmt: str, *, cabinet_name: str,
                             logo_path: Optional[str]
                             ) -> Optional[Callable[[], Any]]:
         """Closure qui rend le contenu à exporter pour les dates choisies :
-        document PDF (`fmt="pdf"`) ou images d'évolution (`"png"`). `None`
+        document PDF (`fmt="pdf"`) ou images d'évolution (`"png"`/`"jpeg"`,
+        le format ne change que l'enregistrement). `None`
         sans historique. Tout est relu à l'appel de la closure : la mission
         a pu être enregistrée entre-temps (chemin des photos)."""
         a = self._host._current_arbre()
@@ -460,11 +463,12 @@ class EvolutionPane(ttk.Frame):
             recent = copy.copy(cur.arbre)
             recent.photos_comparaison_ref = a.photos_comparaison_ref
             recent.photos_comparaison_cur = a.photos_comparaison_cur
-            if fmt == "png":
+            if fmt in ("png", "jpeg"):
                 return render_evolution_pngs(
                     chantier.nom, ref.arbre, recent, annees,
                     ref_label=ref.date, cur_label=cur.date,
-                    show_sondages=show)
+                    show_sondages=show,
+                    show_cernes=bool(self._host.var_show_cernes.get()))
             fichier = self._host.current_file
             return construire_pdf_evolution(
                 ref.arbre, recent, annees, ref_label=ref.date,

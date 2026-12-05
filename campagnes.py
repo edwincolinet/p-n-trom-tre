@@ -132,6 +132,15 @@ def serie(arbre: "Arbre", date_courante: str) -> List[Campagne]:
     return [*passes, Campagne(date_courante, arbre)]
 
 
+def derniere_paire(arbre: "Arbre", date_courante: str
+                   ) -> "Optional[tuple[Campagne, Campagne]]":
+    """(dernier relevé archivé, relevé courant) — la comparaison proposée
+    par défaut dans l'onglet Évolution, reprise pour les exports de toute
+    la mission. `None` si l'arbre n'a aucun relevé antérieur."""
+    s = serie(arbre, date_courante)
+    return (s[-2], s[-1]) if len(s) >= 2 else None
+
+
 class Precedent(NamedTuple):
     """Le dernier relevé archivé d'une tige, pour guider la saisie."""
     date: str

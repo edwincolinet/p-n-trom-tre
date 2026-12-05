@@ -216,8 +216,6 @@ TRANSLATIONS = {
         'Compare',
     'Croissance':
         'Growth',
-    "Dates de l'onglet Évolution":
-        'Dates of the Evolution tab',
     'Depuis le précédent':
         'Since the previous one',
     'Dégradation':
@@ -1149,4 +1147,29 @@ TRANSLATIONS = {
         'Whole mission (single file)',
     'Synthèse mission':
         'Mission summary',
+    # Export de l'évolution : JPEG et toute la mission
+    "Arbre courant (dates de l'onglet Évolution)":
+        "Current tree (dates of the Evolution tab)",
+    "Toute la mission (dernier relevé de chaque arbre suivi)":
+        "Whole mission (latest survey of each monitored tree)",
+    "Fiche PDF (un seul fichier)":
+        "PDF report (single file)",
+    "Évolution (JPEG)":
+        "Evolution (JPEG)",
+    "Évolution (PNG, un fichier par arbre)":
+        "Evolution (PNG, one file per tree)",
+    "Évolution (JPEG, un fichier par arbre)":
+        "Evolution (JPEG, one file per tree)",
+    "Aucun arbre de la mission n'a de relevé antérieur.":
+        "No tree in this mission has an earlier survey.",
+    "Dossier des dessins d'évolution":
+        "Folder for the evolution drawings",
+    "Export PDF de l'évolution":
+        "Evolution PDF export",
+    "Export des dessins d'évolution":
+        "Evolution drawings export",
+    "Génération des comparaisons…":
+        "Generating comparisons…",
+    "PDF d'évolution enregistré ({n} arbre(s))":
+        "Evolution PDF saved ({n} tree(s))",
 }

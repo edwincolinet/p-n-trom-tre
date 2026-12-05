@@ -499,14 +499,14 @@ class FichierMixin(_MixinBase):
                            builder: "Optional[Callable[[], Any]]") -> None:
         """Enregistre l'évolution construite par `builder` (menu Export).
 
-        PDF : document vectoriel (`fiche_evolution`). PNG :
+        PDF : document vectoriel (`fiche_evolution`). PNG/JPEG :
         `(label, image)`, **un fichier par brin** — jamais empilés, pour
         rester insérables dans un rapport."""
         from comparaison_render import save_evolution_pngs
         if builder is None:
             return
-        ext = ".pdf" if fmt == "pdf" else ".png"
-        typ = "PDF" if fmt == "pdf" else "Image PNG"
+        ext, typ = {"pdf": (".pdf", "PDF"), "jpeg": (".jpg", "Image JPEG")
+                    }.get(fmt, (".png", "Image PNG"))
         p = filedialog.asksaveasfilename(
             parent=self, defaultextension=ext,
             filetypes=[(typ, f"*{ext}"), ("Tous", "*.*")])
@@ -519,7 +519,7 @@ class FichierMixin(_MixinBase):
                 pages.output(p)
                 out_path = Path(p)
             else:
-                written = save_evolution_pngs(pages, p)
+                written = save_evolution_pngs(pages, p, fmt)
                 out_path = Path(written[0])
                 if len(written) > 1:
                     label += f" ({len(written)} fichiers)"
