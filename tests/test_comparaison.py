@@ -3,11 +3,15 @@ ni inventer une progression de la dégradation."""
 
 import unittest
 
-from comparaison_render import metric_rows, render_evolution_section
+from comparaison_render import (
+    metric_rows,
+    render_evolution_section,
+    verdict_couleur,
+)
 from diagnostic_comparaison import (
     comparaison_detaillee,
     comparaison_par_brin,
-    directions_a_verifier,
+    directions_ecart_mesure,
     directions_en_progression,
     directions_recouvertes,
     evolution_degradation,
@@ -45,7 +49,7 @@ class CroissanceEtProgressionTests(unittest.TestCase):
         d = self._comparer(_arbre(80, 20), _arbre(85, 22.5))
         self.assertEqual(evolution_degradation(d), 0)
         self.assertIn("PAS DE PROGRESSION", verdict_evolution(d))
-        self.assertEqual(directions_a_verifier(d), [])
+        self.assertEqual(directions_ecart_mesure(d), [])
 
     def test_progression_masquee_par_la_croissance(self):
         # PRBS et t/R en hausse, mais la cavité gagne 1 cm de rayon.
@@ -56,12 +60,17 @@ class CroissanceEtProgressionTests(unittest.TestCase):
         self.assertAlmostEqual(d.pire.progression, 1.0)
         self.assertAlmostEqual(d.taux_cm_an, 1.0 / 3)
 
-    def test_cavite_en_recul_est_a_verifier_pas_un_progres(self):
+    def test_cavite_en_recul_est_un_ecart_de_mesure_compte_stable(self):
         d = self._comparer(_arbre(80, 20), _arbre(85, 25))
-        self.assertIsNone(evolution_degradation(d))
-        self.assertEqual(len(directions_a_verifier(d)), 4)
-        self.assertIn("À VÉRIFIER", verdict_evolution(d))
-        self.assertNotIn("AMÉLIORATION", verdict_evolution(d))
+        self.assertEqual(evolution_degradation(d), 0)
+        self.assertEqual(len(directions_ecart_mesure(d)), 4)
+        self.assertEqual(d.progression_moy, 0.0)
+        self.assertIn("PAS DE PROGRESSION", verdict_evolution(d))
+        self.assertIn("Écart de mesure", verdict_evolution(d))
+        self.assertNotIn("VÉRIFIER", verdict_evolution(d))
+        self.assertIn("Écarts de mesure (comptés stables)",
+                      [r[0] for r in metric_rows(d)])
+        self.assertIsNone(verdict_couleur(d))
 
     def test_valeur_reconduite_malgre_la_croissance_est_signalee(self):
         d = self._comparer(_arbre(80, 20), _arbre(85, 20))
@@ -103,11 +112,11 @@ class DegradationExterneTests(unittest.TestCase):
         self.assertTrue(directions_recouvertes(d))
         self.assertIn("recouverte", verdict_evolution(d))
 
-    def test_plaie_disparue_sans_croissance_est_a_verifier(self):
+    def test_plaie_disparue_sans_croissance_est_un_ecart_de_mesure(self):
         d = comparaison_detaillee(
             _arbre(80, 20, degs=[_deg(5)]), _arbre(80, 20), 3.0)
         self.assertEqual(directions_recouvertes(d), [])
-        self.assertTrue(directions_a_verifier(d))
+        self.assertTrue(directions_ecart_mesure(d))
 
     def test_reference_recalee_dans_le_repere_fixe(self):
         ref = _arbre(80, 20, degs=[_deg(5)])

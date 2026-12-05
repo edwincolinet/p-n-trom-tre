@@ -143,10 +143,6 @@ TRANSLATIONS = {
         '(nessuno)',
     'Ancienne mission à importer':
         'Missione precedente da importare',
-    'Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a '
-    'grandi, = inchangée, ? elle a reculé (à vérifier).':
-        'Legno sano del rilievo precedente ed evoluzione della cavità: ▲ è '
-        'aumentata, = invariata, ? si è ridotta (da verificare).',
     "Ce relevé ({a}) n'est pas antérieur à la mission ouverte ({b}).":
         'Questo rilievo ({a}) non è anteriore alla missione aperta ({b}).',
     "Cet arbre n'a pas de relevé antérieur.":
@@ -197,8 +193,6 @@ TRANSLATIONS = {
         'intatta, tutta la profondità è legno sano perso.',
     '= pas de progression':
         '= nessuna progressione',
-    '? à vérifier':
-        '? da verificare',
     'Actuel':
         'Attuale',
     'Ancien':
@@ -642,8 +636,14 @@ TRANSLATIONS = {
     "Mission antérieure à ré-inspecter (servira de référence)":
                                            "Progetto precedente da re-ispezionare (servirà come riferimento)",
     "Raccourcis clavier":                  "Scorciatoie da tastiera",
-    "\nNote : « Résistographe » est une marque déposée.\nCe logiciel utilise le terme générique « pénétromètre ».":
-        "\nNota: 'Resistografo' è un marchio registrato.\nQuesto software utilizza il termine generico 'penetrometro'.",
+    (
+        "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
+        "utilise le terme générique « pénétromètre »."
+    ):
+        (
+            "\nNota: 'Resistografo' è un marchio registrato.\nQuesto software "
+            "utilizza il termine generico 'penetrometro'."
+        ),
 
     "t/R minimal":                         "t/R minimo",
     "Classe (t/R minimal)":                "Classe (t/R minimo)",
@@ -1159,4 +1159,16 @@ TRANSLATIONS = {
         "Generazione dei confronti…",
     "PDF d'évolution enregistré ({n} arbre(s))":
         "PDF di evoluzione salvato ({n} albero/i)",
+    "≈ écart de mesure":
+        "≈ scarto di misura",
+    (
+        "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
+        "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "
+        "écart de mesure, compté comme inchangé."
+    ):
+        (
+            "Legno sano del rilievo precedente ed evoluzione della cavità: ▲ è "
+            "cresciuta, = invariata, ≈ sembra essersi ridotta — impossibile, quindi "
+            "scarto di misura, contato come invariato."
+        ),
 }

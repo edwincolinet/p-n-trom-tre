@@ -139,7 +139,7 @@ def _cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ progression {d.progression:+.1f} cm"
     if d.anomalie:
-        return "? à vérifier"
+        return "≈ écart de mesure (stable)"
     if d.recouverte:
         return "✓ recouverte"
     if d.non_resondee:

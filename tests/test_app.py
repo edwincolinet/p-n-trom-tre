@@ -1304,7 +1304,7 @@ class TestCampagnesApp(unittest.TestCase):
             pane._rows[grade]["sain"].set(saisie)
         pane.refresh_precedent()
         textes = [pane._rows[g]["prec"].cget("text") for g in (0, 100, 200)]
-        self.assertEqual(textes, ["20 · ▲ +2.0", "20 · =", "20 · ? −2.0"])
+        self.assertEqual(textes, ["20 · ▲ +2.0", "20 · =", "20 · ≈ −2.0"])
         a = self.app._current_arbre()
         assert a is not None
         a.hauteur_sondage_cm = 130.0

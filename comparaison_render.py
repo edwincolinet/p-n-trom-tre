@@ -2,7 +2,7 @@
 Rendu PIL de la comparaison inter-missions (ré-inspection) :
 
 - `render_evolution_section_brin` : la « section d'évolution » (progression,
-  recouvrement, écarts à vérifier, bois neuf) ;
+  recouvrement, écarts de mesure, bois neuf) ;
 - `render_evolution_pngs` : export PNG « rapport », un fichier par brin ;
 - `metric_rows` / `verdict_couleur` : partagés avec l'onglet et le PDF
   (`fiche_evolution`).
@@ -19,7 +19,6 @@ import angle_units
 from campagnes import cal_depuis
 from diagnostic_comparaison import (
     comparaison_par_brin,
-    directions_a_verifier,
     evolution_degradation,
 )
 from evolution import degradations_reference_recalees, hauteurs_incompatibles
@@ -68,17 +67,35 @@ _ORANGE = (232, 128, 26)   # bois sain perdu depuis la référence
 _ORANGE_HEX = "#{:02X}{:02X}{:02X}".format(*_ORANGE)
 _VERT = (45, 122, 62)      # dégradation externe recouverte par du bois neuf
 _VERT_HEX = "#{:02X}{:02X}{:02X}".format(*_VERT)
-_VIOLET = (110, 90, 170)   # cavité en recul : impossible en principe, à vérifier
-_VIOLET_HEX = "#{:02X}{:02X}{:02X}".format(*_VIOLET)
+# Cavité en recul : physiquement impossible ⟹ écart de mesure ou
+# d'extrapolation, compté comme stable. Gris NEUTRE hachuré : ni couleur
+# d'alerte ni couleur de progrès (cf. `_hachures`).
+_ECART = (196, 196, 190)          # fond du hachuré
+_ECART_TRAIT = (128, 128, 122)    # traits du hachuré
+_ECART_HEX = "#{:02X}{:02X}{:02X}".format(*_ECART)
+
+
+def _hachures(size: Tuple[int, int], pas: int = 8) -> "PILImage":
+    """Motif gris hachuré (diagonales) de la taille `size`, à coller sous
+    un masque : zone d'écart de mesure."""
+    from PIL import Image as _Image
+    from PIL import ImageDraw
+    w, h = size
+    motif = _Image.new("RGB", size, _ECART)
+    dm = ImageDraw.Draw(motif)
+    largeur = max(1, pas // 4)
+    for x in range(-h, w, pas):
+        dm.line([(x, h), (x + h, 0)], fill=_ECART_TRAIT, width=largeur)
+    return motif
 
 
 def _peindre_evolution(img: "PILImage", ref_polys: List[Any],
-                       cur_polys: List[Any],
-                       couleur_recul: Tuple[int, int, int]) -> None:
+                       cur_polys: List[Any], couleur_recul: Any) -> None:
     """Peint sur `img` la différence entre deux ensembles de zones
     dégradées (polygones écran) : **orange** = dégradé maintenant mais pas à
-    la référence (progression), `couleur_recul` = dégradé à la référence mais
-    plus maintenant, `COLOR_ROT` = dégradé aux deux campagnes.
+    la référence (progression), `couleur_recul` (couleur RGB ou image-motif
+    de la taille de `img`) = dégradé à la référence mais plus maintenant,
+    `COLOR_ROT` = dégradé aux deux campagnes.
     Par masques (et non par simple superposition) : seule façon de montrer
     à la fois ce qui s'ajoute et ce qui disparaît."""
     from PIL import Image as _Image
@@ -355,14 +372,16 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
                 d.polygon(bourrelet, fill=_VERT, outline=COLOR_BARK)
 
     # Cavité interne (`cavity_polygon` = primitive du rendu réel, Catmull-Rom
-    # centrée) : orange = anneau creusé depuis la réf., vert = cavité
-    # résorbée depuis la réf.
+    # centrée) : orange = anneau creusé depuis la réf., gris hachuré = cavité
+    # en recul — impossible, donc écart de mesure ou d'extrapolation (compté
+    # comme stable dans les chiffres et le verdict).
     _peindre_evolution(
         img,
         [cavity_polygon(ref_alt, cx, cy, scale, rotation_grades=rot)]
         if any(a > 0 for a in ref_alt) else [],
         [cavity_polygon(cur_alt, cx, cy, scale, rotation_grades=rot)]
-        if any(a > 0 for a in cur_alt) else [], _VIOLET)
+        if any(a > 0 for a in cur_alt) else [],
+        _hachures(img.size, max(8, int(8 * ds))))
 
     # Contour de l'ancienne cavité, en tireté.
     if ref_b is not None and any(a > 0 for a in ref_alt):
@@ -395,12 +414,12 @@ def _evo_legende_complete(d: Any, f_base: Any, cur_b: "Brin", size: int,
                           non_comparable: bool) -> None:
     """Légende complète de l'export PNG « rapport » (`show_title=True`) :
     Bois sain / dégradé / écorce / sondage + « Progression » (orange),
-    « Recouvrement » (vert) et « À vérifier » (violet) ; note si pas de
+    « Recouvrement » (vert) et « Écart de mesure » (gris) ; note si pas de
     référence exploitable."""
     legend_y = size - caption_h + int(size * 0.012)
     extra_items = ((("Progression", _ORANGE_HEX),
                     ("Recouvrement", _VERT_HEX),
-                    ("À vérifier", _VIOLET_HEX))
+                    ("Écart de mesure", _ECART_HEX))
                    if avec_ref else ())
     # `height` pilote la taille de police/pastille de la légende, PAS le
     # cadrage (qui reste `width=size`, le vrai canevas) : à `size` réel
@@ -436,7 +455,7 @@ def _evo_legende_compacte(d: Any, f_base: Any, size: int, *,
     if avec_ref:
         lines: List[str] = []
         entries = [(_ORANGE, "progression"), (_VERT, "recouvrement"),
-                   (_VIOLET, "à vérifier")]
+                   (_ECART, "écart de mesure/extrapolation")]
     elif non_comparable:
         lines = [_("hauteurs différentes"), _("— état courant seul")]
         entries = []
@@ -449,6 +468,10 @@ def _evo_legende_compacte(d: Any, f_base: Any, size: int, *,
         y0 = cap_y + k * line_h
         d.rectangle([x0, y0, x0 + 20, y0 + 16], fill=col,
                     outline=(150, 150, 146))
+        if col == _ECART:
+            for k2 in (4, 10, 16):
+                d.line([(x0 + k2 - 4, y0 + 15), (x0 + k2 + 4, y0 + 1)],
+                       fill=_ECART_TRAIT, width=2)
         d.text((x0 + 26, y0 + 8), libelle, font=sf, fill=COLOR_MUTED,
                anchor="lm")
     for i, ln in enumerate(lines):
@@ -522,6 +545,12 @@ def metric_rows(detail: "ComparaisonDetail") -> List[Tuple[str, str, str, str]]:
     if detail.n_mesurees_2_dates is not None:
         rows.append(("Directions sondées aux 2 dates", "—", "—",
                      f"{detail.n_mesurees_2_dates}/16"))
+    # Écarts de mesure : bois dégradé apparemment redevenu sain (impossible),
+    # comptés comme stables — dits, jamais cachés.
+    n_ecarts = sum(1 for d in detail.directions if d.anomalie)
+    if n_ecarts:
+        rows.append(("Écarts de mesure (comptés stables)", "—", "—",
+                     f"{n_ecarts} direction(s)"))
     # Compartimentation
     rows.append(("Compartimentation perdue (active→absente)", "—", "—",
                  f"{detail.compart_aggravees} direction(s)"))
@@ -535,14 +564,12 @@ def metric_rows(detail: "ComparaisonDetail") -> List[Tuple[str, str, str, str]]:
 
 def verdict_couleur(detail: "ComparaisonDetail") -> Optional[str]:
     """Couleur du verdict (source unique fenêtre ↔ export) : rouge =
-    progression, ambre = écarts à vérifier, vert = recouvrement,
-    `None` = pas de progression / pas de conclusion (à la charge de
-    l'appelant)."""
+    progression, vert = recouvrement, `None` = pas de progression / pas de
+    conclusion (à la charge de l'appelant). Un écart de mesure ne colore
+    pas le verdict : il compte comme stable."""
     evo = evolution_degradation(detail)
     if evo == 1:
         return "#C0392B"
-    if directions_a_verifier(detail):
-        return "#B7791F"
     if evo == -1:
         return "#2D7A3E"
     return None

@@ -143,10 +143,6 @@ TRANSLATIONS = {
         '(none)',
     'Ancienne mission à importer':
         'Older mission to import',
-    'Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a '
-    'grandi, = inchangée, ? elle a reculé (à vérifier).':
-        'Sound wood of the previous survey, and cavity change: ▲ it grew, '
-        '= unchanged, ? it shrank (to be checked).',
     "Ce relevé ({a}) n'est pas antérieur à la mission ouverte ({b}).":
         'This survey ({a}) is not earlier than the open mission ({b}).',
     "Cet arbre n'a pas de relevé antérieur.":
@@ -196,8 +192,6 @@ TRANSLATIONS = {
         'only »: the bark stays intact, the whole depth is lost sound wood.',
     '= pas de progression':
         '= no progression',
-    '? à vérifier':
-        '? to be checked',
     'Actuel':
         'Current',
     'Ancien':
@@ -518,7 +512,10 @@ TRANSLATIONS = {
     "couverture angulaire insuffisante":  "insufficient angular coverage",
     ("Couverture angulaire insuffisante : un secteur de plus de {a} "
      "n'a aucun sondage, une altération pourrait y échapper."):
-        "Insufficient angular coverage: a sector wider than {a} has no sounding, so an alteration could be missed.",
+        (
+            "Insufficient angular coverage: a sector wider than {a} has no "
+            "sounding, so an alteration could be missed."
+        ),
     "Aucun sondage enregistré.":          "No sounding recorded.",
     "Intervention":                       "Action",
     "Suivi":                              "Follow-up",
@@ -663,8 +660,14 @@ TRANSLATIONS = {
     "Mission antérieure à ré-inspecter (servira de référence)":
                                            "Previous project to re-inspect (will serve as reference)",
     "Raccourcis clavier":                  "Keyboard shortcuts",
-    "\nNote : « Résistographe » est une marque déposée.\nCe logiciel utilise le terme générique « pénétromètre ».":
-        "\nNote: 'Resistograph' is a registered trademark.\nThis software uses the generic term 'resistograph'.",
+    (
+        "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
+        "utilise le terme générique « pénétromètre »."
+    ):
+        (
+            "\nNote: 'Resistograph' is a registered trademark.\nThis software uses "
+            "the generic term 'resistograph'."
+        ),
 
     # PDF labels
     "t/R minimal":                         "Minimum t/R",
@@ -1172,4 +1175,16 @@ TRANSLATIONS = {
         "Generating comparisons…",
     "PDF d'évolution enregistré ({n} arbre(s))":
         "Evolution PDF saved ({n} tree(s))",
+    "≈ écart de mesure":
+        "≈ measurement gap",
+    (
+        "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
+        "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "
+        "écart de mesure, compté comme inchangé."
+    ):
+        (
+            "Sound wood of the previous survey, and change of the cavity: ▲ it "
+            "grew, = unchanged, ≈ it seems to have receded — impossible, so a "
+            "measurement gap, counted as unchanged."
+        ),
 }

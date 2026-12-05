@@ -61,7 +61,8 @@ class IntervalleTests(unittest.TestCase):
 
     def test_cavite_en_recul(self):
         i = comparer_campagnes(_simple("", 80, 20), _simple("", 85, 25))
-        self.assertEqual(i.conclusion, Conclusion.A_VERIFIER)
+        # Recul impossible = écart de mesure : signalé, compté stable.
+        self.assertEqual(i.conclusion, Conclusion.STABLE)
         self.assertIn(Alerte.CAVITE_EN_RECUL, i.brins[0].alertes)
 
     def test_direction_non_resondee(self):

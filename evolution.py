@@ -13,7 +13,9 @@ sur le rayon de l'altération interne et le fond des dégradations externes
 
 Règles métier : seules les directions sondées aux deux dates concluent sur
 l'altération interne ; aucune tolérance de mesure (trop variable) ; du bois
-dégradé ne redevient pas sain (à vérifier) ; une dégradation externe
+dégradé ne redevient pas sain : un recul apparent est un **écart de mesure**
+(ou d'extrapolation), signalé mais compté comme stable — il ne bloque pas la
+conclusion et n'entre pas dans les moyennes ; une dégradation externe
 recouverte est un progrès ; des hauteurs de sondage différentes interdisent
 de conclure.
 
@@ -52,7 +54,6 @@ TAUX_ANNEES_MIN = 0.5
 class Conclusion(Enum):
     """Réponse à « la dégradation a-t-elle progressé ? »."""
     PROGRESSION = "progression"
-    A_VERIFIER = "a_verifier"          # bois dégradé redevenu sain
     NON_COMPARABLE = "non_comparable"  # hauteurs, référence ou rayon manquant
     NON_EVALUABLE = "non_evaluable"    # aucune direction sondée aux 2 dates
     RECOUVREMENT = "recouvrement"      # plaie externe recouverte : progrès
@@ -135,6 +136,10 @@ class DirectionDelta(NamedTuple):
 
     @property
     def anomalie(self) -> bool:
+        """**Écart de mesure** : du bois dégradé semble redevenu sain, ce qui
+        est physiquement impossible (déviation de la mèche, point de sondage
+        décalé, saisie). Signalé, mais la direction compte comme **stable** :
+        `progression` l'écrête déjà à 0 et `conclure` l'ignore."""
         return (self.cavite_en_recul or self.externe_disparue
                 or self.couche_reduite)
 
@@ -230,8 +235,6 @@ def conclure(directions: Sequence[DirectionDelta],
         return Conclusion.PROGRESSION
     if not any(d.mesuree_2_dates for d in directions):
         return Conclusion.NON_EVALUABLE
-    if any(d.anomalie for d in directions):
-        return Conclusion.A_VERIFIER
     if any(d.recouverte for d in directions):
         return Conclusion.RECOUVREMENT
     return Conclusion.STABLE

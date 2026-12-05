@@ -94,7 +94,7 @@ def _cellule_cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ +{d.progression:.1f}"
     if d.anomalie:
-        return _("? à vérifier")
+        return _("≈ écart de mesure")
     if d.recouverte:
         return _("✓ recouverte")
     if d.non_resondee:
@@ -362,7 +362,6 @@ class EvolutionPane(ttk.Frame):
         self._chrono.pack(fill="x", before=self._titre_photos)
         conclusions = {
             Conclusion.PROGRESSION: _("▲ progression"),
-            Conclusion.A_VERIFIER: _("? à vérifier"),
             Conclusion.NON_COMPARABLE: _("non comparable"),
             Conclusion.NON_EVALUABLE: _("non évaluable"),
             Conclusion.RECOUVREMENT: _("✓ recouvrement"),
