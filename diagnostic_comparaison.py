@@ -190,7 +190,6 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
         return ("? NON COMPARABLE — mesures insuffisantes", _ligne_tr(detail))
 
     progression = directions_en_progression(detail)
-    ecarts = directions_ecart_mesure(detail)
     recouvertes = directions_recouvertes(detail)
     conclusion = _conclusion(detail)
     if conclusion is Conclusion.PROGRESSION:
@@ -210,9 +209,6 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
         pire = progression[0]
         parts.append(f"Progression la plus forte : {pire.direction} "
                      f"({pire.progression:+.1f} cm).")
-    if ecarts:
-        parts.append(f"Écart de mesure (bois sain en hausse, impossible : "
-                     f"compté comme stable) : {_liste(ecarts)}.")
     if recouvertes:
         parts.append(f"Recouvrement : {_liste(recouvertes)}.")
     reconduites = [d for d in detail.directions if d.reconduite]

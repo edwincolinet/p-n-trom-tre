@@ -25,6 +25,7 @@ from tkinter import ttk
 from typing import Any, Callable, List, Optional, Protocol, Sequence, Tuple
 
 import angle_units
+from aide_repliable import AideRepliable
 from campagnes import serie
 from comparaison_render import (
     PTS_LEGENDE,
@@ -224,13 +225,11 @@ class EvolutionPane(ttk.Frame):
             lbl.pack(anchor="w")
             return lbl
 
+        # Verdict en une ligne : le détail (t/R, directions) est dans les
+        # tableaux ci-dessous, pas redit en paragraphe.
         _titre(_("Dégradation"))
         self._lbl_brin = _paragraphe("Muted.TLabel")
         self._lbl_verdict = _paragraphe(font=font_body_bold())
-        self._lbl_detail = _paragraphe()
-
-        _titre(_("État à chaque date"))
-        self._lbl_etat = _paragraphe()
 
         _titre(_("Par direction"))
         self._tbl_dir = self._tableau(corps, (
@@ -242,7 +241,8 @@ class EvolutionPane(ttk.Frame):
         self._tbl = self._tableau(corps, (
             ("ind", _("Indicateur"), 170), ("ref", _("Ancien"), 80),
             ("cur", _("Récent"), 80), ("evo", _("Évolution"), 150)))
-        _paragraphe("Muted.TLabel").configure(text=PTS_LEGENDE)
+        AideRepliable(corps, PTS_LEGENDE, wraplength=420).pack(
+            anchor="w", pady=(4, 0))
 
         self._chrono = ttk.Frame(corps, style="Panel.TFrame")
         self._chrono.pack(fill="x")
@@ -258,15 +258,10 @@ class EvolutionPane(ttk.Frame):
         self._courbe.bind("<Configure>", lambda _e: self._tracer_courbe())
         self._points: List[Tuple[str, float]] = []
 
-        self._titre_photos = ttk.Label(
-            corps, text=_("Photos de la comparaison"), style="Panel.TLabel",
-            font=font_subheading())
-        self._titre_photos.pack(anchor="w", pady=(14, 4))
-        _paragraphe("Muted.TLabel").configure(text=_(
-            "Reprises dans le PDF (page « Évolution photographique », {n} "
-            "photos maximum par colonne).").format(n=PHOTOS_COMPARAISON_MAX))
+        # Photos : les deux galeries titrées suffisent ; la règle d'export
+        # reste accessible dans une aide repliée.
         self._zone_photos = ttk.Frame(corps, style="Panel.TFrame")
-        self._zone_photos.pack(fill="x")
+        self._zone_photos.pack(fill="x", pady=(14, 0))
         for titre in (_("Photos du relevé antérieur"),
                       _("Photos du relevé récent")):
             galerie = PhotoGallery(
@@ -275,6 +270,10 @@ class EvolutionPane(ttk.Frame):
                 on_before_change=self._host.push_undo, title=titre)
             galerie.pack(fill="x", pady=(4, 0))
             self._galeries.append(galerie)
+        AideRepliable(self._zone_photos, _(
+            "Reprises dans le PDF (page « Évolution photographique », {n} "
+            "photos maximum par colonne).").format(n=PHOTOS_COMPARAISON_MAX),
+            wraplength=420).pack(anchor="w", pady=(4, 0))
 
     @staticmethod
     def _tableau(parent: tk.Misc,
@@ -327,21 +326,11 @@ class EvolutionPane(ttk.Frame):
             notes.append(_("Un brin du relevé antérieur n'existe plus."))
         self._lbl_brin.configure(text="  ·  ".join(notes))
 
-        titre, precisions = verdict_lignes(detail)
+        titre, _precisions = verdict_lignes(detail)
         couleur = verdict_couleur(detail) or (
             COLOR_MUTED if evolution_degradation(detail) is None
             else COLOR_INK)
         self._lbl_verdict.configure(text=titre, foreground=couleur)
-        self._lbl_detail.configure(text=precisions)
-
-        def _etat(classe: Optional[str], tr: Optional[float]) -> str:
-            if classe is None or tr is None:
-                return _("non publié")
-            return f"{classe} — t/R {tr:.1f} %"
-
-        self._lbl_etat.configure(text="\n".join((
-            f"{ref.date} : {_etat(detail.classe_ref, detail.tR_min_ref)}",
-            f"{cur.date} : {_etat(detail.classe_cur, detail.tR_min_cur)}")))
 
         self._remplir(self._tbl_dir, [
             (f"{d.direction} ({angle_units.fmt(d.grade)})",
@@ -359,7 +348,7 @@ class EvolutionPane(ttk.Frame):
         if len(campagnes) < 3:
             self._chrono.pack_forget()
             return
-        self._chrono.pack(fill="x", before=self._titre_photos)
+        self._chrono.pack(fill="x", before=self._zone_photos)
         conclusions = {
             Conclusion.PROGRESSION: _("▲ progression"),
             Conclusion.NON_COMPARABLE: _("non comparable"),

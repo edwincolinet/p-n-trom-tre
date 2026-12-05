@@ -545,12 +545,6 @@ def metric_rows(detail: "ComparaisonDetail") -> List[Tuple[str, str, str, str]]:
     if detail.n_mesurees_2_dates is not None:
         rows.append(("Directions sondées aux 2 dates", "—", "—",
                      f"{detail.n_mesurees_2_dates}/16"))
-    # Écarts de mesure : bois dégradé apparemment redevenu sain (impossible),
-    # comptés comme stables — dits, jamais cachés.
-    n_ecarts = sum(1 for d in detail.directions if d.anomalie)
-    if n_ecarts:
-        rows.append(("Écarts de mesure (comptés stables)", "—", "—",
-                     f"{n_ecarts} direction(s)"))
     # Compartimentation
     rows.append(("Compartimentation perdue (active→absente)", "—", "—",
                  f"{detail.compart_aggravees} direction(s)"))

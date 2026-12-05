@@ -66,10 +66,9 @@ class CroissanceEtProgressionTests(unittest.TestCase):
         self.assertEqual(len(directions_ecart_mesure(d)), 4)
         self.assertEqual(d.progression_moy, 0.0)
         self.assertIn("PAS DE PROGRESSION", verdict_evolution(d))
-        self.assertIn("Écart de mesure", verdict_evolution(d))
         self.assertNotIn("VÉRIFIER", verdict_evolution(d))
-        self.assertIn("Écarts de mesure (comptés stables)",
-                      [r[0] for r in metric_rows(d)])
+        # Pas de décompte des écarts dans le tableau ni le verdict client.
+        self.assertFalse(any("cart" in r[0] for r in metric_rows(d)))
         self.assertIsNone(verdict_couleur(d))
 
     def test_valeur_reconduite_malgre_la_croissance_est_signalee(self):
