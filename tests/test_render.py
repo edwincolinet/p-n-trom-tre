@@ -198,6 +198,59 @@ class ComparaisonExportPagesTests(unittest.TestCase):
         self.assertNotEqual(taille(show_sondages=False), complet)
         self.assertNotEqual(taille(show_cernes=False), complet)
 
+    def test_dessin_d_evolution_suit_les_cases_sondages_et_cernes(self):
+        """Régression : depuis la refonte, le dessin d'évolution ignorait
+        les cases « Afficher sondages » / « Afficher les cernes »."""
+        from comparaison_render import render_evolution_section_brin
+        ref, cur = self._arbre(1, 8.0), self._arbre(1, 5.0)
+
+        def rendu(**kw):
+            return render_evolution_section_brin(
+                ref.brins[0], cur.brins[0], 400, port=cur.port_arbre,
+                meche=cur.meche_cm, **kw).tobytes()
+
+        nu = rendu()
+        self.assertNotEqual(rendu(show_sondages=True), nu)
+        self.assertNotEqual(rendu(show_cernes=True), nu)
+
+    def test_pdf_evolution_ajoute_a_un_document_existant(self):
+        """Export de toute la mission : les pages de chaque arbre s'ajoutent
+        au même document."""
+        from fiche_evolution import construire_pdf_evolution
+        from model import Chantier
+        pdf = self._pdf(self._arbre(1, 8.0), self._arbre(1, 5.0))
+        meme = construire_pdf_evolution(
+            self._arbre(1, 8.0), self._arbre(1, 5.0), 2.0,
+            ref_label="01/06/2024", cur_label="01/06/2026",
+            chantier=Chantier(), pdf=pdf)
+        self.assertIs(meme, pdf)
+        self.assertEqual(pdf.page_no(), 4)
+
+    def test_evolution_jpeg_et_chemins_prevus(self):
+        import os
+        import tempfile
+
+        from PIL import Image
+
+        from comparaison_render import (
+            chemins_evolution,
+            labels_evolution,
+            render_evolution_pngs,
+            save_evolution_pngs,
+        )
+        ref, cur = self._arbre(1, 8.0), self._arbre(2, 5.0)
+        pngs = render_evolution_pngs("M", ref, cur, 2.0, ref_label="2024",
+                                     cur_label="2026")
+        path = os.path.join(tempfile.mkdtemp(), "evo.jpg")
+        written = save_evolution_pngs(pngs, path, "jpeg")
+        # Les chemins se prévoient sans rien rendre (avertissement
+        # d'écrasement avant un export de toute la mission).
+        self.assertEqual(written, chemins_evolution(
+            path, labels_evolution(ref, cur)))
+        for p in written:
+            with Image.open(p) as im:
+                self.assertEqual(im.format, "JPEG")
+
     def test_evolution_png_une_pour_mono_caule(self):
         from comparaison_render import render_evolution_pngs
         pngs = render_evolution_pngs(

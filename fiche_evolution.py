@@ -267,13 +267,19 @@ def construire_pdf_evolution(
         ref_label: str, cur_label: str, chantier: "Chantier",
         show_sondages: bool = True, show_cernes: bool = True,
         logo_path: Optional[str] = None, cabinet_name: str = "",
-        mission_dir: Optional[Path] = None) -> "FPDF":
+        mission_dir: Optional[Path] = None,
+        pdf: "Optional[FPDF]" = None) -> "FPDF":
     """Document PDF complet, à écrire avec `.output(chemin)`.
 
     `chantier` fournit l'en-tête (adresse, client, date, opérateur) et le
     barème cité en pied de page. Les photos sont celles de
-    `cur_arbre.photos_comparaison_ref/_cur`."""
-    pdf = _new_pdf()
+    `cur_arbre.photos_comparaison_ref/_cur`.
+
+    `pdf` fourni : les pages de cet arbre sont **ajoutées** à ce document
+    (export de toute la mission en un seul fichier, comme
+    `fiche_pdf.render_fiche_arbre`) ; sinon un nouveau document est créé."""
+    if pdf is None:
+        pdf = _new_pdf()
     ctx = _Contexte(pdf, cur_arbre, chantier, logo_path, cabinet_name)
     paires = comparaison_par_brin(ref_arbre, cur_arbre, annees)
     plusieurs = max(len(ref_arbre.brins), len(cur_arbre.brins)) > 1
@@ -290,7 +296,9 @@ def construire_pdf_evolution(
                                       show_sondages=show_sondages,
                                       show_cernes=show_cernes)
         evo_img = render_evolution_section_brin(
-            ref_b, cur_b, cote,
+            ref_b, cur_b, cote, port=cur_arbre.port_arbre,
+            meche=cur_arbre.meche_cm, show_sondages=show_sondages,
+            show_cernes=show_cernes,
             non_comparable=detail.hauteurs_incompatibles is not None)
         _page_dessins(ctx, sous_titre, ref_img, cur_img, evo_img, detail,
                       ref_label, cur_label)

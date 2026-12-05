@@ -45,6 +45,7 @@ from pil_render import (
     _draw_horizontal_legend_pil,
     _margin_top_titre,
     _pil_draw_cardinales,
+    _pil_draw_cernes,
     _pil_draw_echelle_radiale,
     _pil_draw_sondages,
     _pil_draw_ticks,
@@ -126,6 +127,7 @@ def render_evolution_section_brin(ref_b: Optional["Brin"], cur_b: "Brin",
                                   show_title: bool = False, titre: str = "",
                                   port: str = "", meche: float = 0.0,
                                   show_sondages: bool = False,
+                                  show_cernes: bool = False,
                                   non_comparable: bool = False
                                   ) -> "PILImage":
     """« Section d'évolution » d'**un brin** : sur la géométrie du brin
@@ -156,6 +158,12 @@ def render_evolution_section_brin(ref_b: Optional["Brin"], cur_b: "Brin",
     est obtenue par superposition : on peint l'état COURANT en orange (bois
     perdu), puis l'état de RÉFÉRENCE en `COLOR_ROT` par-dessus → l'orange ne
     subsiste que dans la zone creusée entre les deux campagnes.
+
+    `show_sondages` / `show_cernes` suivent les cases « Afficher sondages »
+    et « Afficher les cernes » (comme la section réelle) : TOUS les
+    appelants (onglet Évolution, PDF, PNG/JPEG) doivent les transmettre,
+    avec `port`/`meche` pour placer et colorer les flèches de sondage —
+    sinon le dessin d'évolution les ignore (défauts à `False`).
 
     `non_comparable=True` (hauteurs de sondage différentes) : aucune zone
     d'évolution n'est peinte, seul l'état courant est montré.
@@ -204,7 +212,8 @@ def render_evolution_section_brin(ref_b: Optional["Brin"], cur_b: "Brin",
                anchor="mm")
 
     _evo_couches(img, d, f, ref_b, cur_b, cx, cy, scale, ds, port=port,
-                 meche=meche, show_sondages=show_sondages)
+                 meche=meche, show_sondages=show_sondages,
+                 show_cernes=show_cernes)
 
     if show_title:
         _evo_legende_complete(d, f_base, cur_b, size, caption_h,
@@ -253,11 +262,13 @@ def _evo_cadrage(cur_b: "Brin", size: int, ds: float, *, show_title: bool,
 def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
                  cur_b: "Brin", cx: float, cy: float, scale: float,
                  ds: float, *, port: str, meche: float,
-                 show_sondages: bool) -> None:
+                 show_sondages: bool, show_cernes: bool = False) -> None:
     """Peint les couches de la section d'évolution, du fond vers le premier
-    plan : écorce + bois sain, cernes, dégradations externes (diff réf →
-    courant), cavité interne (diff), repères (ticks, cardinales), sondages,
-    échelle radiale."""
+    plan : écorce + bois sain, bois neuf, cernes (si `show_cernes`),
+    dégradations externes (diff réf → courant), cavité interne (diff),
+    repères (ticks, cardinales), sondages (si `show_sondages`), échelle
+    radiale. Les cernes passent SOUS les zones dégradées, comme dans la
+    section réelle (`pil_render._pil_draw_brin`)."""
     from diagnostic import compute_alteration_par_grade
 
     rot = cur_b.rotation_grades
@@ -301,13 +312,17 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
         rw = R * scale
         d.ellipse([cx - rw, cy - rw, cx + rw, cy + rw], fill=COLOR_WOOD)
 
-    # Bois formé depuis la référence (anneau plus clair). Les cernes de
-    # graduation sont volontairement absents : ils brouillent la lecture.
+    # Bois formé depuis la référence (anneau plus clair).
     if ref_b is not None and R > ref_b.rayon_tronc_cm:
         d.polygon(ring_polygon_points(
             contour_polygon(R_of, cx, cy, scale, rotation_grades=rot),
             contour_polygon(ref_b.rayon_a_grade, cx, cy, scale,
                             rotation_grades=rot)), fill=COLOR_NEW_WOOD)
+
+    # Cernes de graduation : pilotés par la case « Afficher les cernes »
+    # (la refonte les avait retirés en dur, la case restait sans effet ici).
+    if show_cernes:
+        _pil_draw_cernes(d, cur_b, cx, cy, R, scale)
 
     # Dégradation externe : arcs EXACTS (`degradation_externe_outline`),
     # orange = approfondie depuis la réf., vert = résorbée depuis la réf.
@@ -548,7 +563,8 @@ _EVOLUTION_PNG_SIZE = 2400   # même résolution que l'export PNG classique
 def render_evolution_pngs(mission_nom: str, ref_arbre: "Arbre",
                           cur_arbre: "Arbre", annees: Optional[float],
                           *, ref_label: str, cur_label: str,
-                          show_sondages: bool = True
+                          show_sondages: bool = True,
+                          show_cernes: bool = True
                           ) -> List[Tuple[str, "PILImage"]]:
     """Export PNG « rapport » : **une image par brin** pour une cépée, une
     image **genet** pour un mono-caule — chacune au format de l'export PNG
@@ -570,7 +586,7 @@ def render_evolution_pngs(mission_nom: str, ref_arbre: "Arbre",
             _EVOLUTION_PNG_SIZE, show_title=True,
             titre=cur_arbre.display_name,
             port=cur_arbre.port_arbre, meche=cur_arbre.meche_cm,
-            show_sondages=show_sondages,
+            show_sondages=show_sondages, show_cernes=show_cernes,
             non_comparable=hauteurs_incompatibles(
                 ref_arbre, cur_arbre) is not None)
         return [("", img)]
@@ -581,29 +597,51 @@ def render_evolution_pngs(mission_nom: str, ref_arbre: "Arbre",
             ref_b, cur_b, _EVOLUTION_PNG_SIZE, show_title=True,
             titre=f"{cur_arbre.display_name} — Brin {label}",
             port=cur_arbre.port_arbre, meche=cur_arbre.meche_cm,
-            show_sondages=show_sondages,
+            show_sondages=show_sondages, show_cernes=show_cernes,
             non_comparable=detail.hauteurs_incompatibles is not None)))
     return imgs
 
 
-def save_evolution_pngs(pages: List[Tuple[str, "PILImage"]],
-                        path: str) -> List[str]:
-    """Enregistre l'export PNG « rapport » (`render_evolution_pngs`) :
-    **un fichier par brin** pour une cépée (suffixe `_brin_<label>` avant
-    l'extension du chemin choisi, dans le même dossier), le chemin choisi
-    tel quel pour un mono-caule (`label=""`, page unique) — contrairement
-    aux autres exports comparaison, jamais empilé en une seule image.
-    Renvoie les chemins effectivement écrits (le premier sert de repère
-    pour `App.notify_export`)."""
-    if len(pages) == 1 and pages[0][0] == "":
-        pages[0][1].save(path, "PNG")
+_JPEG_QUALITE = 95   # même qualité que le dessin de section (app_exports)
+
+
+def labels_evolution(ref_arbre: "Arbre", cur_arbre: "Arbre") -> List[str]:
+    """Libellés des images que produira `render_evolution_pngs` : `[""]`
+    pour un mono-caule, `["a", "b", …]` pour une cépée — de quoi connaître
+    les fichiers à écrire (`chemins_evolution`) AVANT de rendre quoi que ce
+    soit (avertissement d'écrasement d'un export de mission)."""
+    if max(len(ref_arbre.brins), len(cur_arbre.brins)) <= 1:
+        return [""]
+    return [label for label, _c, _r, _d in comparaison_par_brin(
+        ref_arbre, cur_arbre, None)]
+
+
+def chemins_evolution(path: str, labels: List[str]) -> List[str]:
+    """Chemins écrits par `save_evolution_pngs` pour ces `labels` : le
+    chemin tel quel pour un mono-caule, suffixe `_brin_<label>` avant
+    l'extension pour chaque brin d'une cépée."""
+    if labels == [""]:
         return [path]
     import os
     stem, ext = os.path.splitext(path)
     ext = ext or ".png"
-    written = []
-    for label, img in pages:
-        p = f"{stem}_brin_{label}{ext}"
-        img.save(p, "PNG")
-        written.append(p)
-    return written
+    return [f"{stem}_brin_{label}{ext}" for label in labels]
+
+
+def save_evolution_pngs(pages: List[Tuple[str, "PILImage"]],
+                        path: str, fmt: str = "png") -> List[str]:
+    """Enregistre l'export « rapport » (`render_evolution_pngs`) en PNG
+    (`fmt="png"`) ou JPEG (`fmt="jpeg"`) : **un fichier par brin** pour une
+    cépée (suffixe `_brin_<label>` avant l'extension du chemin choisi, dans
+    le même dossier), le chemin choisi tel quel pour un mono-caule
+    (`label=""`, page unique) — jamais empilé en une seule image.
+    Renvoie les chemins effectivement écrits (le premier sert de repère
+    pour `App.notify_export`)."""
+    chemins = chemins_evolution(path, [label for label, _img in pages])
+    for p, (_label, img) in zip(chemins, pages):
+        if fmt == "jpeg":
+            img.convert("RGB").save(p, "JPEG", quality=_JPEG_QUALITE,
+                                    optimize=True)
+        else:
+            img.save(p, "PNG")
+    return chemins

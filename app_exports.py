@@ -276,6 +276,174 @@ def export_dessin_mission(parent: tk.Misc, chantier: Chantier,
                        n=len(ecrits), fmt=nom_pil))
 
 
+# --- Évolution (ré-inspection) de toute la mission -----------------------
+# Chaque arbre ayant un relevé antérieur : son dernier relevé archivé
+# comparé à l'état actuel (`campagnes.derniere_paire`, le choix par défaut
+# de l'onglet Évolution). Même boucle que le PDF de mission : la main est
+# rendue à Tk entre deux arbres (progression annulable, aucun thread).
+
+
+def arbres_suivis(chantier: Chantier) -> "list[Arbre]":
+    """Arbres de la mission qui ont au moins un relevé antérieur."""
+    return [a for a in chantier.arbres if a.campagnes]
+
+
+def _paire_mission(a: Arbre, chantier: Chantier) -> "Any":
+    """`(ref, cur, annees)` de la comparaison par défaut de `a`."""
+    from campagnes import derniere_paire
+    from dialogs_shared import annees_entre
+    paire = derniere_paire(a, chantier.date_releve)
+    assert paire is not None
+    ref, cur = paire
+    return ref, cur, annees_entre(ref.date, cur.date)
+
+
+def _rien_a_comparer(arbres: "list[Arbre]") -> bool:
+    if arbres:
+        return False
+    messagebox.showinfo(
+        _("Rien à exporter"),
+        _("Aucun arbre de la mission n'a de relevé antérieur."))
+    return True
+
+
+def export_evolution_pdf_mission(parent: tk.Misc, chantier: Chantier,
+                                 show_sondages: bool = True,
+                                 mission_file: Optional[Path] = None) -> None:
+    """PDF d'évolution de TOUS les arbres suivis, en un seul fichier (les
+    pages de chaque arbre à la suite, cf. `construire_pdf_evolution`)."""
+    import dataclasses
+
+    from fiche_evolution import construire_pdf_evolution
+    if not _need_pil("PDF") or not _need_fpdf():
+        return
+    arbres = arbres_suivis(chantier)
+    if _rien_a_comparer(arbres):
+        return
+    suggest = nom_fichier_sur(
+        f"evolution_mission_{chantier.nom or 'sans_nom'}") + ".pdf"
+    p = filedialog.asksaveasfilename(
+        defaultextension=".pdf", initialfile=suggest,
+        filetypes=[("Document PDF", "*.pdf")])
+    if not p:
+        return
+    cabinet_name, logo_path = _get_cabinet_info(parent)
+    mission_dir = mission_file.parent if mission_file else None
+    prog = ProgressDialog(
+        parent, _("Export PDF de l'évolution"), len(arbres),
+        message=_("Génération des comparaisons…"))
+    annule = False
+    try:
+        pdf = _new_pdf()
+        for i, a in enumerate(arbres, start=1):
+            prog.avancer(i - 1, _("Arbre n°\u00a0{num}").format(
+                num=a.numero_arbre or "?"))
+            if prog.demande_annulation():
+                annule = True
+                break
+            ref, cur, annees = _paire_mission(a, chantier)
+            construire_pdf_evolution(
+                ref.arbre, cur.arbre, annees, ref_label=ref.date,
+                cur_label=cur.date, show_sondages=show_sondages,
+                show_cernes=_cernes(parent),
+                chantier=dataclasses.replace(chantier, date_releve=cur.date),
+                mission_dir=mission_dir, cabinet_name=cabinet_name,
+                logo_path=logo_path, pdf=pdf)
+        if not annule:
+            prog.avancer(len(arbres), _("Écriture du fichier…"))
+            # Écrit seulement une fois TOUS les arbres produits : un PDF
+            # tronqué serait pris pour un export complet.
+            pdf.output(p)
+    except Exception as e:
+        prog.fermer()
+        log.exception("Échec export PDF évolution mission")
+        messagebox.showerror("Erreur d'export PDF", str(e))
+        return
+    prog.fermer()
+    if annule:
+        set_status = getattr(parent, "set_status", None)
+        if set_status:
+            set_status(_("Export PDF annulé — aucun fichier écrit."))
+        return
+    _notify_export(parent, p, _("PDF d'évolution enregistré ({n} arbre(s))")
+                   .format(n=len(arbres)))
+
+
+def export_evolution_dessins_mission(parent: tk.Misc, chantier: Chantier,
+                                     show_sondages: bool,
+                                     fmt: str = "png") -> None:
+    """Dessins d'évolution de TOUS les arbres suivis, en PNG ou JPEG, dans
+    un dossier choisi : `evolution_arbre_<n°>.<ext>` (un fichier par brin
+    pour une cépée, suffixe `_brin_<label>`)."""
+    from comparaison_render import (
+        chemins_evolution,
+        labels_evolution,
+        render_evolution_pngs,
+        save_evolution_pngs,
+    )
+    ext, _filtre, nom_pil = _FORMATS_IMAGE[fmt]
+    if not _need_pil(nom_pil):
+        return
+    arbres = arbres_suivis(chantier)
+    if _rien_a_comparer(arbres):
+        return
+    dossier = filedialog.askdirectory(
+        parent=parent, title=_("Dossier des dessins d'évolution"))
+    if not dossier:
+        return
+    # Chemin de base par arbre, et fichiers qu'il produira (un par brin).
+    bases = [str(Path(dossier) / f"evolution_{nom}")
+             for nom in noms_dessins_mission(arbres, ext)]
+    existants = []
+    for a, base in zip(arbres, bases):
+        ref, cur, _annees = _paire_mission(a, chantier)
+        existants += [c for c in chemins_evolution(
+            base, labels_evolution(ref.arbre, cur.arbre)) if Path(c).exists()]
+    if existants and not messagebox.askyesno(
+            _("Fichiers existants"),
+            _("{n} fichier(s) du dossier seront remplacés. Continuer ?")
+            .format(n=len(existants)), parent=parent):
+        return
+    prog = ProgressDialog(
+        parent, _("Export des dessins d'évolution"), len(arbres),
+        message=_("Génération des dessins…"))
+    ecrits: "list[str]" = []
+    annule = False
+    try:
+        for i, (a, base) in enumerate(zip(arbres, bases), start=1):
+            prog.avancer(i - 1, _("Arbre n°\u00a0{num}").format(
+                num=a.numero_arbre or "?"))
+            if prog.demande_annulation():
+                annule = True
+                break
+            ref, cur, annees = _paire_mission(a, chantier)
+            pages = render_evolution_pngs(
+                chantier.nom, ref.arbre, cur.arbre, annees,
+                ref_label=ref.date, cur_label=cur.date,
+                show_sondages=show_sondages, show_cernes=_cernes(parent))
+            ecrits += save_evolution_pngs(pages, base, fmt)
+        if not annule:
+            prog.avancer(len(arbres), _("Terminé"))
+    except Exception as e:
+        prog.fermer()
+        log.exception("Échec export dessins d'évolution mission")
+        messagebox.showerror(
+            "Erreur d'export",
+            f"{e}\n\n" + _("{n} dessin(s) déjà écrit(s) dans le dossier.")
+            .format(n=len(ecrits)))
+        return
+    prog.fermer()
+    if annule:
+        set_status = getattr(parent, "set_status", None)
+        if set_status:
+            set_status(_("Export annulé — {n} dessin(s) déjà écrit(s).")
+                       .format(n=len(ecrits)))
+        return
+    _notify_export(parent, dossier,
+                   _("{n} dessin(s) {fmt} enregistré(s)").format(
+                       n=len(ecrits), fmt=nom_pil))
+
+
 def export_pdf_arbre(parent: tk.Misc, arbre: Optional[Arbre],
                      chantier: Chantier,
                      show_sondages: bool = True,
