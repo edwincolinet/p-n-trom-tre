@@ -29,13 +29,11 @@ from geometry import (
     cavity_polygon,
     contour_polygon,
     degradation_externe_outline,
-    ring_polygon_points,
 )
 from i18n import _
 from palette import (
     COLOR_BARK,
     COLOR_MUTED,
-    COLOR_NEW_WOOD,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_WOOD,
@@ -349,14 +347,6 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
 
     if ep > 0:
         presents.add("ecorce")
-    # Bois formé depuis la référence (anneau plus clair).
-    if ref_b is not None and R > ref_b.rayon_tronc_cm:
-        presents.add("bois_neuf")
-        d.polygon(ring_polygon_points(
-            contour_polygon(R_of, cx, cy, scale, rotation_grades=rot),
-            contour_polygon(ref_b.rayon_a_grade, cx, cy, scale,
-                            rotation_grades=rot)), fill=COLOR_NEW_WOOD)
-
     # Cernes de graduation : pilotés par la case « Afficher les cernes »
     # (la refonte les avait retirés en dur, la case restait sans effet ici).
     if show_cernes:
