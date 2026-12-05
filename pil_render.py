@@ -290,7 +290,9 @@ def render_arbre_to_pil_image(arbre: "Arbre",
     # On réserve aussi l'espace des contreforts (longueur_cm au-delà de R+ep).
     expansion = ep + max((c.longueur_cm for c in arbre.contreforts),
                           default=0.0)
-    scale = radius_px_max / (R + expansion)
+    # Cadrage sur le PLUS GRAND rayon local : un Ø local supérieur au Ø
+    # général sortait du dessin (lettre S tronquée). Cercle ⟹ R inchangé.
+    scale = radius_px_max / (arbre.brin_courant.rayon_cadre_cm() + expansion)
 
     bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * _ds))
     # Section elle-même (bois → pastilles + moelle + échelle radiale),

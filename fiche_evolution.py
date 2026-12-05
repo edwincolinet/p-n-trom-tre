@@ -44,9 +44,12 @@ from fiche_pdf import (
 )
 from i18n import _
 from palette import (
+    COLOR_BRAND_FOREST,
     COLOR_BRAND_ORANGE,
+    COLOR_DISABLED,
     COLOR_INK,
     COLOR_MUTED,
+    COLOR_PANEL,
     COLOR_RENDER_ACCENT,
     COLOR_SIDE_PANEL,
 )
@@ -148,42 +151,85 @@ def _cavite(d: DirectionDelta) -> str:
     return "="
 
 
+# Repère visuel de chaque dessin, identique partout sur la page : bandeau
+# de couleur + cadre. Gris = le passé, vert = l'état actuel, orange = ce qui
+# a changé (même orange que la progression sur le dessin d'évolution).
+_COULEUR_REF = COLOR_MUTED
+_COULEUR_CUR = COLOR_BRAND_FOREST
+_COULEUR_EVO = COLOR_BRAND_ORANGE
+_BANDEAU_H = 66
+
+
+def _bandeau(pg: _Page, x: float, y: float, largeur: float, titre: str,
+             date: str, couleur: Any) -> float:
+    """Bandeau plein de couleur (titre en capitales + date) au-dessus d'un
+    dessin. Renvoie le y sous le bandeau."""
+    pg.rect(x, y, x + largeur, y + _BANDEAU_H, couleur)
+    pg.text(x + largeur / 2, y + 9, titre.upper(), 20, "sans_bold",
+            COLOR_PANEL, anchor="mt")
+    pg.text(x + largeur / 2, y + 38, date, 17, "sans", COLOR_PANEL,
+            anchor="mt")
+    return y + _BANDEAU_H
+
+
+def _cadre(pg: _Page, x: float, y: float, taille: float,
+           couleur: Any) -> None:
+    for x0, y0, x1, y1 in ((x, y, x, y + taille),
+                           (x + taille, y, x + taille, y + taille),
+                           (x, y + taille, x + taille, y + taille)):
+        pg.line(x0, y0, x1, y1, couleur, 3)
+
+
+def _fleche(pg: _Page, x0: float, x1: float, y: float, couleur: Any) -> None:
+    """Flèche horizontale pleine (vectorielle : pas de glyphe)."""
+    pointe = min(22.0, (x1 - x0) * 0.45)
+    pg.rect(x0, y - 5, x1 - pointe, y + 5, couleur)
+    pg.polygon(((x1 - pointe, y - 15), (x1, y), (x1 - pointe, y + 15)),
+               couleur)
+
+
 def _page_dessins(ctx: _Contexte, sous_titre: str, ref_img: Any,
                   cur_img: Any, evo_img: Any, detail: ComparaisonDetail,
                   ref_label: str, cur_label: str) -> None:
     # Paysage : les trois dessins côte à côte, l'évolution en plus grand.
+    # Chacun porte un bandeau de couleur (Référence gris, Actuel vert,
+    # Évolution orange) : on sait lequel est lequel sans lire.
     pg, y = ctx.nouvelle_page(sous_titre, paysage=True)
     largeur = pg.pdf.w - 2 * _MARGE
     cote, grand = 460, 640
     ecart = (largeur - 2 * cote - grand) / 2
-    colonnes = ((f"Référence — {ref_label}", ref_img, cote),
-                (f"Actuel — {cur_label}", cur_img, cote),
-                ("Évolution", evo_img, grand))
+    colonnes = (
+        ("Référence", ref_label, ref_img, cote, _COULEUR_REF,
+         _etat(detail.classe_ref, detail.tR_min_ref)),
+        ("Actuel", cur_label, cur_img, cote, _COULEUR_CUR,
+         _etat(detail.classe_cur, detail.tR_min_cur)),
+        ("Évolution", f"{ref_label} → {cur_label}", evo_img, grand,
+         _COULEUR_EVO, ""),
+    )
     x = float(_MARGE)
-    for titre, img, taille in colonnes:
-        haut = y + (grand - taille) / 2     # centrés verticalement
-        pg.text(x + taille / 2, haut, titre, 18, "sans_bold", COLOR_INK,
-                anchor="mt")
+    milieu = y + _BANDEAU_H + cote / 2
+    for i, (titre, date, img, taille, couleur, etat) in enumerate(colonnes):
+        haut = _bandeau(pg, x, y, taille, titre, date, couleur)
         if img is None:
-            pg.text(x + taille / 2, haut + 28 + taille / 2,
+            pg.text(x + taille / 2, haut + taille / 2,
                     _("pas de brin de référence"), 18, "sans", COLOR_MUTED,
                     anchor="mm")
         else:
-            pg.image(img, x, haut + 28, taille, taille)
+            pg.image(img, x, haut, taille, taille)
+        _cadre(pg, x, haut, taille, couleur)
+        if etat:
+            pg.text(x + taille / 2, haut + taille + 14, etat, 17,
+                    "sans_bold", COLOR_INK, anchor="mt")
+        if i < 2:
+            _fleche(pg, x + taille + 12, x + taille + ecart - 12, milieu,
+                    COLOR_DISABLED)
         x += taille + ecart
-    y += 28 + grand + 12
+    y += _BANDEAU_H + grand + 18
 
     # Verdict seul : le détail (t/R, directions) est dans les tableaux.
     titre, _precisions = verdict_lignes(detail)
-    y = _texte(pg, y, titre, 22, "sans_bold",
-               verdict_couleur(detail) or COLOR_INK, max_lignes=2)
-    y += 8
-    pg.text(_MARGE, y, f"{ref_label} : "
-            f"{_etat(detail.classe_ref, detail.tR_min_ref)}",
-            16, "sans_bold", COLOR_INK)
-    pg.text(pg.pdf.w / 2, y, f"{cur_label} : "
-            f"{_etat(detail.classe_cur, detail.tR_min_cur)}",
-            16, "sans_bold", COLOR_INK)
+    _texte(pg, y, titre, 22, "sans_bold",
+           verdict_couleur(detail) or COLOR_INK, max_lignes=2)
 
 
 def _page_chiffres(ctx: _Contexte, sous_titre: str, cur_arbre: "Arbre",
@@ -214,10 +260,6 @@ def _page_chiffres(ctx: _Contexte, sous_titre: str, cur_arbre: "Arbre",
             if y > _BAS - 24:
                 break
             y = _texte(pg, y, plaie, 16, max_lignes=1)
-    if y < _BAS - 40:
-        _texte(pg, y + 8, "La progression est mesurée depuis le centre du "
-               "tronc, en supposant une croissance centrée.", 13,
-               couleur=COLOR_MUTED)
 
 
 def _charger_photos(refs: List[str],

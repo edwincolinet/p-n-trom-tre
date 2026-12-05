@@ -13,6 +13,7 @@ Module sans Tk (PIL pur). Les calculs viennent de `diagnostic_comparaison`
 
 from __future__ import annotations
 
+import dataclasses
 from typing import TYPE_CHECKING, Any, List, Optional, Tuple
 
 import angle_units
@@ -141,7 +142,9 @@ def render_brin_section(src: "Arbre", brin: "Brin", size: int = 460,
     from model import Arbre
     tmp = Arbre(numero_arbre=src.numero_arbre, essence=src.essence,
                 port_arbre=src.port_arbre, meche_cm=src.meche_cm)
-    tmp.brins = [brin]
+    # Brin recentré : sa position dans la cépée enverrait le rendu sur le
+    # chemin multi-brins, qui cadre la cépée entière (lettres tronquées).
+    tmp.brins = [dataclasses.replace(brin, pos_x_cm=0.0, pos_y_cm=0.0)]
     tmp.campagnes = src.campagnes          # pour situer les plaies sous cal
     return render_arbre_to_pil_image(
         tmp, size, size, show_sondages=show_sondages, show_title=False,

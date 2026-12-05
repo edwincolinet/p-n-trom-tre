@@ -568,7 +568,8 @@ class SectionCanvas(tk.Canvas):
         # de R_ext et dépassent encore de longueur_cm).
         expansion = ep + max((c.longueur_cm for c in A.contreforts),
                               default=0.0)
-        cx, cy, scale = self._center_and_scale(R, expansion_cm=expansion)
+        cx, cy, scale = self._center_and_scale(
+            A.brin_courant.rayon_cadre_cm(), expansion_cm=expansion)
         self._geom = (cx, cy, scale, R, R_ext)
 
         # Section elle-même (bois → pastilles + échelle radiale), centrée en

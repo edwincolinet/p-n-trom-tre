@@ -25,6 +25,7 @@ Skip silencieux si Pillow n'est pas installé.
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 import unittest
 from pathlib import Path
@@ -212,6 +213,31 @@ class ComparaisonExportPagesTests(unittest.TestCase):
         nu = rendu()
         self.assertNotEqual(rendu(show_sondages=True), nu)
         self.assertNotEqual(rendu(show_cernes=True), nu)
+
+    def test_diametre_local_plus_grand_reste_dans_le_cadre(self):
+        """Régression : un Ø local supérieur au Ø général débordait du
+        dessin et tronquait la lettre S des sections Référence/Actuel."""
+        from comparaison_render import render_brin_section
+        from palette import COLOR_BARK
+        a = self._arbre(1, 5.0)
+        b = a.brins[0]
+        b.set_diametre_local(200, 2 * b.rayon_tronc_cm * 1.3)
+        self.assertGreater(b.rayon_cadre_cm(), b.rayon_tronc_cm)
+        img = render_brin_section(a, b, 500).convert("RGB")
+        brun = tuple(int(COLOR_BARK[i:i + 2], 16) for i in (1, 3, 5))
+        bas = img.crop((0, img.height - 40, img.width, img.height))
+        self.assertNotIn(brun, {c for _n, c in bas.getcolors(1 << 16)})
+
+    def test_brin_de_cepee_dessine_seul_et_centre(self):
+        """Régression : un brin décentré dans sa cépée était cadré comme la
+        cépée entière (lettres cardinales tronquées sur le PDF)."""
+        from comparaison_render import render_brin_section
+        a = self._arbre(2, 5.0)
+        b = a.brins[1]
+        self.assertNotEqual((b.pos_x_cm, b.pos_y_cm), (0.0, 0.0))
+        centre = dataclasses.replace(b, pos_x_cm=0.0, pos_y_cm=0.0)
+        self.assertEqual(render_brin_section(a, b, 300).tobytes(),
+                         render_brin_section(a, centre, 300).tobytes())
 
     def test_pdf_evolution_page_des_dessins_en_paysage(self):
         pdf = self._pdf(self._arbre(1, 8.0), self._arbre(1, 5.0))
