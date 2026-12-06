@@ -3,6 +3,17 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+- **Onglet Contreforts retiré.** C'était un dessin seul (aucun effet sur le
+  diagnostic ni sur les tableaux), posé à la hauteur du sondage alors qu'un
+  empattement est à la base du tronc. La forme réelle de la section se saisit
+  avec le **Ø local** de chaque direction (grille Sondages).
+- Missions existantes : leurs contreforts sont recopiés en texte à la fin du
+  **commentaire de l'arbre** à l'ouverture (direction, saillie, largeur,
+  commentaire). Ils ne sont pas convertis en Ø local, qui changerait le t/R
+  et la classe des arbres déjà expertisés.
+
 ## 3.9.0 — 2026-12-04 (comparaison ré-inspection)
 
 - **Mise à jour silencieuse depuis l'app** (Windows) : bouton « Installer

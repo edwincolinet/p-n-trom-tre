@@ -6,7 +6,7 @@ Pénétromètre — Application d'expertise
 - tableau de sondages ↔ dessin synchronisés (altération = cavité interne),
 - dessin vectoriel natif (Tkinter Canvas) avec interpolation spline
   pour une section réellement ronde,
-- contreforts (empattements) et dégradations externes,
+- dégradations externes,
 - export PNG du dessin et fiche PDF A4 par arbre.
 
 Dépendances : Python 3.9+, tkinter (stdlib), Pillow (PNG/PDF).
@@ -52,7 +52,7 @@ from dialogs import (
     normaliser_date,
 )
 from dialogs_cepee import ask_cepee_layout
-from dialogs_saisie import edit_contrefort, edit_degradation, edit_sondage
+from dialogs_saisie import edit_degradation, edit_sondage
 from dialogs_shared import message_chevauchement, save_state_label
 from i18n import _, setup_language, translate_values
 from model import (
@@ -60,7 +60,6 @@ from model import (
     Arbre,
     Brin,
     Chantier,
-    Contrefort,
     DegradationExterne,
     Sondage,
     degradations_chevauchements,
@@ -72,7 +71,6 @@ from palette import (
     COLOR_MUTED,
     COLOR_PANEL,
 )
-from pane_contreforts import ContrefortsPane
 from pane_degradations import DegradationsPane
 from pane_diagnostic import DiagnosticPane
 from pane_evolution import EvolutionPane
@@ -159,7 +157,7 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         self.chantier = Chantier()
         self.current_idx = 0
         # Brin (ramet) actuellement piloté par les onglets de saisie
-        # (Identification géométrie / Sondages / Dégradations / Contreforts).
+        # (Identification géométrie / Sondages / Dégradations).
         # 0 = 1er brin ; remis à 0 à chaque changement d'arbre. Le sélecteur
         # de brin (cépée) le repointe via `set_current_brin`.
         self._current_brin_idx = 0
@@ -185,7 +183,6 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         self._last_export_path: Optional[Path] = None
         self.pane_s: Optional[SondagesPane] = None
         self.pane_de: Optional[DegradationsPane] = None
-        self.pane_cf: Optional[ContrefortsPane] = None
         self.pane_diag: Optional[DiagnosticPane] = None
         self.pane_evo: Optional[EvolutionPane] = None
         # Déclarés ici pour que mypy connaisse les types avant _build_layout.
@@ -503,7 +500,6 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         if rayon_adjusted:
             self._refresh_sondages_table()
             self._refresh_degradations_table()
-            self._refresh_contreforts_table()
         self._debounced_redraw()
         a = self._current_arbre()
         if not a:
@@ -660,7 +656,7 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
 
     def _load_arbre_to_ui(self) -> None:
         """Recharge l'UI complète depuis l'arbre courant : identification
-        + tables Sondages/Dégradations/Contreforts + redraw du dessin.
+        + tables Sondages/Dégradations + redraw du dessin.
 
         Repointe le brin courant sur le 1er brin (changement d'arbre =
         on repart du brin a), puis recharge les vues."""
@@ -675,7 +671,6 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         self.pane_id.load_from_arbre()
         self._refresh_sondages_table()
         self._refresh_degradations_table()
-        self._refresh_contreforts_table()
         self._refresh_brin_selector()
         self._debounced_redraw()
 
@@ -689,7 +684,7 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         self.section.set_arbre(a)
         self._refresh_diag()
         # Réactualise la pastille d'état de l'arbre courant : les
-        # ajouts/suppressions de sondages, dégradations ou contreforts
+        # ajouts/suppressions de sondages ou de dégradations
         # passent par `_debounced_redraw` → `_redraw_all`, mais ne
         # touchent pas la liste d'arbres autrement. Sans ce refresh,
         # passer de 0 à 2 sondages laisserait la pastille rouge.
@@ -751,8 +746,8 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         onglets ttk n'autorisant de toute façon pas de couleur par
         onglet. Donne au notebook le sens de progression du protocole
         (Identification → Sondages → Diagnostic) que de simples libellés
-        ne transmettaient pas. Dégradations/Contreforts restent sans
-        glyphe : étapes optionnelles, un `○` y suggérerait à tort un
+        ne transmettaient pas. Dégradations reste sans
+        glyphe : étape optionnelle, un `○` y suggérerait à tort un
         manque."""
         a = self._current_arbre()
         if a is None:
@@ -787,8 +782,8 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         self._debounced_redraw()
 
     def on_section_changed(self) -> None:
-        """Notifié par `DegradationsPane`/`ContrefortsPane` après une
-        mutation live (saisie directe dans leurs grilles). Même contrat
+        """Notifié par `DegradationsPane` après une
+        mutation live (saisie directe dans son tableau). Même contrat
         que `on_sondages_changed` : dirty + redraw debouncé — sans
         re-rafraîchir la grille émettrice (elle est déjà à jour)."""
         self._mark_dirty()
@@ -863,22 +858,13 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         if self.pane_de is not None:
             self.pane_de.refresh()
 
-    # --- Contreforts ---
-    # Le refresh et les actions vivent maintenant dans ContrefortsPane
-    # (cf. pane_contreforts.py). `_refresh_contreforts_table` reste
-    # comme thin wrapper pour les sites qui rafraîchissent en cascade
-    # (changement de rayon, chargement d'arbre).
-    def _refresh_contreforts_table(self) -> None:
-        if self.pane_cf is not None:
-            self.pane_cf.refresh()
-
     def _refresh_diag(self) -> None:
         if self.pane_diag is not None:
             self.pane_diag.refresh()
 
     # --- Callbacks d'édition depuis le canvas interactif --------------
     # Le `SectionCanvas` les appelle au clic sur une pastille sondage,
-    # un arc de dégradation ou un contrefort. Chacun ouvre le dialogue
+    # ou un arc de dégradation. Chacun ouvre le dialogue
     # idoine et, si l'utilisateur valide, pousse l'undo + rafraîchit la
     # table correspondante + redessine.
 
@@ -919,16 +905,6 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         if edit_degradation(self, a, d):
             self.push_undo_snapshot(snap)
             self._refresh_degradations_table()
-            self._debounced_redraw()
-
-    def open_edit_contrefort(self, c: Contrefort) -> None:
-        a = self._current_arbre()
-        if not a:
-            return
-        snap = self.capture_undo_snapshot()
-        if edit_contrefort(self, a, c):
-            self.push_undo_snapshot(snap)
-            self._refresh_contreforts_table()
             self._debounced_redraw()
 
     def open_add_degradation(self, grade_debut: int, grade_fin: int) -> None:

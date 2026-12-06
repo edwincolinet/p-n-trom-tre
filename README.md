@@ -61,8 +61,7 @@ git config core.hooksPath .githooks
 La suite de tests unitaires couvre :
 
 - le barème de classification Vert/Orange/Rouge ;
-- la géométrie des contreforts (cloche cos², fusion de zones, wrap au
-  grade 0) et les primitives polaires partagées Tk ↔ PIL ;
+- les primitives polaires partagées Tk ↔ PIL ;
 - le calcul PRBS, l'extrapolation pondérée, la répartition par classe
   et l'indicateur de fiabilité de l'extrapolation ;
 - le résumé textuel diagnostic (`Arbre.diagnostic_summary_lines`) ;
@@ -70,10 +69,10 @@ La suite de tests unitaires couvre :
   inconnues d'un format futur, sans mutation du dict d'entrée ;
 - la présence de `format_version` dans le JSON écrit ;
 - l'absence du cache `alteration_par_grade` (verrouille le refactor) ;
-- 4 **golden-image tests PIL** (arbre nu, écorce + sondages,
-  contreforts fusionnés, dégradation traversant un contrefort) qui
-  détectent toute régression du rendu PNG/PDF ;
-- 4 **golden-dump tests Tk** (mêmes scénarios) qui comparent la liste
+- des **golden-image tests PIL** (arbre nu, écorce + sondages,
+  dégradation externe, cépées) qui détectent toute régression du rendu
+  PNG/PDF ;
+- des **golden-dump tests Tk** (mêmes scénarios) qui comparent la liste
   d'items du `SectionCanvas` à des fixtures JSON. Skipped si pas
   de `DISPLAY` (CI sans Xvfb, SSH sans X11) ;
 - un smoke test XLSX bout-en-bout ;
@@ -140,7 +139,6 @@ mon-dossier/
 ├── pane_identification.py      ← onglet Identification (form + sync Ø↔R)
 ├── pane_sondages.py            ← onglet Sondages (grille 16 directions)
 ├── pane_degradations.py        ← onglet Dégradations externes
-├── pane_contreforts.py         ← onglet Contreforts
 ├── pane_diagnostic.py          ← onglet Diagnostic (résumé + PRBS + exports)
 ├── dialogs_campagne.py         ← appariement à l'import d'un relevé antérieur
 ├── campagnes.py                ← historique des relevés (archivage, import)
@@ -150,7 +148,7 @@ mon-dossier/
 ├── pane_evolution.py           ← onglet Évolution (comparaison des relevés)
 ├── comparaison_render.py       ← rendu PIL de la comparaison (export PNG/PDF)
 ├── dialogs.py                  ← boîtes de dialogue Tk (Sondage, Dégradation,
-│                                  Contrefort, Disposition de la cépée)
+│                                  Disposition de la cépée)
 ├── dialogs_settings.py         ← dialogs préférences avancées (barème, logo)
 ├── dialogs_shared.py           ← helpers partagés entre dialogues
 ├── model.py                    ← dataclasses + mutateurs de cohérence
@@ -159,7 +157,7 @@ mon-dossier/
 ├── persistence.py              ← I/O JSON des missions (save/load + migration)
 ├── bareme.py                   ← barème de classification (classer_prbs)
 ├── bareme_store.py             ← barème configurable (bareme.json)
-├── geometry.py                 ← géométrie pure (spline, contreforts, polaire)
+├── geometry.py                 ← géométrie pure (spline, polaire)
 ├── pil_render.py               ← rendu PNG de la section
 ├── fiche_pdf.py                ← fiche d'examen approfondis PDF A4 vectorielle (fpdf2)
 ├── angle_units.py              ← unité d'affichage des angles (grades/degrés, pur)
@@ -271,12 +269,15 @@ chevaucher (les arcs mitoyens bout-à-bout sont autorisés). Les
 dégradations externes sont **intégrées au calcul PRBS** : elles
 soustraient leur profondeur de la PRBS de la direction concernée.
 
-### Contreforts
+### Contreforts (retirés)
 
-Un contrefort est un empattement saillant à la base du tronc, défini par
-une orientation (grade central), une largeur angulaire et une longueur
-radiale. Un seul contrefort par grade central (doublon interdit). Élément
-purement descriptif : n'impacte pas le diagnostic.
+L'onglet Contreforts a été retiré : c'était un élément purement visuel,
+posé sur la section à la hauteur du sondage alors qu'un empattement est à
+la base du tronc. La forme réelle de la section se décrit par le **Ø local**
+de chaque direction (grille Sondages). À l'ouverture d'une mission
+antérieure, ses contreforts sont recopiés en texte à la fin du
+**commentaire de l'arbre** (direction, saillie, largeur, commentaire) ;
+ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
 
 ### Diagnostic
 
@@ -333,7 +334,7 @@ purement descriptif : n'impacte pas le diagnostic.
   d'écorce aux extrémités, pas adaptatif selon la taille du dessin
 - Section ronde (interpolation Catmull-Rom des points de sondage)
 - **Dessin interactif** : un clic sur une pastille de sondage, un arc
-  de dégradation externe ou un contrefort ouvre directement le
+  de dégradation externe ouvre directement le
   dialogue d'édition de l'élément. Le curseur passe en main au
   survol. Pas besoin de retrouver la ligne dans la table d'onglet.
   Un clic sur une **direction libre** du dessin ajoute un sondage à ce
@@ -415,7 +416,7 @@ Le menu **Affichage → Unité des angles** bascule l'affichage entre les
 **grades** (0 à 400, défaut) et les **degrés** (0 à 360 ; 25 gr = 22,5°).
 C'est une préférence de poste : le modèle, les fichiers de mission et le
 diagnostic restent **toujours en grades**. L'option s'applique aux grilles
-de saisie (Sondages, Contreforts, Dégradations — à chaud), aux dialogues
+de saisie (Sondages, Dégradations — à chaud), aux dialogues
 (largeurs saisies dans l'unité choisie), au diagnostic et à tous les exports
 (fiche PDF, XLSX, HTML, CSV, synthèse, comparaison — colonne « Angle (°) »).
 

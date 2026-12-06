@@ -37,11 +37,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple, Union
 
 from bareme import get_groupes, groupes_vers_brut, normaliser_port, seuils_depuis_brut
+from geometry import WIND_LABELS
 from model import (
     Arbre,
     Brin,
     Chantier,
-    Contrefort,
     DegradationExterne,
     Releve,
     Sondage,
@@ -66,7 +66,54 @@ _log = logging.getLogger("penetrometre")
 #   4 — suivi dans le temps : identifiants stables d'arbre et de brin,
 #       historique `arbre.campagnes` (relevés figés) et dégradation externe
 #       `recouverte`. Un fichier v≤3 reçoit des identifiants à la lecture.
+#
+# Contreforts (2026-12) : la saisie des contreforts a été retirée (le Ø
+# local par direction décrit mieux la forme réelle de la section). Sans
+# changement de version : la clé `contreforts` d'un fichier antérieur est
+# traduite en texte à la fin du commentaire de l'arbre
+# (`_contreforts_en_texte`), puis disparaît au prochain enregistrement.
 FORMAT_VERSION = 4
+
+
+def _fmt_nombre(v: float) -> str:
+    """`12.0` → `12`, `7.5` → `7,5` (écriture française, sans zéro inutile)."""
+    return f"{v:g}".replace(".", ",")
+
+
+def _contreforts_en_texte(brins: "list[tuple[str, Any]]") -> str:
+    """Description lisible des contreforts d'un arbre lus dans un fichier
+    antérieur à leur suppression, sur une seule ligne (le commentaire de
+    l'arbre est un champ d'une ligne), contreforts séparés par « ; ».
+
+    `brins` = liste de `(label du brin, liste brute des contreforts)`. Les
+    entrées illisibles sont ignorées. Les mesures ne sont **jamais**
+    converties en Ø local : ça modifierait le rayon local, donc le t/R et la
+    classe d'un arbre déjà expertisé. Renvoie `""` s'il n'y a rien."""
+    lignes = []
+    for label, contreforts in brins:
+        if not isinstance(contreforts, list):
+            continue
+        for c in contreforts:
+            if not isinstance(c, dict):
+                continue
+            try:
+                grade = int(c.get("grade_centre", 0)) % 400
+                longueur = float(c.get("longueur_cm", 0.0))
+                largeur = float(c.get("largeur_grades", 0))
+            except (TypeError, ValueError):
+                continue
+            direction = WIND_LABELS.get(grade, "")
+            texte = "Contrefort"
+            if label:
+                texte += f" (brin {label})"
+            texte += (f" : {direction} ({grade} gr), saillie "
+                      f"{_fmt_nombre(longueur)} cm, largeur "
+                      f"{_fmt_nombre(largeur)} gr")
+            com = str(c.get("commentaire", "") or "").strip()
+            if com:
+                texte += f" ({com})"
+            lignes.append(texte)
+    return " ; ".join(lignes)
 
 
 def chantier_to_dict(chantier: Chantier) -> Dict[str, Any]:
@@ -335,7 +382,6 @@ def chantier_from_dict(d: Dict[str, Any]) -> Chantier:
     brin_fields = set(Brin.__dataclass_fields__)
     sondage_fields = set(Sondage.__dataclass_fields__)
     deg_fields = set(DegradationExterne.__dataclass_fields__)
-    cf_fields = set(Contrefort.__dataclass_fields__)
 
     def _id(valeur: Any) -> str:
         """Identifiant lu, ou nouveau s'il est absent ou invalide."""
@@ -389,20 +435,15 @@ def chantier_from_dict(d: Dict[str, Any]) -> Chantier:
         degs = [DegradationExterne(**{k: v for k, v in dg.items()
                                       if k in deg_fields})
                 for dg in bd.get("degradations_externes", [])]
-        # Contreforts : ajout v3.3 — anciens fichiers → liste vide
-        contreforts = [Contrefort(**{k: v for k, v in c.items()
-                                     if k in cf_fields})
-                       for c in bd.get("contreforts", [])]
         geom = {k: v for k, v in bd.items()
                 if k in brin_fields
                 and k not in ("sondages", "degradations_externes",
-                              "contreforts", "diametres_locaux",
+                              "diametres_locaux",
                               "epaisseurs_ecorce_locales")}
         brin = Brin(**geom)
         brin.id = _id(brin.id)
         brin.sondages = sondages
         brin.degradations_externes = degs
-        brin.contreforts = contreforts
         brin.diametres_locaux = diametres_locaux
         brin.epaisseurs_ecorce_locales = ecorces_locales
         return brin
@@ -450,6 +491,19 @@ def chantier_from_dict(d: Dict[str, Any]) -> Chantier:
             # migration en un brin unique centré.
             arb.brins = [_brin_from_dict(
                 {k: v for k, v in a_norm.items() if k != "id"})]
+        # Contreforts (saisie retirée en 2026-12) : recopiés en texte dans
+        # le commentaire pour ne rien perdre de ce qui avait été relevé.
+        if "brins" in a:
+            cf_bruts = [(str(bd.get("label", "") or ""), bd.get("contreforts"))
+                        for bd in a.get("brins", []) if isinstance(bd, dict)]
+        else:
+            cf_bruts = [("", a.get("contreforts"))]
+        note_cf = _contreforts_en_texte(cf_bruts)
+        if note_cf:
+            arb.commentaire = (f"{arb.commentaire.strip()} — {note_cf}"
+                               if arb.commentaire.strip() else note_cf)
+            _log.info("Arbre n°%s : contreforts recopiés dans le commentaire.",
+                      arb.numero_arbre)
         if historique:
             arb.campagnes = [_releve_from_dict(r)
                              for r in a.get("campagnes", [])]

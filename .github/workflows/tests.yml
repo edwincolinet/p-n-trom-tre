@@ -77,7 +77,7 @@ jobs:
           app_arbres.py app_recovery.py app_export_actions.py app_fichier.py
           app_layout.py app_reglages.py
           pane_identification.py pane_sondages.py pane_degradations.py
-          pane_contreforts.py pane_diagnostic.py
+          pane_diagnostic.py
           dialogs.py section_canvas.py
           comparaison_render.py fiche_evolution.py pane_evolution.py
           undo.py tooltip.py aide_repliable.py

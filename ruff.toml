@@ -24,7 +24,7 @@ select = [
 known-first-party = ["app_exports", "app_menu", "app_style",
                      "bareme", "dialogs", "export", "geometry",
                      "model", "palette",
-                     "pane_contreforts", "pane_degradations",
+                     "pane_degradations",
                      "pane_diagnostic", "pane_identification",
                      "pane_sondages",
                      "persistence",

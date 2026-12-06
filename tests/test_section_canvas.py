@@ -152,11 +152,8 @@ class SectionCanvasGoldenTests(unittest.TestCase):
     def test_arbre_avec_ecorce_et_sondages(self):
         self._assert_matches_fixture("avec_ecorce")
 
-    def test_contreforts_fusionnes(self):
-        self._assert_matches_fixture("contreforts")
-
-    def test_degradation_traverse_contrefort(self):
-        self._assert_matches_fixture("degradation_sur_contrefort")
+    def test_degradation_externe(self):
+        self._assert_matches_fixture("degradation_externe")
 
     def test_cepee_multi_brins(self):
         self._assert_matches_fixture("cepee")

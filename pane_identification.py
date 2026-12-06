@@ -13,7 +13,7 @@ Contrat host (Protocol structural) :
   géométrie (rayon, diamètre, écorce, forme). Mono-caule = `brins[0]`.
 - `on_identification_changed(rayon_adjusted)` : notifie l'App qu'un
   champ a changé. Quand `rayon_adjusted=True`, l'App doit aussi
-  rafraîchir les tables Sondages/Dégradations/Contreforts (le rayon
+  rafraîchir les tables Sondages/Dégradations (le rayon
   a entraîné un recalcul du bois altéré et de la profondeur des
   dégradations externes — cf. `Arbre.set_rayon`).
 

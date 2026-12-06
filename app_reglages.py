@@ -61,7 +61,6 @@ class ReglagesMixin(_MixinBase):
         # Fournis par App / les autres mixins (déclarés pour le type-check).
         _settings: SettingsStore
         pane_s: Any
-        pane_cf: Any
         pane_de: Any
         _dirty: bool
         _logo_frame: tk.Frame
@@ -444,8 +443,7 @@ class ReglagesMixin(_MixinBase):
         diagnostic ; les dialogues et exports lisent l'unité à l'ouverture."""
         self._settings.set_angle_unit(unite)
         angle_units.set_unite(self._settings.angle_unit)
-        for pane in (self.pane_s, self.pane_cf):
-            pane.refresh_unit()
+        self.pane_s.refresh_unit()
         self.pane_de.refresh_unit()
         self._redraw_all()
         self.set_status(

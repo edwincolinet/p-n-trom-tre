@@ -11,7 +11,6 @@ Chaque couche a deux implémentations parallèles, à modifier ensemble :
 | cernes               | `_draw_cernes`                        | `_pil_draw_cernes`         |
 | cavité d'altération  | `_draw_cavite`                        | `_pil_draw_cavite`         |
 | écorce               | `_draw_ecorce`                        | `_pil_draw_ecorce`         |
-| contreforts          | `_draw_contreforts_canvas`            | `_pil_draw_contreforts`    |
 | dégradations ext.    | `_draw_degradation_externe_canvas`    | `_pil_draw_degradations`   |
 | ticks 16 grades      | `_draw_ticks`                         | `_pil_draw_ticks`          |
 | lettres cardinales   | `_draw_cardinales`                    | `_pil_draw_cardinales`     |
@@ -33,10 +32,8 @@ indépendamment (hinting, épaisseurs de trait, semantics outline+width).
 2. cernes de croissance
 3. cavité d'altération (spline interne)
 4. anneau d'écorce
-5. contreforts fusionnés (une cloche par zone connectée)
-6. **dégradations externes en DERNIER** — bord externe suit **toujours** la
-   cloche des contreforts (`+ bell`) ; rayon de départ `R + bell + ep` si la
-   dégradation comprend l'écorce (`comprend_ecorce`, défaut), `R + bell` si
+5. **dégradations externes en DERNIER** — rayon de départ `R + ep` si la
+   dégradation comprend l'écorce (`comprend_ecorce`, défaut), `R` si
    elle commence sous l'écorce (écorce intacte). Léger recouvrement vers
    l'extérieur (`_BARK_SEAM_PX`) pour souder la couture (cf. piège ci-dessous)
 
@@ -58,7 +55,7 @@ ni la profondeur creusée ni le diagnostic. Vaut pour toute future forme
 abutée à une autre.
 
 ### Anneau peint en UN polygone (« contour externe + interne inversé ») : jointure à deux angles
-Peindre un anneau (écorce à rayon variable, bande de contrefort) comme un
+Peindre un anneau (écorce à rayon variable) comme un
 seul polygone simple `outer + inner[::-1]` (pas d'API de trou côté PIL/Tk)
 referme la forme via **deux ponts d'angles légèrement différents** — le
 dernier échantillon d'`outer` (~397.5 gr) et le premier d'`inner`/`outer`
@@ -101,11 +98,6 @@ sont globales (`_draw_brin(..., draw_cardinales=False)` par brin).
   bbox à `R + ep/2` pour que l'outline couvre `[R, R_ext]`.
 - **PIL** : trait entièrement à l'intérieur du bbox →
   bbox à `R_ext` pour que l'outline de largeur `ep_px` tombe sur `[R, R_ext]`.
-
-### Ordre de dessin des contreforts
-1. Couche écorce du contrefort (bord interne à `R` constant → fusionne avec anneau tronc)
-2. Polygone bois par-dessus (révèle le noyau)
-3. `cf_inner_r = R - 1/scale` pour éviter les trous pixel
 
 ### Échelle radiale par brin
 Échelle **asymétrique** graduée du centre au bout de l'écorce, le long de

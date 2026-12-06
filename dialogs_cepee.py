@@ -2,7 +2,7 @@
 
 Extrait de `dialogs.py` (2026-08-25) : `ask_cepee_layout` est un éditeur
 canvas autonome, sans dépendance vers les dialogues d'édition
-Sondage/Dégradation/Contrefort — seul point commun avec `dialogs.py` :
+Sondage/Dégradation — seul point commun avec `dialogs.py` :
 le helper `_make_modal`.
 """
 

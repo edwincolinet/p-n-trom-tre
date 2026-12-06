@@ -1,7 +1,7 @@
 """
 Onglet « Dégradations externes » : tableau éditable en place, sans modale.
 
-Contrairement aux sondages et contreforts (domaine fixe de 16 directions,
+Contrairement aux sondages (domaine fixe de 16 directions,
 grille pré-affichée), une dégradation est un **arc** (début → fin) :
 nombre variable, non indexé par direction. Le tableau garde donc « une
 ligne = une dégradation », mais toutes les cellules s'éditent
@@ -80,7 +80,7 @@ class DegradationsPane(ttk.Frame):
         self._row_refs: list[Dict[str, Any]] = []
         # Entrées Profondeur/Commentaire dans l'ordre des lignes — pour la
         # navigation verticale rapide (cf. `_focus_col_entry`), même
-        # principe que Sondages/Contreforts (Entrée/↓/↑ = ligne suivante).
+        # principe que Sondages (Entrée/↓/↑ = ligne suivante).
         self._prof_entries: list[ttk.Entry] = []
         self._com_entries: list[ttk.Entry] = []
         self._build()
@@ -299,7 +299,7 @@ class DegradationsPane(ttk.Frame):
                    lambda e, d=deg, rw=row, fl=field:
                    self._on_focus_out(d, rw, fl))
         # Navigation verticale rapide (saisie au kilomètre) — même
-        # convention que Sondages/Contreforts : Entrée/↓ ligne suivante,
+        # convention que Sondages : Entrée/↓ ligne suivante,
         # ↑ ligne précédente, dans la même colonne.
         row_idx = r - 1
         ent_prof.bind("<Return>",

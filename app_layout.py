@@ -48,7 +48,6 @@ from palette import (
     COLOR_WARN,
     COULEUR_CLASSE,
 )
-from pane_contreforts import ContrefortsPane
 from pane_degradations import DegradationsPane
 from pane_diagnostic import DiagnosticPane
 from pane_evolution import EvolutionPane, VueDessin
@@ -92,7 +91,6 @@ class LayoutMixin(_MixinBase):
         # les annotations d'`App.__init__` (qui les initialise à None).
         pane_s: Optional[SondagesPane]
         pane_de: Optional[DegradationsPane]
-        pane_cf: Optional[ContrefortsPane]
         pane_diag: Optional[DiagnosticPane]
         pane_evo: Optional[EvolutionPane]
         vue: VueDessin
@@ -586,7 +584,7 @@ class LayoutMixin(_MixinBase):
         parent.add(frame, minsize=400, width=510, stretch="always")
         # Sélecteur de brin (cépée) : barre de boutons « Brin a / b / c »
         # au-dessus des onglets, qui repointe la saisie (Identification
-        # géométrie / Sondages / Dégradations / Contreforts) sur le brin
+        # géométrie / Sondages / Dégradations) sur le brin
         # choisi. Masquée pour un genet mono-caule (1 brin) — voir
         # `_refresh_brin_selector`.
         self.brin_bar = ttk.Frame(frame, style="BrinBar.TFrame")
@@ -671,12 +669,6 @@ class LayoutMixin(_MixinBase):
         # (cf. pane_degradations.py).
         self.pane_de = DegradationsPane(nb, host=host)
         nb.add(self.pane_de, text=_("Dégrad. externes"))
-
-        # Onglet Contreforts — extrait dans son propre pane (cf.
-        # pane_contreforts.py) : le pane possède sa table, ses boutons,
-        # son refresh et ses actions add/edit/del.
-        self.pane_cf = ContrefortsPane(nb, host=host)
-        nb.add(self.pane_cf, text=_("Contreforts"))
 
         # Onglet Diagnostic — extrait dans son propre pane (cf.
         # pane_diagnostic.py). Le pane possède son sous-canvas

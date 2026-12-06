@@ -46,8 +46,6 @@ from geometry import (
     cavity_polygon,
     cerne_radii_px,
     contour_polygon,
-    contrefort_zone_outline,
-    contrefort_zones,
     degradation_externe_outline,
     radial_ruler_data,
     radial_ruler_grade,
@@ -287,12 +285,9 @@ def render_arbre_to_pil_image(arbre: "Arbre",
     cx = width / 2
     cy = margin_top + radius_px_max
     # `radius_px` = rayon en pixels du BOIS ; `radius_ext_px` = bois+écorce.
-    # On réserve aussi l'espace des contreforts (longueur_cm au-delà de R+ep).
-    expansion = ep + max((c.longueur_cm for c in arbre.contreforts),
-                          default=0.0)
     # Cadrage sur le PLUS GRAND rayon local : un Ø local supérieur au Ø
     # général sortait du dessin (lettre S tronquée). Cercle ⟹ R inchangé.
-    scale = radius_px_max / (arbre.brin_courant.rayon_cadre_cm() + expansion)
+    scale = radius_px_max / (arbre.brin_courant.rayon_cadre_cm() + ep)
 
     bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * _ds))
     # Section elle-même (bois → pastilles + moelle + échelle radiale),
@@ -352,7 +347,6 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
         _pil_draw_cernes(d, brin, cx, cy, R, scale)
     _pil_draw_cavite(d, brin, cx, cy, scale)
     _pil_draw_ecorce(d, brin, cx, cy, R, ep, R_ext, scale)
-    _pil_draw_contreforts(d, brin, cx, cy, ep, scale)
     # Dégradations EN DERNIER des couches de surface (cf. CLAUDE.md).
     _pil_draw_degradations(d, brin, cx, cy, ep, scale, cals)
     _pil_draw_ticks(d, cx, cy, r_ext_of, scale)
@@ -579,7 +573,6 @@ def _pil_draw_echelle_radiale(d: "ImageDraw.ImageDraw", f: FontFn,
 #   _pil_draw_cernes             ↔ SectionCanvas._draw_cernes
 #   _pil_draw_cavite             ↔ SectionCanvas._draw_cavite
 #   _pil_draw_ecorce             ↔ SectionCanvas._draw_ecorce
-#   _pil_draw_contreforts        ↔ SectionCanvas._draw_contreforts_canvas
 #   _pil_draw_degradations       ↔ SectionCanvas._draw_degradation_externe_canvas
 #   _pil_draw_ticks              ↔ SectionCanvas._draw_ticks
 #   _pil_draw_cardinales         ↔ SectionCanvas._draw_cardinales
@@ -685,37 +678,14 @@ def _ep_spec(brin: "Brin", ep: float) -> "RadiusSpec":
     return brin.ep_a_grade if brin.a_ecorce_variable else ep
 
 
-def _pil_draw_contreforts(d: "ImageDraw.ImageDraw", brin: "Brin",
-                          cx: float, cy: float,
-                          ep: float, scale: float) -> None:
-    # Fusionnés par zones connectées : plusieurs contreforts qui se
-    # touchent sont rendus comme une seule cloche unifiée (max des
-    # hauteurs), ce qui évite l'encoche en V. La base des cloches suit le
-    # rayon LOCAL (constant si circulaire, ellipse sinon).
-    for zone in contrefort_zones(brin.contreforts):
-        poly = contrefort_zone_outline(zone, brin.contreforts,
-                                        brin.rayon_a_grade, _ep_spec(brin, ep),
-                                        cx, cy, scale,
-                                        rotation_grades=brin.rotation_grades)
-        wood_outer = poly["wood_outer"]
-        if ep > 0:
-            d.polygon(poly["bark_outer"] + poly["bark_inner"],
-                      fill=COLOR_BARK)
-        d.polygon(wood_outer + poly["base"], fill=COLOR_WOOD)
-        if ep == 0:
-            d.line(wood_outer, fill=COLOR_BARK, width=4, joint="curve")
-
-
 def _pil_draw_degradations(d: "ImageDraw.ImageDraw", brin: "Brin",
                            cx: float, cy: float,
                            ep: float, scale: float,
                            cals: "Optional[Mapping[int, float]]" = None
                            ) -> None:
-    # Le bord externe du polygone suit la surface réelle (rayon local +
-    # ep + cloche). Une dégradation qui passe sur un contrefort y mord à
-    # concurrence de sa profondeur.
+    # Le bord externe du polygone suit la surface réelle (rayon local + ep).
     for i, deg in enumerate(brin.degradations_externes):
-        pts_arc = degradation_externe_outline(deg, brin.contreforts,
+        pts_arc = degradation_externe_outline(deg,
                                                brin.rayon_a_grade,
                                                _ep_spec(brin, ep),
                                                cx, cy, scale,
@@ -725,7 +695,7 @@ def _pil_draw_degradations(d: "ImageDraw.ImageDraw", brin: "Brin",
             d.polygon(pts_arc, fill=COLOR_ROT, outline=None)
         if deg.recouverte:
             bourrelet = cal_outline(
-                deg, brin.contreforts, brin.rayon_a_grade,
+                deg, brin.rayon_a_grade,
                 _ep_spec(brin, ep), cx, cy, scale,
                 rotation_grades=brin.rotation_grades,
                 cal_cm=(cals or {}).get(i, 0.0))

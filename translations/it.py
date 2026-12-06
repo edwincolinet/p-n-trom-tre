@@ -105,7 +105,6 @@ TRANSLATIONS = {
     "Identification":                      "Identificazione",
     "Sondages":                            "Sondaggi",
     "Dégradations externes":               "Degradi esterni",
-    "Contreforts":                         "Contrafforti",
     "Diagnostic":                          "Diagnosi",
     "Export":                              "Esporta",
 
@@ -582,7 +581,6 @@ TRANSLATIONS = {
     "Largeur en cm (sur l'écorce)":      "Larghezza in cm (sulla corteccia)",
     "Profondeur radiale (cm)":            "Profondità radiale (cm)",
 
-    "Orientation (grade central)":        "Orientazione (grado centrale)",
     "Largeur en grades (multiple de 25)": "Larghezza in gradi (multiplo di 25)",
 
     "Ré-inspection :":                    "Re-ispezione:",
@@ -608,18 +606,12 @@ TRANSLATIONS = {
         "(inizio → fine) che consuma legno sano in profondità. "
         "Modificare direttamente nella tabella.",
 
-    "Un contrefort = empattement saillant à la base du tronc. "
-    "Saisissez la longueur radiale de chaque contrefort.":
-        "Un contrafforte = espansione alla base del tronco. "
-        "Inserire la lunghezza radiale di ogni contrafforte.",
 
     "Classe colorée selon t/R et le port (barème expert).":
         "Classe colorata secondo t/R e portamento (scala expert).",
     "La décision d'expertise : quoi faire, et quand.":
         "La decisione peritale: cosa fare e quando.",
 
-    "Longueur radiale (cm, vers l'extérieur)":
-        "Lunghezza radiale (cm, verso l'esterno)",
 
     "Information":                         "Informazione",
     "Numéro invalide":                     "Numero non valido",
@@ -653,7 +645,6 @@ TRANSLATIONS = {
     # ── Sprint 6 — ultime stringhe ────────────────────────────────────
     "Fichier de log":                      "File di log",
     "Sauvegardes":                         "Backup",
-    "Contrefort en double":                "Contrafforte duplicato",
     "Glissez un brin pour le positionner": "Trascinare un fusto per posizionarlo",
     "Vert = paroi saine (t/R > seuil Vert) · ":
         "Verde = parete sana (t/R > soglia Verde) · ",
@@ -719,12 +710,6 @@ TRANSLATIONS = {
         "Regolate inizio/fine nella riga. Nessuna sovrapposizione. "
         "Doppio clic sul n° per i dettagli (larghezza cm).",
 
-    "Laissez vide une direction sans contrefort. "
-    "Effacer supprime le contrefort. Double-cliquez "
-    "pour le détail (largeur cm sur l'écorce).":
-        "Lasciare vuoto per una direzione senza contrafforte. "
-        "Cancellare lo rimuove. Doppio clic "
-        "per i dettagli (larghezza cm sulla corteccia).",
 
     "Cliquez un élément du dessin pour le modifier, "
     "ou une direction libre pour ajouter un sondage.":
@@ -1001,7 +986,6 @@ TRANSLATIONS = {
         "Gestisci le durate di monitoraggio personalizzate",
     "Gérer les niveaux d'urgence personnalisés":
         "Gestisci i livelli di urgenza personalizzati",
-    "Longueur (cm)":                        "Lunghezza (cm)",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Apri la finestra di confronto dell'albero corrente "

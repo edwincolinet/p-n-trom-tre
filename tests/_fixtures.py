@@ -1,13 +1,11 @@
 """Scénarios d'arbre partagés entre les tests golden PIL et Tk.
 
-Quatre cas canoniques qui couvrent le pipeline de rendu :
+Cas canoniques qui couvrent le pipeline de rendu :
 
-1. `nu`             — arbre brut sans écorce, sondage ni contrefort.
+1. `nu`             — arbre brut sans écorce, sondage ni dégradation.
 2. `avec_ecorce`    — épaisseur d'écorce + 2 sondages opposés.
-3. `contreforts`    — 2 contreforts adjacents qui doivent fusionner en
-                       une seule cloche (verrou anti-encoche en V).
-4. `degradation_sur_contrefort` — dégradation externe qui traverse un
-                       contrefort et doit y mordre.
+3. `degradation_externe` — dégradation externe qui traverse l'écorce.
+4. `ovale`, `cepee`, `cepee_rotation` — rayon variable et cépées.
 
 Module privé (préfixe `_`) : pas destiné à être importé en dehors de
 `tests/`.
@@ -15,10 +13,9 @@ Module privé (préfixe `_`) : pas destiné à être importé en dehors de
 
 from __future__ import annotations
 
-from model import Arbre, Brin, Contrefort, DegradationExterne, Sondage
+from model import Arbre, Brin, DegradationExterne, Sondage
 
-SCENARIOS = ("nu", "avec_ecorce", "contreforts",
-             "degradation_sur_contrefort", "ovale", "cepee",
+SCENARIOS = ("nu", "avec_ecorce", "degradation_externe", "ovale", "cepee",
              "cepee_rotation")
 
 
@@ -44,25 +41,10 @@ def build_arbre(scenario: str) -> Arbre:
                                     bois_sain_cm=12.0, bois_altere_cm=8.0))
         return a
 
-    if scenario == "contreforts":
-        a = Arbre(numero_arbre="3", essence="Hêtre", port_arbre="libre")
-        a.rayon_tronc_cm = 20.0
-        a.epaisseur_ecorce_cm = 1.0
-        a.contreforts.append(Contrefort(numero=1, grade_centre=75,
-                                          largeur_grades=50,
-                                          longueur_cm=8.0))
-        a.contreforts.append(Contrefort(numero=2, grade_centre=100,
-                                          largeur_grades=50,
-                                          longueur_cm=10.0))
-        return a
-
-    if scenario == "degradation_sur_contrefort":
+    if scenario == "degradation_externe":
         a = Arbre(numero_arbre="4", essence="Frêne", port_arbre="semi-libre")
         a.rayon_tronc_cm = 20.0
         a.epaisseur_ecorce_cm = 1.0
-        a.contreforts.append(Contrefort(numero=1, grade_centre=100,
-                                          largeur_grades=100,
-                                          longueur_cm=10.0))
         a.degradations_externes.append(
             DegradationExterne(numero=1, grade_debut=75, grade_fin=125,
                                 profondeur_cm=4.0))
@@ -72,7 +54,7 @@ def build_arbre(scenario: str) -> Arbre:
         # Section à rayon variable par sondage : diamètre local mesuré à
         # l'E et à l'O (r=18) contre un rayon général de 30 ailleurs.
         # Exerce les chemins « a_rayon_variable » de TOUTES les couches :
-        # bois, écorce, cernes, ticks, cardinales, contrefort, pastilles de
+        # bois, écorce, cernes, ticks, cardinales, pastilles de
         # sondage rapportées au rayon local.
         a = Arbre(numero_arbre="5", essence="Peuplier", port_arbre="libre")
         a.rayon_tronc_cm = 30.0
@@ -86,15 +68,13 @@ def build_arbre(scenario: str) -> Arbre:
                                     bois_sain_cm=10.0, bois_altere_cm=8.0))
         a.sondages.append(Sondage(numero=3, grade=300,
                                     bois_sain_cm=10.0, bois_altere_cm=8.0))
-        a.contreforts.append(Contrefort(numero=1, grade_centre=200,
-                                          largeur_grades=75, longueur_cm=8.0))
         return a
 
     if scenario == "cepee":
         # Cépée à 2 brins : « a » circulaire centré, « b » à rayon variable
         # (diamètre local au sondage) décalé à l'Est. Exerce le cadrage
         # multi-brins (`brins_layout`), la boussole globale, les labels de
-        # brin, et un brin à rayon variable + contrefort hors centre. La
+        # brin, et un brin à rayon variable hors centre. La
         # géométrie/mesures vivent sur chaque `Brin` ; le port et la mèche
         # restent genet-level (partagés).
         return Arbre(
@@ -112,17 +92,14 @@ def build_arbre(scenario: str) -> Arbre:
                      diametres_locaux={100: 22.0},
                      sondages=[
                          Sondage(numero=1, grade=100,
-                                 bois_sain_cm=8.0, bois_altere_cm=3.0)],
-                     contreforts=[
-                         Contrefort(numero=1, grade_centre=200,
-                                    largeur_grades=75, longueur_cm=7.0)]),
+                                 bois_sain_cm=8.0, bois_altere_cm=3.0)]),
             ])
 
     if scenario == "cepee_rotation":
         # Cépée à 2 brins avec ROTATION (`rotation_grades`) : « a » circulaire
         # pivoté de 50 gr (le cercle est invariant, mais cavité/sondages
         # pivotent), « b » à rayon variable pivoté de 100 gr (la forme, le
-        # sondage et le contrefort pivotent ensemble). Verrouille le rendu
+        # sondage pivotent ensemble). Verrouille le rendu
         # des brins pivotés (Étape 4 — reliquat rotation).
         return Arbre(
             numero_arbre="7", essence="Frêne", port_arbre="libre",
@@ -141,10 +118,7 @@ def build_arbre(scenario: str) -> Arbre:
                      diametres_locaux={100: 22.0},
                      sondages=[
                          Sondage(numero=1, grade=100,
-                                 bois_sain_cm=8.0, bois_altere_cm=3.0)],
-                     contreforts=[
-                         Contrefort(numero=1, grade_centre=200,
-                                    largeur_grades=75, longueur_cm=7.0)]),
+                                 bois_sain_cm=8.0, bois_altere_cm=3.0)]),
             ])
 
     raise ValueError(f"scenario inconnu : {scenario!r}")
