@@ -3,7 +3,36 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## À venir
+## 4.0.0 — 2026-12-06 (suivi dans le temps, onglet Contreforts retiré)
+
+### Évolution entre deux relevés
+
+- **Le dessin d'évolution suit les cases « Afficher sondages » et « Afficher
+  les cernes »**, comme la section réelle (onglet Évolution, PDF, PNG/JPEG).
+- **Bois sain en hausse = écart de mesure, compté comme stable.** Un recul de
+  la dégradation est physiquement impossible : ce n'est plus une conclusion
+  « à vérifier » (qui remplaçait la règle de la 3.9.0) mais un écart de mesure
+  ou d'extrapolation, sans couleur d'alerte. Sur le dessin, la zone concernée
+  est en gris hachuré.
+- **Onglet et livrables allégés** : verdict sur une ligne, plus de paragraphe
+  qui redit les tableaux ; les explications passent dans des aides repliables ;
+  un recul impossible s'affiche « = » dans le tableau par direction.
+- **Dessin plus lisible** : plus de pointillés ni d'anneau « bois formé
+  depuis », légende limitée aux éléments réellement dessinés, lettres
+  cardinales toujours entières (cadrage sur le plus grand Ø local), brin de
+  cépée dessiné seul et centré.
+- **PDF d'évolution** : page des dessins en paysage, référence / actuel /
+  évolution côte à côte avec repères de couleur et flèches, état sous chaque
+  date.
+
+### Exports
+
+- **Évolution en JPEG** (arbre courant), en plus du PDF et du PNG.
+- **Évolution de toute la mission** : PDF en un seul fichier, ou PNG/JPEG avec
+  un fichier par arbre suivi. Chaque arbre compare son dernier relevé archivé
+  à l'état actuel ; les arbres sans historique sont ignorés.
+
+### Saisie
 
 - **Onglet Contreforts retiré.** C'était un dessin seul (aucun effet sur le
   diagnostic ni sur les tableaux), posé à la hauteur du sondage alors qu'un
@@ -12,7 +41,11 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 - Missions existantes : leurs contreforts sont recopiés en texte à la fin du
   **commentaire de l'arbre** à l'ouverture (direction, saillie, largeur,
   commentaire). Ils ne sont pas convertis en Ø local, qui changerait le t/R
-  et la classe des arbres déjà expertisés.
+  et la classe des arbres déjà expertisés. Format de fichier inchangé (v4).
+- **« Nouvelle mission » conserve les infos déjà saisies** (mission, adresse,
+  client, opérateur, date) tant qu'aucun fichier n'est ouvert, et ne demande
+  plus de confirmation s'il n'y a aucun arbre à perdre. Une mission ouverte
+  depuis un fichier repart toujours de champs vierges.
 
 ## 3.9.0 — 2026-12-04 (comparaison ré-inspection)
 
