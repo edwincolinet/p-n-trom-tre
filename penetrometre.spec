@@ -36,6 +36,11 @@ a = Analysis(
     ],
     hiddenimports=[
         "PIL._imaging",
+        # Importé depuis le C de `_imagingtk.tkinit` (Linux/macOS), donc
+        # invisible à l'analyse : sans lui, `ImageTk.PhotoImage` lève
+        # ModuleNotFoundError → plus de logo, de vignettes photo ni de
+        # dessin dans l'onglet Évolution (AppImage 4.0.0).
+        "PIL._tkinter_finder",
         "openpyxl",
         "openpyxl.styles.stylesheet",
     ],
