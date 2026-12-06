@@ -25,6 +25,7 @@ Skip silencieux si Pillow n'est pas installé.
 
 from __future__ import annotations
 
+import dataclasses
 import sys
 import unittest
 from pathlib import Path
@@ -197,6 +198,102 @@ class ComparaisonExportPagesTests(unittest.TestCase):
         complet = taille()
         self.assertNotEqual(taille(show_sondages=False), complet)
         self.assertNotEqual(taille(show_cernes=False), complet)
+
+    def test_dessin_d_evolution_suit_les_cases_sondages_et_cernes(self):
+        """Régression : depuis la refonte, le dessin d'évolution ignorait
+        les cases « Afficher sondages » / « Afficher les cernes »."""
+        from comparaison_render import render_evolution_section_brin
+        ref, cur = self._arbre(1, 8.0), self._arbre(1, 5.0)
+
+        def rendu(**kw):
+            return render_evolution_section_brin(
+                ref.brins[0], cur.brins[0], 400, port=cur.port_arbre,
+                meche=cur.meche_cm, **kw).tobytes()
+
+        nu = rendu()
+        self.assertNotEqual(rendu(show_sondages=True), nu)
+        self.assertNotEqual(rendu(show_cernes=True), nu)
+
+    def test_diametre_local_plus_grand_reste_dans_le_cadre(self):
+        """Régression : un Ø local supérieur au Ø général débordait du
+        dessin et tronquait la lettre S des sections Référence/Actuel."""
+        from comparaison_render import render_brin_section
+        from palette import COLOR_BARK
+        a = self._arbre(1, 5.0)
+        b = a.brins[0]
+        b.set_diametre_local(200, 2 * b.rayon_tronc_cm * 1.3)
+        self.assertGreater(b.rayon_cadre_cm(), b.rayon_tronc_cm)
+        img = render_brin_section(a, b, 500).convert("RGB")
+        brun = tuple(int(COLOR_BARK[i:i + 2], 16) for i in (1, 3, 5))
+        bas = img.crop((0, img.height - 40, img.width, img.height))
+        self.assertNotIn(brun, {c for _n, c in bas.getcolors(1 << 16)})
+
+    def test_brin_de_cepee_dessine_seul_et_centre(self):
+        """Régression : un brin décentré dans sa cépée était cadré comme la
+        cépée entière (lettres cardinales tronquées sur le PDF)."""
+        from comparaison_render import render_brin_section
+        a = self._arbre(2, 5.0)
+        b = a.brins[1]
+        self.assertNotEqual((b.pos_x_cm, b.pos_y_cm), (0.0, 0.0))
+        centre = dataclasses.replace(b, pos_x_cm=0.0, pos_y_cm=0.0)
+        self.assertEqual(render_brin_section(a, b, 300).tobytes(),
+                         render_brin_section(a, centre, 300).tobytes())
+
+    def test_pdf_evolution_page_des_dessins_en_paysage(self):
+        pdf = self._pdf(self._arbre(1, 8.0), self._arbre(1, 5.0))
+        w1, h1 = pdf.pages[1].dimensions()
+        w2, h2 = pdf.pages[2].dimensions()
+        self.assertGreater(w1, h1)      # page 1 : dessins, paysage
+        self.assertLess(w2, h2)         # page 2 : chiffres, portrait
+
+    def test_legende_d_evolution_dynamique(self):
+        """Sans changement entre les dates : ni orange (progression) ni
+        hachures (écart) dans la légende compacte."""
+        from comparaison_render import _ORANGE, render_evolution_section_brin
+        a = self._arbre(1, 5.0)
+        img = render_evolution_section_brin(a.brins[0], a.brins[0], 400)
+        self.assertNotIn(_ORANGE, {c for _n, c in img.getcolors(1 << 16)})
+        img = render_evolution_section_brin(
+            self._arbre(1, 8.0).brins[0], a.brins[0], 400)
+        self.assertIn(_ORANGE, {c for _n, c in img.getcolors(1 << 16)})
+
+    def test_pdf_evolution_ajoute_a_un_document_existant(self):
+        """Export de toute la mission : les pages de chaque arbre s'ajoutent
+        au même document."""
+        from fiche_evolution import construire_pdf_evolution
+        from model import Chantier
+        pdf = self._pdf(self._arbre(1, 8.0), self._arbre(1, 5.0))
+        meme = construire_pdf_evolution(
+            self._arbre(1, 8.0), self._arbre(1, 5.0), 2.0,
+            ref_label="01/06/2024", cur_label="01/06/2026",
+            chantier=Chantier(), pdf=pdf)
+        self.assertIs(meme, pdf)
+        self.assertEqual(pdf.page_no(), 4)
+
+    def test_evolution_jpeg_et_chemins_prevus(self):
+        import os
+        import tempfile
+
+        from PIL import Image
+
+        from comparaison_render import (
+            chemins_evolution,
+            labels_evolution,
+            render_evolution_pngs,
+            save_evolution_pngs,
+        )
+        ref, cur = self._arbre(1, 8.0), self._arbre(2, 5.0)
+        pngs = render_evolution_pngs("M", ref, cur, 2.0, ref_label="2024",
+                                     cur_label="2026")
+        path = os.path.join(tempfile.mkdtemp(), "evo.jpg")
+        written = save_evolution_pngs(pngs, path, "jpeg")
+        # Les chemins se prévoient sans rien rendre (avertissement
+        # d'écrasement avant un export de toute la mission).
+        self.assertEqual(written, chemins_evolution(
+            path, labels_evolution(ref, cur)))
+        for p in written:
+            with Image.open(p) as im:
+                self.assertEqual(im.format, "JPEG")
 
     def test_evolution_png_une_pour_mono_caule(self):
         from comparaison_render import render_evolution_pngs

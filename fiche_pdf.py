@@ -354,6 +354,7 @@ def _draw_footer(pg: _Page, arbre: "Arbre", chantier: "Chantier",
     courante. Factorisé pour être rejoué identique sur chaque page d'une
     fiche qui déborde sur plusieurs pages (table PRBS d'une grosse cépée,
     cf. `render_fiche_arbre`)."""
+    W, H = pg.pdf.w, pg.pdf.h   # portrait ou paysage (page courante)
     pg.line(margin, H - 60, W - margin, H - 60, COLOR_MUTED, width=1)
     pg.text(W / 2, H - 44,
             _("Barème appliqué") + " — " + description_seuils_arbre(chantier, arbre.port_arbre),
@@ -386,6 +387,7 @@ def _draw_en_tete(pg: _Page, chantier: "Chantier", logo_path: "str | None",
                   ) -> float:
     """Bandeau d'en-tête de la fiche (titre, adresse/client, date/opérateur,
     logo du cabinet). Renvoie l'ordonnée sous le bandeau."""
+    W = pg.pdf.w   # portrait ou paysage (page courante)
     from PIL import Image
 
     # --- En-tête mission avec logo cabinet ---

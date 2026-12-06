@@ -49,6 +49,7 @@ class AppLike(Protocol):
     def action_open_backups_folder(self) -> None: ...
     def action_voir_evolution(self) -> None: ...
     def _current_arbre(self) -> Any: ...
+    chantier: Any   # pour activer l'export d'évolution (arbres suivis)
     def action_nouvelle_campagne(self) -> None: ...
     def action_importer_releve(self) -> None: ...
 
@@ -244,8 +245,10 @@ def build_menu(app: AppLike) -> None:
             history_entries.append(cast(int, x.index("end")))
 
     def _refresh_export_history_state() -> None:
-        a = app._current_arbre()
-        state = "normal" if a is not None and a.campagnes else "disabled"
+        # Actif dès qu'un arbre de la mission a un relevé antérieur : la
+        # portée « toute la mission » reste possible depuis un arbre neuf.
+        suivi = any(x.campagnes for x in app.chantier.arbres)
+        state = "normal" if suivi else "disabled"
         for idx in history_entries:
             x.entryconfigure(idx, state=state)
 

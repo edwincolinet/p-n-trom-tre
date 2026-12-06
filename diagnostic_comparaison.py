@@ -120,10 +120,11 @@ def directions_en_progression(
                   key=lambda d: -d.progression)
 
 
-def directions_a_verifier(
+def directions_ecart_mesure(
         detail: "ComparaisonDetail") -> List["DirectionDelta"]:
-    """Directions où du bois dégradé semble redevenu sain — impossible en
-    principe : mesure, saisie ou diamètre à contrôler."""
+    """Directions où du bois dégradé semble redevenu sain — physiquement
+    impossible, donc **écart de mesure** (comptées comme stables, cf.
+    `DirectionDelta.anomalie`)."""
     if detail.hauteurs_incompatibles:
         return []
     return [d for d in detail.directions if d.anomalie]
@@ -144,8 +145,8 @@ def _conclusion(detail: "ComparaisonDetail") -> Conclusion:
 
 def evolution_degradation(detail: "ComparaisonDetail") -> Optional[int]:
     """`+1` dégradation en progression, `-1` recouvrement seul (progrès),
-    `0` pas de progression constatée, `None` pas de conclusion possible
-    (non comparable, non évaluable ou écarts à vérifier)."""
+    `0` pas de progression constatée (écarts de mesure compris), `None` pas
+    de conclusion possible (non comparable ou non évaluable)."""
     return {Conclusion.PROGRESSION: 1, Conclusion.RECOUVREMENT: -1,
             Conclusion.STABLE: 0}.get(_conclusion(detail))
 
@@ -189,7 +190,6 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
         return ("? NON COMPARABLE — mesures insuffisantes", _ligne_tr(detail))
 
     progression = directions_en_progression(detail)
-    a_verifier = directions_a_verifier(detail)
     recouvertes = directions_recouvertes(detail)
     conclusion = _conclusion(detail)
     if conclusion is Conclusion.PROGRESSION:
@@ -198,9 +198,6 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
     elif conclusion is Conclusion.NON_EVALUABLE:
         titre = ("? PROGRESSION NON ÉVALUABLE — aucune direction sondée "
                  "aux deux dates")
-    elif conclusion is Conclusion.A_VERIFIER:
-        titre = (f"? À VÉRIFIER — bois dégradé en recul sur "
-                 f"{_n_directions(len(a_verifier))}")
     elif conclusion is Conclusion.RECOUVREMENT:
         titre = (f"✓ PROGRÈS — dégradation externe recouverte sur "
                  f"{_n_directions(len(recouvertes))}")
@@ -212,9 +209,6 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
         pire = progression[0]
         parts.append(f"Progression la plus forte : {pire.direction} "
                      f"({pire.progression:+.1f} cm).")
-    if a_verifier:
-        parts.append(f"À vérifier (bois dégradé en recul) : "
-                     f"{_liste(a_verifier)}.")
     if recouvertes:
         parts.append(f"Recouvrement : {_liste(recouvertes)}.")
     reconduites = [d for d in detail.directions if d.reconduite]

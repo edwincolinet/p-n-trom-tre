@@ -62,8 +62,8 @@ class ExportActionsMixin(_MixinBase):
         if etype is None:
             return
         if etype.needs_history:
-            a = self._current_arbre()
-            if a is None or not a.campagnes:
+            etype = self._portees_avec_historique(etype)
+            if etype is None:
                 return
         if etype.needs_dialog:
             choice = ask_export_choice(self, etype)
@@ -75,6 +75,21 @@ class ExportActionsMixin(_MixinBase):
         if fmt is None:
             return
         getattr(self, fmt.action)()
+
+    def _portees_avec_historique(self, etype: Any) -> Any:
+        """`etype` réduit aux portées qui ont quelque chose à comparer :
+        « arbre » si l'arbre courant a un relevé antérieur, « mission » si
+        au moins un arbre de la mission en a un. `None` si aucune."""
+        import dataclasses
+
+        from export_registry import SCOPE_MISSION
+        a = self._current_arbre()
+        arbre_ok = a is not None and bool(a.campagnes)
+        mission_ok = any(x.campagnes for x in self.chantier.arbres)
+        scopes = tuple(sc for sc in etype.scopes
+                       if (mission_ok if sc.key == SCOPE_MISSION
+                           else arbre_ok))
+        return dataclasses.replace(etype, scopes=scopes) if scopes else None
 
     # --- Garde-fou : pas de livrable avec des valeurs reprises -----------
     # Un export est la version définitive remise au client : il est refusé
@@ -213,3 +228,28 @@ class ExportActionsMixin(_MixinBase):
 
     def action_export_comparison_png(self) -> None:
         self._export_evolution("png")
+
+    def action_export_comparison_jpeg(self) -> None:
+        self._export_evolution("jpeg")
+
+    # Toute la mission : chaque arbre suivi, dernier relevé vs actuel.
+
+    def action_export_comparison_pdf_mission(self) -> None:
+        arbres = app_exports.arbres_suivis(self.chantier)
+        if self._non_actualises(arbres):
+            return
+        app_exports.export_evolution_pdf_mission(
+            self, self.chantier, self.var_show_sondages.get(),
+            mission_file=self.current_file)
+
+    def action_export_comparison_png_mission(self) -> None:
+        self._export_evolution_mission("png")
+
+    def action_export_comparison_jpeg_mission(self) -> None:
+        self._export_evolution_mission("jpeg")
+
+    def _export_evolution_mission(self, fmt: str) -> None:
+        if self._non_actualises(app_exports.arbres_suivis(self.chantier)):
+            return
+        app_exports.export_evolution_dessins_mission(
+            self, self.chantier, self.var_show_sondages.get(), fmt)

@@ -1304,7 +1304,7 @@ class TestCampagnesApp(unittest.TestCase):
             pane._rows[grade]["sain"].set(saisie)
         pane.refresh_precedent()
         textes = [pane._rows[g]["prec"].cget("text") for g in (0, 100, 200)]
-        self.assertEqual(textes, ["20 · ▲ +2.0", "20 · =", "20 · ? −2.0"])
+        self.assertEqual(textes, ["20 · ▲ +2.0", "20 · =", "20 · ≈ −2.0"])
         a = self.app._current_arbre()
         assert a is not None
         a.hauteur_sondage_cm = 130.0
@@ -1391,6 +1391,37 @@ class TestCampagnesApp(unittest.TestCase):
                             return_value=str(sortie)):
                 self.app.action_export_comparison_pdf()
             self.assertTrue(sortie.read_bytes().startswith(b"%PDF"))
+
+    def test_export_evolution_de_toute_la_mission(self) -> None:
+        """PDF unique + dessins JPEG pour chaque arbre suivi ; un arbre sans
+        relevé antérieur est ignoré."""
+        self._deux_visites()
+        self.app.chantier.arbres.append(Arbre(numero_arbre="2"))
+        with TemporaryDirectory() as tmp:
+            sortie = Path(tmp) / "evo.pdf"
+            with mock.patch("app_exports.filedialog.asksaveasfilename",
+                            return_value=str(sortie)):
+                self.app.action_export_comparison_pdf_mission()
+            self.assertTrue(sortie.read_bytes().startswith(b"%PDF"))
+            with mock.patch("app_exports.filedialog.askdirectory",
+                            return_value=tmp):
+                self.app.action_export_comparison_jpeg_mission()
+            self.assertEqual(sorted(p.name for p in Path(tmp).glob("*.jpg")),
+                             ["evolution_arbre_1.jpg"])
+
+    def test_export_evolution_portees_selon_l_historique(self) -> None:
+        from export_registry import SCOPE_MISSION, get_export_type
+        t = get_export_type("comparaison")
+        assert t is not None
+        self.assertIsNone(self.app._portees_avec_historique(t))
+        self._deux_visites()
+        self.assertEqual(
+            len(self.app._portees_avec_historique(t).scopes), 2)
+        # Arbre courant sans historique : seule la mission reste proposée.
+        self.app.chantier.arbres.append(Arbre(numero_arbre="2"))
+        self.app.current_idx = 1
+        reste = self.app._portees_avec_historique(t)
+        self.assertEqual([sc.key for sc in reste.scopes], [SCOPE_MISSION])
 
     def test_import_d_un_releve_anterieur(self) -> None:
         with TemporaryDirectory() as tmp:

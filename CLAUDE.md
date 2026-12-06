@@ -319,10 +319,15 @@ penetrometre.py  (Tk + main) ← undo.py
 - **Autres** : comparaison inter-missions (calcul `diagnostic_comparaison`, rendu
   `comparaison_render` ; verdict sur la **progression de la dégradation** en
   repère fixe (la croissance n'est pas une évolution), directions sondées aux
-  deux dates, **aucune tolérance de mesure**, bois dégradé jamais « redevenu
-  sain » (à vérifier), plaie recouverte = progrès, **hauteurs de sondage
+  deux dates, **aucune tolérance de mesure**, bois dégradé jamais « redevenu sain » : un recul est un **écart de mesure** (gris hachuré, compté stable dans verdict et moyennes, signalé dans le tableau), plaie recouverte = progrès, **hauteurs de sondage
   différentes = refus de conclure** ; UI = onglet Évolution (plus de fenêtre
-  séparée ni de référence en session) ; plan :
+  séparée ni de référence en session) ; le **dessin d'évolution suit les
+  cases « Afficher sondages » et « Afficher les cernes »** comme la section
+  réelle (tout appelant de `render_evolution_section_brin` doit passer
+  `show_sondages`/`show_cernes`/`port`/`meche`, défauts à `False`) ; export
+  de l'évolution : arbre courant (PDF/PNG/JPEG, dates de l'onglet) ou **toute
+  la mission** (PDF unique, PNG/JPEG un fichier par arbre suivi —
+  `campagnes.derniere_paire` = dernier relevé archivé vs actuel) ; plan :
   `.claude/docs/comparaisons-plan.md`) ; case « Afficher sondages » (`var_show_sondages`) gouverne aussi les
   exports ; préconisation = champs genet, **valeur persistée toujours française**
   (`translate_values` / `untranslate_value`) ; synthèse mission =

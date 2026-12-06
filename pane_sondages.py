@@ -77,7 +77,7 @@ from evolution import EPS_CM
 from geometry import GRADES, WIND_LABELS
 from i18n import _
 from model import Arbre, Brin, Sondage
-from palette import COLOR_ACCENT, COLOR_PANEL, COLOR_WARN
+from palette import COLOR_ACCENT, COLOR_MUTED, COLOR_PANEL, COLOR_WARN
 from tooltip import Tooltip
 from ui_fonts import font_body_bold, font_small_bold, font_subheading
 
@@ -251,8 +251,9 @@ class SondagesPane(ttk.Frame):
                 self._lbl_head_prec = lbl_head
                 Tooltip(lbl_head, _(
                     "Bois sain du relevé précédent, et évolution de la "
-                    "cavité : ▲ elle a grandi, = inchangée, ? elle a reculé "
-                    "(à vérifier)."))
+                    "cavité : ▲ elle a grandi, = inchangée, ≈ elle semble "
+                    "avoir reculé — impossible, donc écart de mesure, compté "
+                    "comme inchangé."))
             if c == _COL_INCERTAIN:
                 Tooltip(lbl_head, _tip_incertain)
             if c == 2:
@@ -584,7 +585,7 @@ class SondagesPane(ttk.Frame):
         if ecart > EPS_CM:
             return f"{texte} · ▲ +{ecart:.1f}", COLOR_WARN
         if ecart < -EPS_CM:
-            return f"{texte} · ? −{-ecart:.1f}", COLOR_ACCENT
+            return f"{texte} · ≈ −{-ecart:.1f}", COLOR_MUTED
         return f"{texte} · =", ""
 
     def refresh_fusion_warnings(self) -> None:

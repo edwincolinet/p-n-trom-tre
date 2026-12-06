@@ -226,9 +226,9 @@ class PlaieRecouverteTests(unittest.TestCase):
         self.assertEqual(i.conclusion, Conclusion.PROGRESSION)
         self.assertAlmostEqual(i.brins[0].progression_max, 2.0)
 
-    def test_couche_degradee_qui_diminue_est_a_verifier(self):
+    def test_couche_degradee_qui_diminue_est_un_ecart_de_mesure(self):
         i = self._comparer(self._arbre_blesse(5), self._arbre_blesse(3, True))
-        self.assertEqual(i.conclusion, Conclusion.A_VERIFIER)
+        self.assertNotEqual(i.conclusion, Conclusion.PROGRESSION)
         self.assertIn(Alerte.COUCHE_REDUITE, i.brins[0].alertes)
 
     def test_mention_dans_les_livrables(self):

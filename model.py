@@ -503,6 +503,15 @@ class Brin:
             self.set_diametre_local(grade, d_new)
         return True
 
+    def rayon_cadre_cm(self) -> float:
+        """Rayon de bois (cm) qui fixe le cadrage d'un brin centré : le rayon
+        général, ou le plus grand rayon local s'il le dépasse (sinon la
+        section déborde du dessin). Cercle ⟹ `rayon_tronc_cm` tel quel."""
+        R = self.rayon_tronc_cm
+        if not self.a_rayon_variable:
+            return R
+        return max(R, max(self.rayon_a_grade(g) for g in GRADES))
+
     def extent_cm(self) -> float:
         """Rayon d'encombrement (cm) : distance maximale du cœur du brin à sa
         surface, **écorce et contreforts compris**.

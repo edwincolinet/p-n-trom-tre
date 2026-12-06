@@ -290,7 +290,9 @@ def render_arbre_to_pil_image(arbre: "Arbre",
     # On réserve aussi l'espace des contreforts (longueur_cm au-delà de R+ep).
     expansion = ep + max((c.longueur_cm for c in arbre.contreforts),
                           default=0.0)
-    scale = radius_px_max / (R + expansion)
+    # Cadrage sur le PLUS GRAND rayon local : un Ø local supérieur au Ø
+    # général sortait du dessin (lettre S tronquée). Cercle ⟹ R inchangé.
+    scale = radius_px_max / (arbre.brin_courant.rayon_cadre_cm() + expansion)
 
     bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * _ds))
     # Section elle-même (bois → pastilles + moelle + échelle radiale),
@@ -811,6 +813,7 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
                                 show_sondage_item: bool = True,
                                 show_classes: bool = True,
                                 extra_items: "tuple[tuple[str, str], ...]" = (),
+                                items: "Optional[list[tuple[str, str]]]" = None,
                                 ) -> None:
     """Dessine la légende du dessin de section sur UNE LIGNE horizontale,
     centrée, sous la section.
@@ -832,6 +835,11 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
     APRÈS les items standards et AVANT le bloc classes — utilisé par
     `comparaison_render` pour l'item « Bois perdu » (couronne orange de la
     section d'évolution), sans dupliquer l'algorithme de centrage/layout.
+
+    `items` (liste `(kind, label)`) remplace TOUT le calcul des items
+    standards : l'appelant qui sait ce qu'il a réellement peint (section
+    d'évolution) fournit sa liste exacte. Kinds : `wood`, `rot`, `bark`,
+    `arrow`, `solid:<hex>`, `hatch:<fond>:<trait>`.
     """
     ep = arbre.ep_max_cm
     has_decay = (
@@ -849,17 +857,18 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
     item_font = font_fn(item_size, "sans")
     bold_font = font_fn(item_size, "sans_bold")
 
-    items = [("wood", "Bois sain")]
-    if has_decay:
-        items.append(("rot", "Bois dégradé"))
-    if has_bark:
-        items.append(("bark", "Écorce"))
-    if has_sondages and show_sondage_item:
-        items.append(("arrow", "Sondage"))
-    if any(deg.recouverte for deg in arbre.degradations_externes):
-        items.append((f"solid:{COLOR_CAL}", "Cal"))
-    for label, hex_col in extra_items:
-        items.append((f"solid:{hex_col}", label))
+    if items is None:
+        items = [("wood", "Bois sain")]
+        if has_decay:
+            items.append(("rot", "Bois dégradé"))
+        if has_bark:
+            items.append(("bark", "Écorce"))
+        if has_sondages and show_sondage_item:
+            items.append(("arrow", "Sondage"))
+        if any(deg.recouverte for deg in arbre.degradations_externes):
+            items.append((f"solid:{COLOR_CAL}", "Cal"))
+        for label, hex_col in extra_items:
+            items.append((f"solid:{hex_col}", label))
 
     classes = tuple(
         (label, COULEUR_CLASSE[label])
@@ -916,6 +925,18 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
             d.rectangle([x_cur, sw_top,
                          x_cur + swatch_w, sw_top + swatch_h],
                         fill=kind[len("solid:"):])
+        elif kind.startswith("hatch:"):
+            _fond, trait = kind[len("hatch:"):].split(":")
+            d.rectangle([x_cur, sw_top,
+                         x_cur + swatch_w, sw_top + swatch_h],
+                        fill=_fond, outline=COLOR_MUTED)
+            pas = max(6, swatch_w // 4)
+            for xh in range(int(x_cur) - swatch_h, int(x_cur + swatch_w), pas):
+                x0h, x1h = max(xh, x_cur), min(xh + swatch_h, x_cur + swatch_w)
+                if x1h > x0h:
+                    d.line([(x0h, sw_top + swatch_h - (x0h - xh)),
+                            (x1h, sw_top + swatch_h - (x1h - xh))],
+                           fill=trait, width=max(2, swatch_h // 10))
         d.text((x_cur + swatch_w + 8, sw_top + swatch_h / 2), label,
                font=item_font, fill=COLOR_INK, anchor="lm")
         x_cur += item_widths[i] + gap

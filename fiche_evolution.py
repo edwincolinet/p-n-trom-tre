@@ -44,9 +44,12 @@ from fiche_pdf import (
 )
 from i18n import _
 from palette import (
+    COLOR_BRAND_FOREST,
     COLOR_BRAND_ORANGE,
+    COLOR_DISABLED,
     COLOR_INK,
     COLOR_MUTED,
+    COLOR_PANEL,
     COLOR_RENDER_ACCENT,
     COLOR_SIDE_PANEL,
 )
@@ -75,8 +78,9 @@ class _Contexte:
         self.logo_path = logo_path
         self.cabinet_name = cabinet_name
 
-    def nouvelle_page(self, sous_titre: str) -> "Tuple[_Page, float]":
-        self.pdf.add_page()
+    def nouvelle_page(self, sous_titre: str,
+                      paysage: bool = False) -> "Tuple[_Page, float]":
+        self.pdf.add_page(orientation="L" if paysage else "P")
         pg = _Page(self.pdf)
         y = _draw_en_tete(pg, self.chantier, self.logo_path, _MARGE, _MARGE,
                           titre=_TITRE)
@@ -84,7 +88,8 @@ class _Contexte:
                 COLOR_INK)
         y += 48
         pg.text(_MARGE, y, _fit_text(pg, sous_titre, 18, "sans",
-                                     W - 2 * _MARGE), 18, "sans", COLOR_MUTED)
+                                     pg.pdf.w - 2 * _MARGE), 18, "sans",
+                COLOR_MUTED)
         y += 36
         _draw_footer(pg, self.arbre, self.chantier, self.cabinet_name, _MARGE)
         return pg, y
@@ -93,7 +98,7 @@ class _Contexte:
 def _texte(pg: _Page, y: float, texte: str, taille: float,
            style: str = "sans", couleur: Any = COLOR_INK,
            max_lignes: int = 4) -> float:
-    for ligne in _wrap_lines(pg, texte, taille, style, W - 2 * _MARGE,
+    for ligne in _wrap_lines(pg, texte, taille, style, pg.pdf.w - 2 * _MARGE,
                              max_lines=max_lignes):
         pg.text(_MARGE, y, ligne, taille, style, couleur)
         y += taille * 1.4
@@ -109,6 +114,7 @@ def _tableau(pg: _Page, y: float, entetes: Sequence[str],
              lignes: "Sequence[Sequence[str]]",
              parts: Sequence[float], row_h: int = 32) -> float:
     """Tableau pleine largeur ; `parts` = largeurs relatives."""
+    W = pg.pdf.w
     largeur = W - 2 * _MARGE
     xs = [float(_MARGE)]
     for part in parts:
@@ -138,8 +144,6 @@ def _etat(classe: Optional[str], tr: Optional[float]) -> str:
 def _cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ progression {d.progression:+.1f} cm"
-    if d.anomalie:
-        return "? à vérifier"
     if d.recouverte:
         return "✓ recouverte"
     if d.non_resondee:
@@ -147,39 +151,85 @@ def _cavite(d: DirectionDelta) -> str:
     return "="
 
 
+# Repère visuel de chaque dessin, identique partout sur la page : bandeau
+# de couleur + cadre. Gris = le passé, vert = l'état actuel, orange = ce qui
+# a changé (même orange que la progression sur le dessin d'évolution).
+_COULEUR_REF = COLOR_MUTED
+_COULEUR_CUR = COLOR_BRAND_FOREST
+_COULEUR_EVO = COLOR_BRAND_ORANGE
+_BANDEAU_H = 66
+
+
+def _bandeau(pg: _Page, x: float, y: float, largeur: float, titre: str,
+             date: str, couleur: Any) -> float:
+    """Bandeau plein de couleur (titre en capitales + date) au-dessus d'un
+    dessin. Renvoie le y sous le bandeau."""
+    pg.rect(x, y, x + largeur, y + _BANDEAU_H, couleur)
+    pg.text(x + largeur / 2, y + 9, titre.upper(), 20, "sans_bold",
+            COLOR_PANEL, anchor="mt")
+    pg.text(x + largeur / 2, y + 38, date, 17, "sans", COLOR_PANEL,
+            anchor="mt")
+    return y + _BANDEAU_H
+
+
+def _cadre(pg: _Page, x: float, y: float, taille: float,
+           couleur: Any) -> None:
+    for x0, y0, x1, y1 in ((x, y, x, y + taille),
+                           (x + taille, y, x + taille, y + taille),
+                           (x, y + taille, x + taille, y + taille)):
+        pg.line(x0, y0, x1, y1, couleur, 3)
+
+
+def _fleche(pg: _Page, x0: float, x1: float, y: float, couleur: Any) -> None:
+    """Flèche horizontale pleine (vectorielle : pas de glyphe)."""
+    pointe = min(22.0, (x1 - x0) * 0.45)
+    pg.rect(x0, y - 5, x1 - pointe, y + 5, couleur)
+    pg.polygon(((x1 - pointe, y - 15), (x1, y), (x1 - pointe, y + 15)),
+               couleur)
+
+
 def _page_dessins(ctx: _Contexte, sous_titre: str, ref_img: Any,
                   cur_img: Any, evo_img: Any, detail: ComparaisonDetail,
                   ref_label: str, cur_label: str) -> None:
-    pg, y = ctx.nouvelle_page(sous_titre)
-    cote, ecart = 540, W - 2 * _MARGE - 2 * 540
-    for i, (titre, img) in enumerate(((f"Référence — {ref_label}", ref_img),
-                                      (f"Actuel — {cur_label}", cur_img))):
-        x = _MARGE + i * (cote + ecart)
-        pg.text(x + cote / 2, y, titre, 18, "sans_bold", COLOR_INK,
-                anchor="mt")
+    # Paysage : les trois dessins côte à côte, l'évolution en plus grand.
+    # Chacun porte un bandeau de couleur (Référence gris, Actuel vert,
+    # Évolution orange) : on sait lequel est lequel sans lire.
+    pg, y = ctx.nouvelle_page(sous_titre, paysage=True)
+    largeur = pg.pdf.w - 2 * _MARGE
+    cote, grand = 460, 640
+    ecart = (largeur - 2 * cote - grand) / 2
+    colonnes = (
+        ("Référence", ref_label, ref_img, cote, _COULEUR_REF,
+         _etat(detail.classe_ref, detail.tR_min_ref)),
+        ("Actuel", cur_label, cur_img, cote, _COULEUR_CUR,
+         _etat(detail.classe_cur, detail.tR_min_cur)),
+        ("Évolution", f"{ref_label} → {cur_label}", evo_img, grand,
+         _COULEUR_EVO, ""),
+    )
+    x = float(_MARGE)
+    milieu = y + _BANDEAU_H + cote / 2
+    for i, (titre, date, img, taille, couleur, etat) in enumerate(colonnes):
+        haut = _bandeau(pg, x, y, taille, titre, date, couleur)
         if img is None:
-            pg.text(x + cote / 2, y + 28 + cote / 2,
+            pg.text(x + taille / 2, haut + taille / 2,
                     _("pas de brin de référence"), 18, "sans", COLOR_MUTED,
                     anchor="mm")
         else:
-            pg.image(img, x, y + 28, cote, cote)
-    y += 28 + cote + 6
-    grand = 580
-    pg.text(W / 2, y, "Évolution", 18, "sans_bold", COLOR_INK, anchor="mt")
-    pg.image(evo_img, (W - grand) / 2, y + 28, grand, grand)
-    y += 28 + grand + 8
+            pg.image(img, x, haut, taille, taille)
+        _cadre(pg, x, haut, taille, couleur)
+        if etat:
+            pg.text(x + taille / 2, haut + taille + 14, etat, 17,
+                    "sans_bold", COLOR_INK, anchor="mt")
+        if i < 2:
+            _fleche(pg, x + taille + 12, x + taille + ecart - 12, milieu,
+                    COLOR_DISABLED)
+        x += taille + ecart
+    y += _BANDEAU_H + grand + 18
 
-    titre, precisions = verdict_lignes(detail)
-    y = _texte(pg, y, titre, 22, "sans_bold",
-               verdict_couleur(detail) or COLOR_INK, max_lignes=2)
-    y = _texte(pg, y + 4, precisions, 15, max_lignes=4)
-    y += 8
-    pg.text(_MARGE, y, f"{ref_label} : "
-            f"{_etat(detail.classe_ref, detail.tR_min_ref)}",
-            16, "sans_bold", COLOR_INK)
-    pg.text(W / 2, y, f"{cur_label} : "
-            f"{_etat(detail.classe_cur, detail.tR_min_cur)}",
-            16, "sans_bold", COLOR_INK)
+    # Verdict seul : le détail (t/R, directions) est dans les tableaux.
+    titre, _precisions = verdict_lignes(detail)
+    _texte(pg, y, titre, 22, "sans_bold",
+           verdict_couleur(detail) or COLOR_INK, max_lignes=2)
 
 
 def _page_chiffres(ctx: _Contexte, sous_titre: str, cur_arbre: "Arbre",
@@ -210,10 +260,6 @@ def _page_chiffres(ctx: _Contexte, sous_titre: str, cur_arbre: "Arbre",
             if y > _BAS - 24:
                 break
             y = _texte(pg, y, plaie, 16, max_lignes=1)
-    if y < _BAS - 40:
-        _texte(pg, y + 8, "La progression est mesurée depuis le centre du "
-               "tronc, en supposant une croissance centrée.", 13,
-               couleur=COLOR_MUTED)
 
 
 def _charger_photos(refs: List[str],
@@ -267,13 +313,19 @@ def construire_pdf_evolution(
         ref_label: str, cur_label: str, chantier: "Chantier",
         show_sondages: bool = True, show_cernes: bool = True,
         logo_path: Optional[str] = None, cabinet_name: str = "",
-        mission_dir: Optional[Path] = None) -> "FPDF":
+        mission_dir: Optional[Path] = None,
+        pdf: "Optional[FPDF]" = None) -> "FPDF":
     """Document PDF complet, à écrire avec `.output(chemin)`.
 
     `chantier` fournit l'en-tête (adresse, client, date, opérateur) et le
     barème cité en pied de page. Les photos sont celles de
-    `cur_arbre.photos_comparaison_ref/_cur`."""
-    pdf = _new_pdf()
+    `cur_arbre.photos_comparaison_ref/_cur`.
+
+    `pdf` fourni : les pages de cet arbre sont **ajoutées** à ce document
+    (export de toute la mission en un seul fichier, comme
+    `fiche_pdf.render_fiche_arbre`) ; sinon un nouveau document est créé."""
+    if pdf is None:
+        pdf = _new_pdf()
     ctx = _Contexte(pdf, cur_arbre, chantier, logo_path, cabinet_name)
     paires = comparaison_par_brin(ref_arbre, cur_arbre, annees)
     plusieurs = max(len(ref_arbre.brins), len(cur_arbre.brins)) > 1
@@ -290,7 +342,9 @@ def construire_pdf_evolution(
                                       show_sondages=show_sondages,
                                       show_cernes=show_cernes)
         evo_img = render_evolution_section_brin(
-            ref_b, cur_b, cote,
+            ref_b, cur_b, cote, port=cur_arbre.port_arbre,
+            meche=cur_arbre.meche_cm, show_sondages=show_sondages,
+            show_cernes=show_cernes,
             non_comparable=detail.hauteurs_incompatibles is not None)
         _page_dessins(ctx, sous_titre, ref_img, cur_img, evo_img, detail,
                       ref_label, cur_label)
