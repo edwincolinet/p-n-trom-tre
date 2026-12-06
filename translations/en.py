@@ -105,7 +105,6 @@ TRANSLATIONS = {
     "Identification":                      "Identification",
     "Sondages":                            "Soundings",
     "Dégradations externes":               "External damage",
-    "Contreforts":                         "Buttress roots",
     "Diagnostic":                          "Diagnosis",
     "Export":                              "Export",
 
@@ -601,8 +600,7 @@ TRANSLATIONS = {
     "Largeur en cm (sur l'écorce)":      "Width in cm (on bark)",
     "Profondeur radiale (cm)":            "Radial depth (cm)",
 
-    # Édition contrefort
-    "Orientation (grade central)":        "Orientation (central grade)",
+    # Largeur angulaire (multiple de 25)
     "Largeur en grades (multiple de 25)": "Width in grades (multiple of 25)",
 
     # Ré-inspection
@@ -630,10 +628,6 @@ TRANSLATIONS = {
         "(start → end) consuming sound wood in depth. "
         "Edit directly in the table.",
 
-    "Un contrefort = empattement saillant à la base du tronc. "
-    "Saisissez la longueur radiale de chaque contrefort.":
-        "A buttress root = protruding base at the trunk base. "
-        "Enter the radial length of each buttress.",
 
     "Classe colorée selon t/R et le port (barème expert).":
         "Class coloured by t/R and growth habit (expert scale).",
@@ -641,8 +635,6 @@ TRANSLATIONS = {
         "The expert decision: what to do, and when.",
 
     # Dialogs misc
-    "Longueur radiale (cm, vers l'extérieur)":
-        "Radial length (cm, outward)",
 
     # messagebox titles
     "Information":                         "Information",
@@ -678,7 +670,6 @@ TRANSLATIONS = {
     # ── Sprint 6 — dernières chaînes ──────────────────────────────────
     "Fichier de log":                      "Log file",
     "Sauvegardes":                         "Backups",
-    "Contrefort en double":                "Duplicate buttress",
     "Glissez un brin pour le positionner": "Drag a stem to position it",
     "Vert = paroi saine (t/R > seuil Vert) · ":
         "Green = sound wall (t/R > Green threshold) · ",
@@ -745,12 +736,6 @@ TRANSLATIONS = {
         "Adjust start/end in the row. No overlapping. "
         "Double-click the ID for details (width cm).",
 
-    "Laissez vide une direction sans contrefort. "
-    "Effacer supprime le contrefort. Double-cliquez "
-    "pour le détail (largeur cm sur l'écorce).":
-        "Leave empty for a direction without buttress. "
-        "Erasing removes it. Double-click "
-        "for details (width cm on bark).",
 
     "Cliquez un élément du dessin pour le modifier, "
     "ou une direction libre pour ajouter un sondage.":
@@ -1021,7 +1006,6 @@ TRANSLATIONS = {
         "Manage custom follow-up durations",
     "Gérer les niveaux d'urgence personnalisés":
         "Manage custom priority levels",
-    "Longueur (cm)":                        "Length (cm)",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Open the comparison window for the current tree "

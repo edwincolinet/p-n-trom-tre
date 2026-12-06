@@ -5,9 +5,8 @@ Dataclasses sérialisables qui forment le cœur métier de l'application :
 
 - `Sondage`           — une mesure ponctuelle dans une direction.
 - `DegradationExterne`— un arc d'écorce dégradée.
-- `Contrefort`        — un empattement à la base du tronc.
-- `Arbre`             — un arbre avec ses sondages, ses dégradations et
-                        ses contreforts. Porte UNIQUEMENT les
+- `Arbre`             — un arbre avec ses sondages et ses dégradations.
+                        Porte UNIQUEMENT les
                         mutateurs de cohérence (`set_rayon`,
                         `renumeroter_*`) et la propriété d'identité
                         (`display_name`).
@@ -239,54 +238,6 @@ def degradations_chevauchements(
     return out
 
 
-@dataclass
-class Contrefort:
-    """Contrefort (empattement) : excroissance radiale à la base du tronc,
-    centrée sur une orientation donnée (grade), avec une largeur angulaire
-    et une longueur (saillie radiale vers l'extérieur depuis l'écorce).
-
-    Élément purement descriptif/visuel : n'impacte ni la PRBS, ni le
-    ratio t/R, ni la classification. Le sondage étant fait à
-    `hauteur_sondage_cm` plus haut, le contrefort n'intervient pas dans
-    le diagnostic.
-
-    Exemple : "contrefort orienté à 100 gr (E), largeur 75 gr,
-    longueur 12 cm" = bosse de 12 cm de long centrée à l'Est, large
-    de 75 grades sur le pourtour.
-    """
-    numero: int = 1
-    grade_centre: int = 0      # orientation (0 à 375 gr, par pas de 25)
-    largeur_grades: int = 50   # étendue angulaire (multiple de 25)
-    longueur_cm: float = 10.0  # saillie radiale vers l'extérieur (cm)
-    commentaire: str = ""
-
-    def __post_init__(self) -> None:
-        if self.grade_centre not in GRADES:
-            raise ValueError(
-                f"grade_centre={self.grade_centre} invalide "
-                f"(attendu: multiple de 25, 0–375)")
-        if self.largeur_grades < 0:
-            raise ValueError(
-                f"largeur_grades={self.largeur_grades} invalide (attendu: >= 0)")
-        self.longueur_cm = max(0.0, float(self.longueur_cm))
-
-    def grade_debut(self) -> int:
-        """Grade de début de l'arc couvert par le contrefort (sens horaire)."""
-        demi = self.largeur_grades // 2
-        return (self.grade_centre - demi) % 400
-
-    def grade_fin(self) -> int:
-        """Grade de fin de l'arc couvert (sens horaire)."""
-        return (self.grade_debut() + self.largeur_grades) % 400
-
-    def largeur_cm(self, rayon_cm: float) -> float:
-        """Largeur de la base du contrefort en cm sur le périmètre."""
-        if rayon_cm <= 0:
-            return 0.0
-        angle_rad = self.largeur_grades * math.pi / 200.0
-        return rayon_cm * angle_rad
-
-
 def _interp_cosinus(table: Dict[int, float], grade: float) -> float:
     """Valeur d'une table `grade canonique → valeur` en une direction
     quelconque : lecture exacte aux 16 grades, sinon interpolation lissée
@@ -315,7 +266,7 @@ class Brin:
 
     Le brin porte donc tout ce qui est **physique et propre à la tige** :
     - sa géométrie (rayon, diamètre sous écorce, épaisseur d'écorce) ;
-    - ses mesures (sondages, dégradations externes, contreforts) ;
+    - ses mesures (sondages, dégradations externes) ;
     - sa **position** `(pos_x_cm, pos_y_cm)` et son orientation
       (`rotation_grades`) dans le plan du genet — (0, 0) et 0° pour un
       brin unique, centré.
@@ -339,7 +290,6 @@ class Brin:
     sondages: List[Sondage] = field(default_factory=list)
     degradations_externes: List[DegradationExterne] = field(
         default_factory=list)
-    contreforts: List[Contrefort] = field(default_factory=list)
     # Diamètres locaux sous écorce mesurés à certaines directions (grade →
     # diamètre cm), INDÉPENDANTS de tout sondage — une direction peut porter
     # un diamètre local sans PRBS mesurée là (p. ex. mesuré au pied à
@@ -514,16 +464,15 @@ class Brin:
 
     def extent_cm(self) -> float:
         """Rayon d'encombrement (cm) : distance maximale du cœur du brin à sa
-        surface, **écorce et contreforts compris**.
+        surface, **écorce comprise**.
 
         Sert au cadrage d'une cépée : la *bounding box* d'un brin est son
         centre `(pos_x_cm, pos_y_cm)` ± `extent_cm` (cf.
         `geometry.brins_layout`). Pour une section circulaire ça vaut
-        `rayon_tronc_cm + écorce + plus longue saillie de contrefort`."""
+        `rayon_tronc_cm + écorce`."""
         r_max = max((self.rayon_a_grade(g) for g in GRADES),
                     default=self.rayon_tronc_cm)
-        saillie = max((c.longueur_cm for c in self.contreforts), default=0.0)
-        return r_max + self.ep_max_cm + saillie
+        return r_max + self.ep_max_cm
 
     def set_rayon(self, new_R: float) -> bool:
         """Modifie le rayon et propage la cohérence aux sondages et
@@ -545,9 +494,8 @@ class Brin:
         le rayon — on préserve les valeurs telles quelles).
 
         Renvoie `True` si le rayon a effectivement changé (l'UI doit
-        alors rafraîchir tables sondages, dégradations et contreforts ;
-        la colonne « Largeur (cm) » des contreforts dépend elle aussi
-        de R, même quand il n'y a aucun sondage à ajuster). Renvoie
+        alors rafraîchir les tables sondages et dégradations, même quand
+        il n'y a aucun sondage à ajuster). Renvoie
         `False` quand le rayon est inchangé ou que l'ancien valait 0.
         """
         new_R = max(0.0, new_R)
@@ -634,11 +582,6 @@ class Brin:
         for i, deg in enumerate(self.degradations_externes, 1):
             deg.numero = i
 
-    def renumeroter_contreforts(self) -> None:
-        """Renumérote les contreforts 1..N selon leur position."""
-        for i, c in enumerate(self.contreforts, 1):
-            c.numero = i
-
 
 @dataclass
 class Arbre:
@@ -719,7 +662,6 @@ class Arbre:
         epaisseur_ecorce_cm: "Optional[float]" = None,
         sondages: "Optional[List[Sondage]]" = None,
         degradations_externes: "Optional[List[DegradationExterne]]" = None,
-        contreforts: "Optional[List[Contrefort]]" = None,
     ) -> None:
         # `@dataclass` n'engendre PAS d'__init__ quand la classe en définit
         # un (cf. doc dataclasses) : ces défauts doivent rester en phase avec
@@ -759,8 +701,6 @@ class Arbre:
             b.sondages = sondages
         if degradations_externes is not None:
             b.degradations_externes = degradations_externes
-        if contreforts is not None:
-            b.contreforts = contreforts
 
     # ---- Relais de compatibilité vers le premier brin ---------------------
     # Délèguent à brins[0] pour que le code mono-caule continue de fonctionner
@@ -844,14 +784,6 @@ class Arbre:
     def degradations_externes(self, value: List[DegradationExterne]) -> None:
         self.brin_courant.degradations_externes = value
 
-    @property
-    def contreforts(self) -> List[Contrefort]:
-        return self.brin_courant.contreforts
-
-    @contreforts.setter
-    def contreforts(self, value: List[Contrefort]) -> None:
-        self.brin_courant.contreforts = value
-
     def set_rayon(self, new_R: float) -> bool:
         """Relais : modifie le rayon du brin courant (cf. `Brin.set_rayon`)."""
         return self.brin_courant.set_rayon(new_R)
@@ -874,9 +806,6 @@ class Arbre:
 
     def renumeroter_degradations(self) -> None:
         self.brin_courant.renumeroter_degradations()
-
-    def renumeroter_contreforts(self) -> None:
-        self.brin_courant.renumeroter_contreforts()
 
     # ---- Gestion des brins de la cépée -----------------------------------
 
@@ -909,7 +838,7 @@ class Arbre:
 
         Le nouveau brin **hérite de la forme** du brin le plus à l'Est
         (rayon, écorce, diamètre) mais PAS de ses mesures (sondages,
-        dégradations, contreforts — à relever sur la nouvelle tige, diamètres
+        dégradations — à relever sur la nouvelle tige, diamètres
         locaux compris). Il est placé à l'**Est** de la cépée, sans
         recouvrement (`pos_x` au-delà du bord droit + marge). Les labels sont
         remis à jour (a, b, c…)."""

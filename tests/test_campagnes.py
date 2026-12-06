@@ -350,7 +350,7 @@ class CalTests(unittest.TestCase):
         deg = a.brins[0].degradations_externes[0]
 
         def rayons(forme, **kw):
-            pts = forme(deg, [], 43.0, 2.0, 0.0, 0.0, 1.0, **kw)
+            pts = forme(deg, 43.0, 2.0, 0.0, 0.0, 1.0, **kw)
             moitie = len(pts) // 2
             return [(x * x + y * y) ** 0.5 for x, y in
                     (pts[moitie // 2], pts[-moitie // 2])]

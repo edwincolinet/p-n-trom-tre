@@ -619,7 +619,7 @@ def _section_summary_tagged(section: "Section", port: str, titre: str, *,
     n_sondees = extrapolation_summary(section)["n_sondees"]
 
     # Ligne d'identité compacte : rayon + port + couverture de sondage.
-    # (Le nb de dégrad./contreforts et l'écart angulaire n'aident pas la
+    # (Le nb de dégradations et l'écart angulaire n'aident pas la
     # lecture du diagnostic → retirés ; « N/16 directions sondées » remplace
     # à la fois l'ancien compteur « Sondages : N » et la phrase d'extrapolation.)
     meta = f"Rayon : {R:g} cm"

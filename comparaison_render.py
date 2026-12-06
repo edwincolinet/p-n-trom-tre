@@ -270,8 +270,7 @@ def _evo_cadrage(cur_b: "Brin", size: int, ds: float, *, show_title: bool,
     pixel-constant, ne suive)."""
     ep = cur_b.ep_max_cm
     R_of = cur_b.rayon_a_grade
-    expansion = ep + max((c.longueur_cm for c in cur_b.contreforts), default=0.0)
-    r_ext_max = max(R_of(g) for g in GRADES) + expansion
+    r_ext_max = max(R_of(g) for g in GRADES) + ep
     margin_top = _margin_top_titre(size, ds) if show_title else 70
     base_bottom = max(80, int(size * 0.06))
     caption_h = max(70, int(size * 0.09)) if show_title else 0
@@ -359,7 +358,7 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
         polys = []
         for deg, cal in zip(degs, profondeurs_cal):
             pts = degradation_externe_outline(
-                deg, cur_b.contreforts, R_of, ep_spec, cx, cy, scale,
+                deg, R_of, ep_spec, cx, cy, scale,
                 rotation_grades=rot, cal_cm=cal)
             if pts:
                 polys.append(pts)
@@ -381,7 +380,7 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     for deg, cal in zip(cur_b.degradations_externes, cal_cur):
         if deg.recouverte:
             bourrelet = cal_outline(
-                deg, cur_b.contreforts, R_of, ep_spec, cx, cy, scale,
+                deg, R_of, ep_spec, cx, cy, scale,
                 rotation_grades=rot, cal_cm=cal)
             if bourrelet:
                 d.polygon(bourrelet, fill=_VERT, outline=COLOR_BARK)

@@ -205,8 +205,8 @@ def zone_degradee_to_bool(label: str) -> bool:
 def _round_to_25(v: int, *, min_v: int = 0, max_v: int = 375,
                   wrap: bool = True) -> int:
     """Arrondit à 25 près. `wrap=True` ramène modulo 400 (pour les
-    grades), `wrap=False` clamp dans `[min_v, max_v]` (pour les
-    largeurs de contrefort)."""
+    grades), `wrap=False` clamp dans `[min_v, max_v]` (pour une
+    largeur angulaire)."""
     v = round(v / 25) * 25
     if wrap:
         return v % 400

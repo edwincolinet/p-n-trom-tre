@@ -45,7 +45,6 @@ section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
 pane_sondages.py       ← onglet Sondages
 pane_degradations.py   ← onglet Dégradations externes
-pane_contreforts.py    ← onglet Contreforts
 pane_diagnostic.py     ← onglet Diagnostic (résumé + tableau PRBS + préconisation)
 fiche_evolution.py     ← PDF d'évolution vectoriel (mêmes en-tête/pied que la fiche)
 pane_evolution.py      ← onglet Évolution (dates comparées, verdict, chronologie, exports) + sélecteur Actuel/Précédent/Évolution du dessin
@@ -54,7 +53,7 @@ app_exports.py         ← actions d'export (adaptateur Tk, fonctions pures)
 app_menu.py            ← barre de menu Tk
 app_style.py           ← thème ttk
 dialogs.py             ← primitives Tk génériques (ask_string/choice/date, ProgressDialog) + _make_modal
-dialogs_saisie.py      ← dialogues d'édition détaillée (Sondage, Dégradation, Contrefort)
+dialogs_saisie.py      ← dialogues d'édition détaillée (Sondage, Dégradation)
 dialogs_campagne.py    ← appariement des arbres à l'import d'un relevé antérieur
 dialogs_cepee.py       ← éditeur de disposition d'une cépée (ask_cepee_layout, souris)
 model.py               ← dataclasses + mutateurs + validation. Arbre (genet) = conteneur de Brin (ramet) ≥1
@@ -179,13 +178,13 @@ penetrometre.py  (Tk + main) ← undo.py
   le nom du champ (cépée : pire brin fiable).
 - **Genet / brin** : `Arbre` (genet) porte l'identité partagée (n°, essence,
   port, hauteurs, mèche, préconisation) + ≥ 1 `Brin` (ramet) qui porte
-  géométrie et mesures (rayon, sondages, dégradations, contreforts, position).
+  géométrie et mesures (rayon, sondages, dégradations, position).
   Des propriétés-relais sur `Arbre` (→ `brins[0]`) gardent le code mono-caule.
   Cépée : `ajouter_brin`/`supprimer_brin`, rendu par `geometry.brins_layout`
   (mono-brin = chemin verbatim → goldens intacts), **une échelle radiale par
   brin**, diagnostic `genet_diagnostic` = **pire classe parmi les brins fiables**
   (rayon + ≥ 3 sondages). Brin courant : `App._current_brin()` ; les onglets
-  Sondages/Dégradations/Contreforts et la géométrie d'Identification éditent le
+  Sondages/Dégradations et la géométrie d'Identification éditent le
   brin courant, l'identité reste genet. Rotation d'un brin = purement visuelle
   (le diagnostic ne change pas). Détail et plan : `.claude/docs/archives/cepees-plan.md`.
 - **Diamètre SUR écorce (saisie)** : le terrain mesure sur écorce ; l'UI
@@ -204,6 +203,12 @@ penetrometre.py  (Tk + main) ← undo.py
   mesurées, bornée). `Brin.a_rayon_variable` choisit entre primitive cercle
   native et `contour_polygon`. Saisie en ligne dans la grille Sondages via
   `Brin.set_diametre_local` (ne touche jamais la PRBS d'un sondage).
+- **Contreforts retirés (2026-12)** : l'onglet, le modèle `Contrefort` et la
+  cloche cos² du dessin ont disparu — élément purement visuel, posé à la
+  hauteur du sondage alors qu'un empattement est à la base ; le Ø local décrit
+  la forme réelle de la section. Un fichier antérieur n'est pas migré en Ø
+  local (ça changerait t/R et classe) : `persistence._contreforts_en_texte`
+  recopie ses contreforts à la fin de `Arbre.commentaire`.
 - **Diagnostic non fiable si < 3 sondages** → exports masquent t/R minimal +
   classe. **Couverture angulaire** : ≥ 3 sondages mais un secteur > 180° sans
   sondage → classe publiée + **avertissement non bloquant**
@@ -213,13 +218,12 @@ penetrometre.py  (Tk + main) ← undo.py
   `DegradationExterne.comprend_ecorce` (défaut True, sélecteur « Zone dégradée »)
   : True → `profondeur_bois = max(0, profondeur − épaisseur_écorce)` ; False →
   toute la profondeur est du bois perdu (`profondeur_bois_cm(ep)`, pilote calcul
-  **et** rendu). La dégradation suit toujours la saillie des contreforts. Le
+  **et** rendu). Le
   sondage mesure la paroi **totale** ; l'app déduit la profondeur. Fusion : le
   cumul est écrêté à 0 (`prbs_par_grade`) et **signalé** par un « ⚠ » ambre
   (`fusion_ecretee_par_grade`/`degradation_ecretee`), jamais silencieux.
-- **Pastille sondage = PRBS ajustée** (jamais brute). **Contreforts** = cloche
-  cosinus², fusion si adjacents. **Écorce** : R_ext = R + ep, seule incidence
-  diagnostic = déduction ci-dessus.
+- **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
+  R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.
 - **Barème configurable par groupes de ports** (`~/.penetrometre/bareme.json`,
   `bareme.GroupeBareme`) : réglage de **poste** ; un port isolé n'est qu'un
@@ -228,9 +232,9 @@ penetrometre.py  (Tk + main) ← undo.py
   sont écrits dans `Chantier.bareme_seuils` et **cités dans chaque livrable** ;
   **ouvrir une mission n'applique JAMAIS son barème** (écart seulement signalé,
   `App._avertir_bareme_different`). Libellés : `bareme.description_seuils*`.
-- **Unicité** : un sondage par direction, un contrefort par grade central
-  (garanties par construction, grilles 16 directions) ; pas de dégradations qui
-  se chevauchent (`model.degradations_chevauchements`).
+- **Unicité** : un sondage par direction (garantie par construction, grille
+  16 directions) ; pas de dégradations qui se chevauchent
+  (`model.degradations_chevauchements`).
 
 ## Conventions de code
 
@@ -256,7 +260,7 @@ penetrometre.py  (Tk + main) ← undo.py
 - **Rendu de forme** : les primitives de `geometry` acceptent un `RadiusSpec`
   (scalaire OU `grade→rayon`). **Cas circulaire = primitive native conservée**
   (`d.ellipse`/`create_oval`) sous `if a_rayon_variable` → goldens byte-identiques.
-  **Anneaux** (écorce, bande de contrefort) : toujours via
+  **Anneaux** (écorce) : toujours via
   `geometry.ring_polygon_points`, jamais `outer + inner[::-1]` à la main.
 - **Suivi dans le temps (format v4)** : `Arbre.id`/`Brin.id` stables
   (`compare=False`) — dupliquer un arbre passe par `Arbre.dupliquer()` (nouveaux
@@ -285,7 +289,7 @@ penetrometre.py  (Tk + main) ← undo.py
   focus-out. **N° d'arbre** : au moins un chiffre.
 - **Compartimentation** : `"active"`/`"absente"`/`"non renseignée"` ; glyphes
   ✓/✗/– source unique dans `dialogs_shared` (`compart_*`), à changer là seulement.
-- **Saisie en grilles** (sondages, contreforts) et tableau en place
+- **Saisie en grille** (sondages) et tableau en place
   (dégradations) : case vide = absent, valeur (même 0) = présent, effacer =
   supprimer **au focus-out** (jamais à la frappe) ; undo capturé au focus-in,
   empilé au focus-out si changé ; callbacks de dégradation par **identité** (`is`).
@@ -346,7 +350,7 @@ venv/bin/python -m mypy bareme.py geometry.py palette.py model.py diagnostic.py 
   app_recent.py app_settings.py ui_fonts.py app_arbres.py app_recovery.py app_export_actions.py app_fichier.py app_layout.py app_reglages.py \
   export_registry.py dialogs_export.py export_mission.py ods_writer.py \
   pane_identification.py pane_sondages.py pane_degradations.py \
-  pane_contreforts.py pane_diagnostic.py dialogs.py dialogs_cepee.py dialogs_saisie.py section_canvas.py \
+  pane_diagnostic.py dialogs.py dialogs_cepee.py dialogs_saisie.py section_canvas.py \
   comparaison_render.py fiche_evolution.py pane_evolution.py undo.py tooltip.py aide_repliable.py \
   penetrometre.py photo_gallery.py \
   dialogs_settings.py dialogs_shared.py i18n.py bareme_store.py \
@@ -398,7 +402,7 @@ retirés). L'app se lance directement, en développement comme en binaire.
    - Couleurs → `palette.py` ; exports tableau PRBS par arbre → `export.py` ;
      synthèse mission (une ligne par arbre) → `export_synthesis.py`
    - Dialogues Tk génériques (ask_string/choice/date, progression) → `dialogs.py` ;
-     édition Sondage/Dégradation/Contrefort → `dialogs_saisie.py` ; disposition
+     édition Sondage/Dégradation → `dialogs_saisie.py` ; disposition
      d'une cépée → `dialogs_cepee.py` ; onglet UI → `pane_*.py`
    - Actions export → `app_exports.py` ; rendu Tk section → `section_canvas.py`
    - Liste d'arbres → `app_arbres.py` ; autosave/récup → `app_recovery.py`

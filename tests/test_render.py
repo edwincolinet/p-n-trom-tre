@@ -1,13 +1,11 @@
 """Golden-image tests pour le rendu PIL (`render_arbre_to_pil_image`).
 
-Quatre scénarios canoniques couvrent le pipeline de rendu :
+Scénarios canoniques (cf. `tests/_fixtures.py`) :
 
-1. `nu`             — arbre brut sans écorce ni contrefort ni dégradation.
+1. `nu`             — arbre brut sans écorce ni dégradation.
 2. `avec_ecorce`    — épaisseur d'écorce + 2 sondages opposés.
-3. `contreforts`    — 2 contreforts adjacents qui doivent fusionner en
-                       une seule cloche (verrou anti-encoche en V).
-4. `degradation_sur_contrefort` — dégradation externe qui traverse un
-                       contrefort et doit y mordre.
+3. `degradation_externe` — dégradation externe qui traverse l'écorce.
+4. `ovale`, `cepee`, `cepee_rotation` — rayon variable et cépées.
 
 Les fixtures sont commitées dans `tests/fixtures/`. Pour régénérer
 après un changement de rendu **intentionnel** :
@@ -90,7 +88,7 @@ def _mean_diff(a, b) -> float:
 class GoldenImageTests(unittest.TestCase):
     """Vérifie que le rendu PIL n'a pas dérivé visuellement par rapport
     aux fixtures committées. Une régression géométrique (cavité
-    décalée, contrefort oublié, dégradation mal positionnée) produit
+    décalée, écorce oubliée, dégradation mal positionnée) produit
     une diff bien au-dessus du seuil. Une simple variation de hinting
     de police reste en dessous."""
 
@@ -117,11 +115,8 @@ class GoldenImageTests(unittest.TestCase):
     def test_arbre_avec_ecorce_et_sondages(self):
         self._assert_matches_fixture("avec_ecorce")
 
-    def test_contreforts_fusionnes(self):
-        self._assert_matches_fixture("contreforts")
-
-    def test_degradation_traverse_contrefort(self):
-        self._assert_matches_fixture("degradation_sur_contrefort")
+    def test_degradation_externe(self):
+        self._assert_matches_fixture("degradation_externe")
 
     def test_cepee_multi_brins(self):
         self._assert_matches_fixture("cepee")

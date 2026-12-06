@@ -14,10 +14,10 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
+from diagnostic import repartition_classes
 from model import (
     Arbre,
     Chantier,
-    Contrefort,
     DegradationExterne,
     Sondage,
 )
@@ -40,13 +40,82 @@ class FromDictTests(unittest.TestCase):
         self.assertEqual(c.adresse, "")
         self.assertEqual(c.arbres, [])
 
-    def test_arbre_sans_contreforts_donne_liste_vide(self):
-        # Format antérieur à v3.3 : pas de clé "contreforts" dans l'arbre.
-        # L'app actuelle doit l'ouvrir et créer une liste vide.
-        d = {"arbres": [{"numero_arbre": "A1", "rayon_tronc_cm": 18.0}]}
+    def test_arbre_sans_contreforts_commentaire_intact(self):
+        # Pas de clé "contreforts" : le commentaire n'est pas touché.
+        d = {"arbres": [{"numero_arbre": "A1", "rayon_tronc_cm": 18.0,
+                         "commentaire": "Lierre"}]}
         c = chantier_from_dict(d)
         self.assertEqual(len(c.arbres), 1)
-        self.assertEqual(c.arbres[0].contreforts, [])
+        self.assertEqual(c.arbres[0].commentaire, "Lierre")
+
+    def test_contreforts_recopies_dans_le_commentaire(self):
+        # Saisie des contreforts retirée (2026-12) : un fichier antérieur
+        # ne perd rien, ses contreforts sont recopiés en texte à la suite
+        # du commentaire de l'arbre (format v≤2, à plat).
+        d = {"arbres": [{
+            "numero_arbre": "A1", "rayon_tronc_cm": 18.0,
+            "commentaire": "Lierre",
+            "contreforts": [
+                {"numero": 1, "grade_centre": 100, "largeur_grades": 75,
+                 "longueur_cm": 12.0, "commentaire": "racine soulevée"},
+                {"numero": 2, "grade_centre": 225, "largeur_grades": 50,
+                 "longueur_cm": 7.5},
+            ]}]}
+        a = chantier_from_dict(d).arbres[0]
+        self.assertEqual(
+            a.commentaire,
+            "Lierre — Contrefort : E (100 gr), saillie 12 cm, largeur 75 gr "
+            "(racine soulevée) ; Contrefort : S-SO (225 gr), saillie 7,5 cm, "
+            "largeur 50 gr")
+        self.assertFalse(hasattr(a.brins[0], "contreforts"))
+
+    def test_contreforts_de_cepee_portent_le_brin(self):
+        # Format v3+ (brins) : chaque contrefort cite son brin.
+        d = {"format_version": 4, "arbres": [{
+            "numero_arbre": "C1",
+            "brins": [
+                {"label": "a", "rayon_tronc_cm": 15.0},
+                {"label": "b", "rayon_tronc_cm": 12.0,
+                 "contreforts": [{"grade_centre": 0, "largeur_grades": 50,
+                                  "longueur_cm": 5.0}]},
+            ]}]}
+        a = chantier_from_dict(d).arbres[0]
+        self.assertEqual(
+            a.commentaire,
+            "Contrefort (brin b) : N (0 gr), saillie 5 cm, largeur 50 gr")
+
+    def test_contreforts_illisibles_ignores(self):
+        d = {"arbres": [{"numero_arbre": "A1", "rayon_tronc_cm": 18.0,
+                         "contreforts": [{"grade_centre": "?"}, "x"]}]}
+        a = chantier_from_dict(d).arbres[0]
+        self.assertEqual(a.commentaire, "")
+
+    def test_migration_contreforts_ne_change_pas_le_diagnostic(self):
+        # Les contreforts ne sont JAMAIS convertis en Ø local : le rayon
+        # local, donc t/R et classe, restent ceux d'avant.
+        base = {"numero_arbre": "1", "rayon_tronc_cm": 20.0,
+                "sondages": [{"numero": i + 1, "grade": g,
+                              "bois_sain_cm": 6.0, "bois_altere_cm": 14.0}
+                             for i, g in enumerate((0, 100, 200, 300))]}
+        avec = dict(base, contreforts=[{"grade_centre": 100,
+                                         "largeur_grades": 75,
+                                         "longueur_cm": 12.0}])
+        a1 = chantier_from_dict({"arbres": [base]}).arbres[0]
+        a2 = chantier_from_dict({"arbres": [avec]}).arbres[0]
+        self.assertEqual(a2.diametres_locaux, {})
+        self.assertEqual(repartition_classes(a1), repartition_classes(a2))
+
+    def test_contreforts_migres_une_seule_fois(self):
+        # Après un enregistrement, la clé a disparu : relire ne duplique pas.
+        d = {"arbres": [{"numero_arbre": "A1", "rayon_tronc_cm": 18.0,
+                         "contreforts": [{"grade_centre": 100,
+                                          "largeur_grades": 50,
+                                          "longueur_cm": 8.0}]}]}
+        c = chantier_from_dict(d)
+        d2 = chantier_to_dict(c)
+        self.assertNotIn("contreforts", d2["arbres"][0]["brins"][0])
+        c2 = chantier_from_dict(d2)
+        self.assertEqual(c2.arbres[0].commentaire, c.arbres[0].commentaire)
 
     def test_arbre_sans_degradations_externes(self):
         d = {"arbres": [{"numero_arbre": "B2", "rayon_tronc_cm": 18.0}]}
@@ -175,9 +244,6 @@ class RoundTripTests(unittest.TestCase):
                                 profondeur_cm=2.0,
                                 comprend_ecorce=False,
                                 commentaire="cicatrice"))
-        a.contreforts.append(
-            Contrefort(numero=1, grade_centre=200,
-                        largeur_grades=75, longueur_cm=12.0))
         c.arbres.append(a)
 
         d = chantier_to_dict(c)
@@ -207,10 +273,6 @@ class RoundTripTests(unittest.TestCase):
             a2.degradations_externes[0].profondeur_cm, 2.0)
         self.assertFalse(
             a2.degradations_externes[0].comprend_ecorce)
-
-        self.assertEqual(len(a2.contreforts), 1)
-        self.assertEqual(a2.contreforts[0].grade_centre, 200)
-        self.assertAlmostEqual(a2.contreforts[0].longueur_cm, 12.0)
 
     def test_arbres_multiples_preserves(self):
         c = Chantier(nom="Multi")
@@ -285,7 +347,7 @@ class RoundTripTests(unittest.TestCase):
         self.assertAlmostEqual(a.rayon_tronc_cm, 18.0)
         self.assertEqual(len(a.sondages), 1)
         self.assertEqual(len(a.degradations_externes), 1)
-        self.assertEqual(len(a.contreforts), 1)
+        self.assertIn("Contrefort", a.commentaire)
         # Fichier antérieur (sans le champ) → défaut True : la déduction de
         # l'écorce s'applique rétroactivement (correction appliquée à tous).
         self.assertTrue(a.degradations_externes[0].comprend_ecorce)

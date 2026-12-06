@@ -366,7 +366,7 @@ class TestAppMixins(unittest.TestCase):
 
     def test_unite_angle_s_applique_a_chaud_aux_panneaux(self) -> None:
         """Grades → degrés : en-têtes, libellés de direction, valeurs de
-        largeur des contreforts et choix des dégradations suivent ; le
+        choix des dégradations suivent ; le
         modèle reste en grades."""
         import angle_units
         with TemporaryDirectory() as tmp:
@@ -380,10 +380,8 @@ class TestAppMixins(unittest.TestCase):
                                  "90°")
                 self.assertEqual(self.app.pane_s._lbl_head_angle.cget("text"),
                                  "Degrés")
-                self.assertEqual(self.app.pane_cf._lbls_gr[25].cget("text"),
+                self.assertEqual(self.app.pane_s._lbls_gr[25].cget("text"),
                                  "22.5°")
-                self.assertIn("22.5",
-                              self.app.pane_cf._rows[0]["combo"].cget("values"))
                 self.assertTrue(
                     self.app.pane_de._grade_choices[4].startswith("90° — E"))
                 self.assertEqual(self.app.get_angle_unit(), "degre")
@@ -789,52 +787,6 @@ class TestAppMixins(unittest.TestCase):
         self.app.action_add_arbre()
         self.assertEqual(self.app.var_filter.get(), "")
 
-    # --- Grille Contreforts (saisie directe, 16 directions) ---
-
-    def test_grille_contreforts_cree_et_supprime(self) -> None:
-        a = self.app.chantier.arbres[0]
-        a.rayon_tronc_cm = 20.0
-        # Taper une longueur crée le contrefort sur cette direction.
-        self.app.pane_cf._rows[100]["long"].set("12")
-        self.assertEqual(len(a.contreforts), 1)
-        c = a.contreforts[0]
-        self.assertEqual(c.grade_centre, 100)
-        self.assertEqual(c.longueur_cm, 12.0)
-        self.assertEqual(c.largeur_grades, 75)  # largeur par défaut
-        # Effacer la valeur supprime le contrefort.
-        self.app.pane_cf._rows[100]["long"].set("")
-        self.assertEqual(len(a.contreforts), 0)
-
-    def test_grille_contreforts_largeur_via_combobox(self) -> None:
-        a = self.app.chantier.arbres[0]
-        self.app.pane_cf._rows[0]["long"].set("8")
-        self.app.pane_cf._rows[0]["larg"].set("150")
-        self.app.pane_cf._on_larg_changed(0)
-        self.assertEqual(a.contreforts[0].largeur_grades, 150)
-
-    def test_grille_contreforts_tries_et_renumerotes_par_grade(self) -> None:
-        a = self.app.chantier.arbres[0]
-        self.app.pane_cf._rows[200]["long"].set("5")
-        self.app.pane_cf._rows[0]["long"].set("7")
-        self.assertEqual([c.grade_centre for c in a.contreforts], [0, 200])
-        self.assertEqual([c.numero for c in a.contreforts], [1, 2])
-
-    def test_grille_contreforts_refresh_depuis_modele(self) -> None:
-        from model import Contrefort
-        a = self.app.chantier.arbres[0]
-        a.contreforts.append(Contrefort(numero=1, grade_centre=50,
-                                        largeur_grades=100,
-                                        longueur_cm=9.0))
-        self.app.pane_cf.refresh()
-        row = self.app.pane_cf._rows[50]
-        self.assertEqual(row["long"].get(), "9")
-        self.assertEqual(row["larg"].get(), "100")
-        self.assertEqual(str(row["combo"].cget("state")), "readonly")
-        # Direction sans contrefort : ligne vide, largeur inactive.
-        vide = self.app.pane_cf._rows[75]
-        self.assertEqual(vide["long"].get(), "")
-        self.assertEqual(str(vide["combo"].cget("state")), "disabled")
-
     # --- Tableau Dégradations (édition en place) ---
 
     def test_degradations_ajout_sans_dialogue_sur_arc_libre(self) -> None:
@@ -1152,13 +1104,13 @@ class TestSaisieGardeFous(unittest.TestCase):
 
     def test_echo_brin_masque_en_mono_caule(self) -> None:
         self.app._reload_current_views()
-        for pane in (self.app.pane_s, self.app.pane_de, self.app.pane_cf):
+        for pane in (self.app.pane_s, self.app.pane_de):
             self.assertEqual(pane._brin_title.winfo_manager(), "")
 
     def test_echo_brin_visible_et_suit_le_brin_en_cepee(self) -> None:
         self.app._current_arbre().ajouter_brin()   # brins a, b
         self.app.set_current_brin(1)
-        for pane in (self.app.pane_s, self.app.pane_de, self.app.pane_cf):
+        for pane in (self.app.pane_s, self.app.pane_de):
             self.assertEqual(pane._brin_title.winfo_manager(), "pack")
             self.assertIn("brin b", pane._brin_title.cget("text"))
         self.app.set_current_brin(0)

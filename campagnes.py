@@ -202,7 +202,7 @@ def cals(arbre: "Arbre", brin: "Brin") -> Dict[int, float]:
 
 
 def _a_des_mesures(arbre: "Arbre") -> bool:
-    return any(b.sondages or b.degradations_externes or b.contreforts
+    return any(b.sondages or b.degradations_externes
                or b.diametres_locaux for b in arbre.brins)
 
 

@@ -3,7 +3,7 @@ helper de modalité partagé.
 
 Module séparé pour éviter que `penetrometre.py` ne reste un fichier
 de 2 200+ lignes. Les dialogues d'édition détaillée des objets métier
-(Sondage/DégradationExterne/Contrefort) vivent dans `dialogs_saisie.py`,
+(Sondage/DégradationExterne) vivent dans `dialogs_saisie.py`,
 l'éditeur de disposition d'une cépée dans `dialogs_cepee.py` — extraits
 d'ici le 2026-08-25, ce fichier ne gardant que les primitives sans
 connaissance du modèle métier (utilisées aussi par les réglages, le
