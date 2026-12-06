@@ -496,8 +496,10 @@ class ReglagesMixin(_MixinBase):
             lbl.pack()
             lbl.bind("<Button-1>",
                      lambda e: self.action_cabinet_settings())
-        except ImportError:
-            log.warning("Pillow indisponible — logo non affiché dans le header")
+        except ImportError as exc:
+            log.warning(
+                "Pillow indisponible (%s) — logo non affiché dans le header",
+                exc)
         except Exception:
             log.exception("Échec du chargement du logo")
 

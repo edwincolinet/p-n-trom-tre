@@ -76,6 +76,9 @@ def main() -> int:
         "--include-data-dir=docs=docs",
         # Imports parfois chargés dynamiquement (miroir des `hiddenimports`).
         "--include-package=openpyxl",
+        # Importé depuis le C de `_imagingtk.tkinit` (Linux/macOS) : sans
+        # lui, `ImageTk.PhotoImage` échoue (cf. hiddenimports du spec).
+        "--include-module=PIL._tkinter_finder",
         # Catalogues i18n : modules Python (pas des données) importés
         # statiquement par i18n.py ; on force le package pour garantir que
         # toute langue (présente ou future) soit embarquée.
