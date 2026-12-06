@@ -903,6 +903,57 @@ class TestAppMixins(unittest.TestCase):
 
 
 @unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+@unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+class TestNouvelleMissionConserveInfos(unittest.TestCase):
+    """« Nouvelle mission » conserve les infos de mission saisies sur
+    l'écran de bienvenue (aucun fichier ouvert) ; une mission ouverte
+    depuis un fichier repart de champs vierges."""
+
+    def setUp(self) -> None:
+        import penetrometre
+        self.app = penetrometre.App()
+        self.app.update_idletasks()
+
+    def tearDown(self) -> None:
+        try:
+            self.app.destroy()
+        except tk.TclError:
+            pass
+
+    def _saisir(self) -> None:
+        self.app.var_ch_nom.set("Parc du château")
+        self.app.var_ch_adr.set("1 rue des Tilleuls")
+        self.app.var_ch_client.set("Mairie")
+        self.app.var_ch_ope.set("E. Colinet")
+        self.app.var_ch_date.set("02/12/2026")
+
+    def test_infos_saisies_avant_nouvelle_mission_conservees(self) -> None:
+        self._saisir()
+        with mock.patch("app_fichier.messagebox.askyesno") as ask:
+            self.app.action_new()
+        ask.assert_not_called()  # rien à perdre → pas de confirmation
+        ch = self.app.chantier
+        self.assertEqual(
+            (ch.nom, ch.adresse, ch.client, ch.operateur, ch.date_releve),
+            ("Parc du château", "1 rue des Tilleuls", "Mairie",
+             "E. Colinet", "02/12/2026"))
+        self.assertEqual(self.app.var_ch_client.get(), "Mairie")
+        self.assertEqual(len(ch.arbres), 1)
+        # Infos saisies à la main → la fermeture doit avertir.
+        self.assertTrue(self.app._dirty)
+
+    def test_mission_ouverte_depuis_fichier_repart_vierge(self) -> None:
+        self._saisir()
+        self.app.action_new()
+        self.app.current_file = Path("/tmp/mission.json")
+        self.app._dirty = False
+        self.app.action_new()
+        ch = self.app.chantier
+        self.assertEqual(ch.adresse, "")
+        self.assertEqual(ch.client, "")
+        self.assertEqual(self.app.var_ch_adr.get(), "")
+
+
 class TestAideRepliable(unittest.TestCase):
     """Widget d'aide repliable : replié par défaut, toggle au clic."""
 

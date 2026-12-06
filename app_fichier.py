@@ -110,11 +110,29 @@ class FichierMixin(_MixinBase):
         def push_undo_snapshot(self, snapshot: Any) -> None: ...
 
     def action_new(self) -> None:
-        if self._dirty:
+        # Infos de mission (mission, adresse, client, opérateur, date)
+        # saisies AVANT de cliquer « Nouvelle mission » : elles sont
+        # CONSERVÉES tant qu'aucun fichier n'est ouvert (écran de
+        # bienvenue, mission jamais enregistrée). Les effacer obligeait
+        # l'opérateur à tout retaper. Une mission ouverte depuis un
+        # fichier repart, elle, de champs vierges (sinon le client d'une
+        # mission précédente glisserait dans la suivante).
+        garder_meta = self.current_file is None
+        # Rien à perdre (pas de fichier, pas d'arbre, méta conservées) →
+        # pas de confirmation : la question serait une friction de plus.
+        rien_a_perdre = garder_meta and not self.chantier.arbres
+        if self._dirty and not rien_a_perdre:
             if not messagebox.askyesno(
                     _("Nouvelle mission"),
                     _("Des modifications n'ont pas été enregistrées.\nContinuer quand même ?")):
                 return
+        saisie = {
+            "nom": self.var_ch_nom.get(),
+            "adresse": self.var_ch_adr.get(),
+            "client": self.var_ch_client.get(),
+            "operateur": self.var_ch_ope.get(),
+            "date_releve": self.var_ch_date.get(),
+        } if garder_meta else {}
         self._undo_stack.clear()
         self._dirty = False
         clear_recovery(_RECOVERY_PATH)
@@ -123,15 +141,33 @@ class FichierMixin(_MixinBase):
         self.current_idx = 0
         self.current_file = None
         # Pré-remplir l'opérateur avec le dernier nom utilisé (évite
-        # de le retaper à chaque nouvelle mission).
+        # de le retaper à chaque nouvelle mission) — sauf s'il a déjà
+        # été saisi.
         last_ope = (self._settings.get_operateurs_history() or [""])[0]
+        defauts = Chantier()
+        ch = self.chantier
+
+        def _saisi(cle: str, defaut: str) -> str:
+            val = saisie.get(cle, "")
+            return val if val.strip() else defaut
+
+        ch.nom = _saisi("nom", ch.nom)
+        ch.adresse = _saisi("adresse", "")
+        ch.client = _saisi("client", "")
+        ch.operateur = _saisi("operateur", last_ope)
+        ch.date_releve = _saisi("date_releve", ch.date_releve)
         with self._suspend_sync_block():
-            self.var_ch_nom.set(self.chantier.nom)
-            self.var_ch_adr.set("")
-            self.var_ch_client.set("")
-            self.var_ch_ope.set(last_ope)
-            self.var_ch_date.set(self.chantier.date_releve)
-        self.chantier.operateur = last_ope
+            self.var_ch_nom.set(ch.nom)
+            self.var_ch_adr.set(ch.adresse)
+            self.var_ch_client.set(ch.client)
+            self.var_ch_ope.set(ch.operateur)
+            self.var_ch_date.set(ch.date_releve)
+        # Des infos saisies à la main ne doivent pas se perdre sans
+        # avertissement à la fermeture : la mission est « modifiée ».
+        if (ch.nom != defauts.nom or ch.adresse or ch.client
+                or ch.operateur != last_ope
+                or ch.date_releve != defauts.date_releve):
+            self._dirty = True
         # Remet TOUS les filtres à zéro (pas seulement texte + risque) :
         # sinon un filtre Urgence/Échéance/Sondages laissé actif par la
         # mission précédente masquait l'arbre n°1 fraîchement créé — un
