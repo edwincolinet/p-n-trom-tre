@@ -61,8 +61,7 @@ git config core.hooksPath .githooks
 La suite de tests unitaires couvre :
 
 - le barème de classification Vert/Orange/Rouge ;
-- la géométrie des contreforts (cloche cos², fusion de zones, wrap au
-  grade 0) et les primitives polaires partagées Tk ↔ PIL ;
+- les primitives polaires partagées Tk ↔ PIL ;
 - le calcul PRBS, l'extrapolation pondérée, la répartition par classe
   et l'indicateur de fiabilité de l'extrapolation ;
 - le résumé textuel diagnostic (`Arbre.diagnostic_summary_lines`) ;
@@ -70,10 +69,10 @@ La suite de tests unitaires couvre :
   inconnues d'un format futur, sans mutation du dict d'entrée ;
 - la présence de `format_version` dans le JSON écrit ;
 - l'absence du cache `alteration_par_grade` (verrouille le refactor) ;
-- 4 **golden-image tests PIL** (arbre nu, écorce + sondages,
-  contreforts fusionnés, dégradation traversant un contrefort) qui
-  détectent toute régression du rendu PNG/PDF ;
-- 4 **golden-dump tests Tk** (mêmes scénarios) qui comparent la liste
+- des **golden-image tests PIL** (arbre nu, écorce + sondages,
+  dégradation externe, cépées) qui détectent toute régression du rendu
+  PNG/PDF ;
+- des **golden-dump tests Tk** (mêmes scénarios) qui comparent la liste
   d'items du `SectionCanvas` à des fixtures JSON. Skipped si pas
   de `DISPLAY` (CI sans Xvfb, SSH sans X11) ;
 - un smoke test XLSX bout-en-bout ;
@@ -140,12 +139,16 @@ mon-dossier/
 ├── pane_identification.py      ← onglet Identification (form + sync Ø↔R)
 ├── pane_sondages.py            ← onglet Sondages (grille 16 directions)
 ├── pane_degradations.py        ← onglet Dégradations externes
-├── pane_contreforts.py         ← onglet Contreforts
 ├── pane_diagnostic.py          ← onglet Diagnostic (résumé + PRBS + exports)
-├── comparaison.py              ← fenêtre de comparaison inter-missions
+├── dialogs_campagne.py         ← appariement à l'import d'un relevé antérieur
+├── campagnes.py                ← historique des relevés (archivage, import)
+├── evolution.py                ← évolution entre campagnes (calculs purs)
+├── diagnostic_comparaison.py   ← adaptation et verdict de la comparaison
+├── fiche_evolution.py          ← PDF d'évolution vectoriel
+├── pane_evolution.py           ← onglet Évolution (comparaison des relevés)
 ├── comparaison_render.py       ← rendu PIL de la comparaison (export PNG/PDF)
 ├── dialogs.py                  ← boîtes de dialogue Tk (Sondage, Dégradation,
-│                                  Contrefort, Disposition de la cépée)
+│                                  Disposition de la cépée)
 ├── dialogs_settings.py         ← dialogs préférences avancées (barème, logo)
 ├── dialogs_shared.py           ← helpers partagés entre dialogues
 ├── model.py                    ← dataclasses + mutateurs de cohérence
@@ -154,7 +157,7 @@ mon-dossier/
 ├── persistence.py              ← I/O JSON des missions (save/load + migration)
 ├── bareme.py                   ← barème de classification (classer_prbs)
 ├── bareme_store.py             ← barème configurable (bareme.json)
-├── geometry.py                 ← géométrie pure (spline, contreforts, polaire)
+├── geometry.py                 ← géométrie pure (spline, polaire)
 ├── pil_render.py               ← rendu PNG de la section
 ├── fiche_pdf.py                ← fiche d'examen approfondis PDF A4 vectorielle (fpdf2)
 ├── angle_units.py              ← unité d'affichage des angles (grades/degrés, pur)
@@ -266,12 +269,15 @@ chevaucher (les arcs mitoyens bout-à-bout sont autorisés). Les
 dégradations externes sont **intégrées au calcul PRBS** : elles
 soustraient leur profondeur de la PRBS de la direction concernée.
 
-### Contreforts
+### Contreforts (retirés)
 
-Un contrefort est un empattement saillant à la base du tronc, défini par
-une orientation (grade central), une largeur angulaire et une longueur
-radiale. Un seul contrefort par grade central (doublon interdit). Élément
-purement descriptif : n'impacte pas le diagnostic.
+L'onglet Contreforts a été retiré : c'était un élément purement visuel,
+posé sur la section à la hauteur du sondage alors qu'un empattement est à
+la base du tronc. La forme réelle de la section se décrit par le **Ø local**
+de chaque direction (grille Sondages). À l'ouverture d'une mission
+antérieure, ses contreforts sont recopiés en texte à la fin du
+**commentaire de l'arbre** (direction, saillie, largeur, commentaire) ;
+ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
 
 ### Diagnostic
 
@@ -288,27 +294,17 @@ purement descriptif : n'impacte pas le diagnostic.
   Sans objet), une **échéance** d'intervention facultative et une
   **action recommandée** en texte libre. Reprise dans la synthèse de
   mission (colonnes triables, urgence colorée) et sur la fiche PDF.
-- **Comparaison inter-missions (ré-inspection)** : *Fichier → Comparer
-  l'arbre courant à une mission…* charge une campagne antérieure et ouvre
-  une vue **côte à côte** — section de référence, section courante et une
-  **section d'évolution** où la couronne de bois sain **perdu depuis la
-  référence** est surlignée en orange (sur la géométrie réelle, 16
-  directions extrapolées). Un **tableau chiffré** quantifie l'aggravation :
-    **perte moyenne de bois sain par direction (cm)**, taux annualisé (cm/an,
-  seulement si l'intervalle est suffisant), compartimentation perdue, t/R
-  minimal, classe, direction la plus aggravée ;
-  avec un **verdict perte / gain / stable** fondé sur le **t/R minimal**
-  (stable = même t/R au dixième de pour cent ; la classe n'est qu'un
-  complément, deux arbres d'une même classe n'ayant pas le même t/R). La
-  comparaison est **exportable en PNG et en PDF** (A4 livrable au client :
-  même en-tête et même pied de page que la fiche d'examen — logo et nom du
-  cabinet, seuils vert/orange/rouge de l'arbre). **Photos de comparaison** :
-  la fenêtre permet d'ajouter des photos de la référence et du diagnostic
-  actuel ; elles forment une page « Photos » du PDF (4 par colonne au plus,
-  trait de séparation entre les deux états). Elles sont stockées sur l'arbre
-  courant, dans `<mission>_photos/` (mission à enregistrer d'abord). La
-  mission de référence est chargée le temps de la session (rien n'est écrit
-  dans le fichier de référence).
+- **Suivi dans le temps (ré-inspection)** : *Comparaison → Nouvelle
+  campagne…* archive le relevé dans la mission et prépare la visite suivante
+  (*Importer un relevé antérieur…* pour une ancienne mission). L'onglet
+  **Évolution** compare deux dates au choix : **progression de la
+  dégradation** (mesurée depuis le centre du tronc, la croissance ne la masque
+  pas), état t/R à chaque date, détail par direction, chronologie à partir de
+  trois relevés. Le dessin bascule entre **Actuel, Précédent et Évolution** ;
+  la liste marque d'un ▲ les arbres en progression et peut les filtrer. Seules
+  les directions sondées aux deux dates concluent ; des hauteurs de sondage
+  différentes interdisent toute conclusion. Export **PDF** (A4 livrable, avec
+  les photos de la comparaison) et **PNG** depuis le menu Export.
 - **Fiabilité de l'extrapolation** : ligne « N/16 directions sondées —
   écart angulaire maximal entre voisins : X gr (ou X°) » affichée dans le
   diagnostic Tk et la fiche PDF. Permet de juger au coup d'œil la
@@ -338,7 +334,7 @@ purement descriptif : n'impacte pas le diagnostic.
   d'écorce aux extrémités, pas adaptatif selon la taille du dessin
 - Section ronde (interpolation Catmull-Rom des points de sondage)
 - **Dessin interactif** : un clic sur une pastille de sondage, un arc
-  de dégradation externe ou un contrefort ouvre directement le
+  de dégradation externe ouvre directement le
   dialogue d'édition de l'élément. Le curseur passe en main au
   survol. Pas besoin de retrouver la ligne dans la table d'onglet.
   Un clic sur une **direction libre** du dessin ajoute un sondage à ce
@@ -420,7 +416,7 @@ Le menu **Affichage → Unité des angles** bascule l'affichage entre les
 **grades** (0 à 400, défaut) et les **degrés** (0 à 360 ; 25 gr = 22,5°).
 C'est une préférence de poste : le modèle, les fichiers de mission et le
 diagnostic restent **toujours en grades**. L'option s'applique aux grilles
-de saisie (Sondages, Contreforts, Dégradations — à chaud), aux dialogues
+de saisie (Sondages, Dégradations — à chaud), aux dialogues
 (largeurs saisies dans l'unité choisie), au diagnostic et à tous les exports
 (fiche PDF, XLSX, HTML, CSV, synthèse, comparaison — colonne « Angle (°) »).
 

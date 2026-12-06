@@ -29,9 +29,10 @@ from __future__ import annotations
 import math
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping, Optional
 
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT
+from campagnes import cals
 from diagnostic import (
     compute_alteration_par_grade,
     sondage_render_data,
@@ -40,12 +41,11 @@ from geometry import (
     RadiusSpec,
     adaptive_ruler_step_cm,
     brins_layout,
+    cal_outline,
     cardinal_label_positions,
     cavity_polygon,
     cerne_radii_px,
     contour_polygon,
-    contrefort_zone_outline,
-    contrefort_zones,
     degradation_externe_outline,
     radial_ruler_data,
     radial_ruler_grade,
@@ -55,6 +55,7 @@ from geometry import (
 from palette import (
     COLOR_BARK,
     COLOR_BARK_LIGHT,
+    COLOR_CAL,
     COLOR_CERNE,
     COLOR_INK,
     COLOR_MUTED,
@@ -225,7 +226,8 @@ def render_arbre_to_pil_image(arbre: "Arbre",
                               width: int = 1600, height: int = 1600,
                               show_sondages: bool = True,
                               show_title: bool = True,
-                              show_legend: bool = False) -> "PILImage":
+                              show_legend: bool = False,
+                              show_cernes: bool = True) -> "PILImage":
     """Rend la section transversale d'un arbre en image PIL (PNG/PDF).
     Logique identique à SectionCanvas.redraw() mais sans dépendance tk.
 
@@ -259,7 +261,7 @@ def render_arbre_to_pil_image(arbre: "Arbre",
             and brins[0].pos_y_cm == 0.0):
         _pil_draw_cepee(d, f, f_base, arbre, width, height, _ds,
                         show_sondages=show_sondages, show_title=show_title,
-                        show_legend=show_legend)
+                        show_legend=show_legend, show_cernes=show_cernes)
         return img
 
     if arbre.rayon_tronc_cm <= 0:
@@ -283,10 +285,9 @@ def render_arbre_to_pil_image(arbre: "Arbre",
     cx = width / 2
     cy = margin_top + radius_px_max
     # `radius_px` = rayon en pixels du BOIS ; `radius_ext_px` = bois+écorce.
-    # On réserve aussi l'espace des contreforts (longueur_cm au-delà de R+ep).
-    expansion = ep + max((c.longueur_cm for c in arbre.contreforts),
-                          default=0.0)
-    scale = radius_px_max / (R + expansion)
+    # Cadrage sur le PLUS GRAND rayon local : un Ø local supérieur au Ø
+    # général sortait du dessin (lettre S tronquée). Cercle ⟹ R inchangé.
+    scale = radius_px_max / (arbre.brin_courant.rayon_cadre_cm() + ep)
 
     bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * _ds))
     # Section elle-même (bois → pastilles + moelle + échelle radiale),
@@ -297,7 +298,9 @@ def render_arbre_to_pil_image(arbre: "Arbre",
     # explicitement à la section.
     _pil_draw_brin(d, f, arbre.brin_courant, arbre.port_arbre, arbre.meche_cm,
                    cx, cy, R, ep, scale,
-                   show_sondages=show_sondages, bullet_r=bullet_r, ds=_ds)
+                   show_sondages=show_sondages, bullet_r=bullet_r, ds=_ds,
+                   cals=cals(arbre, arbre.brin_courant),
+                   show_cernes=show_cernes)
     if show_title:
         _pil_draw_titre(d, f, arbre, R, width, height)
     if show_legend:
@@ -316,7 +319,9 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
                    port: str, meche: float,
                    cx: float, cy: float, R: float, ep: float, scale: float,
                    *, show_sondages: bool, bullet_r: int,
-                   ds: float = 1.0, draw_cardinales: bool = True) -> None:
+                   ds: float = 1.0, draw_cardinales: bool = True,
+                   cals: "Optional[Mapping[int, float]]" = None,
+                   show_cernes: bool = True) -> None:
     """Dessine UNE section (bois → pastilles + moelle) centrée en (cx, cy).
 
     Regroupe toutes les couches **propres à un brin** dans l'ordre de
@@ -338,12 +343,12 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
     # circulaire (rendu identique à l'ancien), variable pour une ellipse.
     r_ext_of = brin.rayon_ext_a_grade if ep else brin.rayon_a_grade
     _pil_draw_bois_sain(d, brin, cx, cy, R, scale)
-    _pil_draw_cernes(d, brin, cx, cy, R, scale)
+    if show_cernes:
+        _pil_draw_cernes(d, brin, cx, cy, R, scale)
     _pil_draw_cavite(d, brin, cx, cy, scale)
     _pil_draw_ecorce(d, brin, cx, cy, R, ep, R_ext, scale)
-    _pil_draw_contreforts(d, brin, cx, cy, ep, scale)
     # Dégradations EN DERNIER des couches de surface (cf. CLAUDE.md).
-    _pil_draw_degradations(d, brin, cx, cy, ep, scale)
+    _pil_draw_degradations(d, brin, cx, cy, ep, scale, cals)
     _pil_draw_ticks(d, cx, cy, r_ext_of, scale)
     if draw_cardinales:
         _pil_draw_cardinales(d, f, cx, cy, r_ext_of, scale)
@@ -380,7 +385,8 @@ def _pil_draw_brin_label(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
 def _pil_draw_cepee(d: "ImageDraw.ImageDraw", f: FontFn, f_base: FontFn,
                     arbre: "Arbre", width: int, height: int, ds: float, *,
                     show_sondages: bool, show_title: bool,
-                    show_legend: bool = False) -> None:
+                    show_legend: bool = False,
+                    show_cernes: bool = True) -> None:
     """Compose une cépée : N brins positionnés dans un cadrage commun.
 
     Pendant multi-brins de la branche mono-brin de `render_arbre_to_pil_image`.
@@ -430,7 +436,8 @@ def _pil_draw_cepee(d: "ImageDraw.ImageDraw", f: FontFn, f_base: FontFn,
         epb = b.ep_max_cm
         _pil_draw_brin(d, f, b, port, meche, cxb, cyb, b.rayon_tronc_cm, epb,
                        scale, show_sondages=show_sondages, bullet_r=bullet_r,
-                       ds=ds, draw_cardinales=False)
+                       ds=ds, draw_cardinales=False, cals=cals(arbre, b),
+                       show_cernes=show_cernes)
         _pil_draw_brin_label(d, f, b, cxb, cyb, b.rayon_tronc_cm, scale, ds)
     # Boussole globale autour de la bounding box : orientation commune à
     # tous les brins. Placée sur le RECTANGLE de la bbox (N/S/E/O sur les
@@ -566,7 +573,6 @@ def _pil_draw_echelle_radiale(d: "ImageDraw.ImageDraw", f: FontFn,
 #   _pil_draw_cernes             ↔ SectionCanvas._draw_cernes
 #   _pil_draw_cavite             ↔ SectionCanvas._draw_cavite
 #   _pil_draw_ecorce             ↔ SectionCanvas._draw_ecorce
-#   _pil_draw_contreforts        ↔ SectionCanvas._draw_contreforts_canvas
 #   _pil_draw_degradations       ↔ SectionCanvas._draw_degradation_externe_canvas
 #   _pil_draw_ticks              ↔ SectionCanvas._draw_ticks
 #   _pil_draw_cardinales         ↔ SectionCanvas._draw_cardinales
@@ -672,41 +678,29 @@ def _ep_spec(brin: "Brin", ep: float) -> "RadiusSpec":
     return brin.ep_a_grade if brin.a_ecorce_variable else ep
 
 
-def _pil_draw_contreforts(d: "ImageDraw.ImageDraw", brin: "Brin",
-                          cx: float, cy: float,
-                          ep: float, scale: float) -> None:
-    # Fusionnés par zones connectées : plusieurs contreforts qui se
-    # touchent sont rendus comme une seule cloche unifiée (max des
-    # hauteurs), ce qui évite l'encoche en V. La base des cloches suit le
-    # rayon LOCAL (constant si circulaire, ellipse sinon).
-    for zone in contrefort_zones(brin.contreforts):
-        poly = contrefort_zone_outline(zone, brin.contreforts,
-                                        brin.rayon_a_grade, _ep_spec(brin, ep),
-                                        cx, cy, scale,
-                                        rotation_grades=brin.rotation_grades)
-        wood_outer = poly["wood_outer"]
-        if ep > 0:
-            d.polygon(poly["bark_outer"] + poly["bark_inner"],
-                      fill=COLOR_BARK)
-        d.polygon(wood_outer + poly["base"], fill=COLOR_WOOD)
-        if ep == 0:
-            d.line(wood_outer, fill=COLOR_BARK, width=4, joint="curve")
-
-
 def _pil_draw_degradations(d: "ImageDraw.ImageDraw", brin: "Brin",
                            cx: float, cy: float,
-                           ep: float, scale: float) -> None:
-    # Le bord externe du polygone suit la surface réelle (rayon local +
-    # ep + cloche). Une dégradation qui passe sur un contrefort y mord à
-    # concurrence de sa profondeur.
-    for deg in brin.degradations_externes:
-        pts_arc = degradation_externe_outline(deg, brin.contreforts,
+                           ep: float, scale: float,
+                           cals: "Optional[Mapping[int, float]]" = None
+                           ) -> None:
+    # Le bord externe du polygone suit la surface réelle (rayon local + ep).
+    for i, deg in enumerate(brin.degradations_externes):
+        pts_arc = degradation_externe_outline(deg,
                                                brin.rayon_a_grade,
                                                _ep_spec(brin, ep),
                                                cx, cy, scale,
-                                               rotation_grades=brin.rotation_grades)
+                                               rotation_grades=brin.rotation_grades,
+                                               cal_cm=(cals or {}).get(i, 0.0))
         if pts_arc:
             d.polygon(pts_arc, fill=COLOR_ROT, outline=None)
+        if deg.recouverte:
+            bourrelet = cal_outline(
+                deg, brin.rayon_a_grade,
+                _ep_spec(brin, ep), cx, cy, scale,
+                rotation_grades=brin.rotation_grades,
+                cal_cm=(cals or {}).get(i, 0.0))
+            if bourrelet:
+                d.polygon(bourrelet, fill=COLOR_CAL, outline=COLOR_BARK)
 
 
 def _pil_draw_ticks(d: "ImageDraw.ImageDraw",
@@ -789,6 +783,7 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
                                 show_sondage_item: bool = True,
                                 show_classes: bool = True,
                                 extra_items: "tuple[tuple[str, str], ...]" = (),
+                                items: "Optional[list[tuple[str, str]]]" = None,
                                 ) -> None:
     """Dessine la légende du dessin de section sur UNE LIGNE horizontale,
     centrée, sous la section.
@@ -810,6 +805,11 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
     APRÈS les items standards et AVANT le bloc classes — utilisé par
     `comparaison_render` pour l'item « Bois perdu » (couronne orange de la
     section d'évolution), sans dupliquer l'algorithme de centrage/layout.
+
+    `items` (liste `(kind, label)`) remplace TOUT le calcul des items
+    standards : l'appelant qui sait ce qu'il a réellement peint (section
+    d'évolution) fournit sa liste exacte. Kinds : `wood`, `rot`, `bark`,
+    `arrow`, `solid:<hex>`, `hatch:<fond>:<trait>`.
     """
     ep = arbre.ep_max_cm
     has_decay = (
@@ -827,15 +827,18 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
     item_font = font_fn(item_size, "sans")
     bold_font = font_fn(item_size, "sans_bold")
 
-    items = [("wood", "Bois sain")]
-    if has_decay:
-        items.append(("rot", "Bois dégradé"))
-    if has_bark:
-        items.append(("bark", "Écorce"))
-    if has_sondages and show_sondage_item:
-        items.append(("arrow", "Sondage"))
-    for label, hex_col in extra_items:
-        items.append((f"solid:{hex_col}", label))
+    if items is None:
+        items = [("wood", "Bois sain")]
+        if has_decay:
+            items.append(("rot", "Bois dégradé"))
+        if has_bark:
+            items.append(("bark", "Écorce"))
+        if has_sondages and show_sondage_item:
+            items.append(("arrow", "Sondage"))
+        if any(deg.recouverte for deg in arbre.degradations_externes):
+            items.append((f"solid:{COLOR_CAL}", "Cal"))
+        for label, hex_col in extra_items:
+            items.append((f"solid:{hex_col}", label))
 
     classes = tuple(
         (label, COULEUR_CLASSE[label])
@@ -892,6 +895,18 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
             d.rectangle([x_cur, sw_top,
                          x_cur + swatch_w, sw_top + swatch_h],
                         fill=kind[len("solid:"):])
+        elif kind.startswith("hatch:"):
+            _fond, trait = kind[len("hatch:"):].split(":")
+            d.rectangle([x_cur, sw_top,
+                         x_cur + swatch_w, sw_top + swatch_h],
+                        fill=_fond, outline=COLOR_MUTED)
+            pas = max(6, swatch_w // 4)
+            for xh in range(int(x_cur) - swatch_h, int(x_cur + swatch_w), pas):
+                x0h, x1h = max(xh, x_cur), min(xh + swatch_h, x_cur + swatch_w)
+                if x1h > x0h:
+                    d.line([(x0h, sw_top + swatch_h - (x0h - xh)),
+                            (x1h, sw_top + swatch_h - (x1h - xh))],
+                           fill=trait, width=max(2, swatch_h // 10))
         d.text((x_cur + swatch_w + 8, sw_top + swatch_h / 2), label,
                font=item_font, fill=COLOR_INK, anchor="lm")
         x_cur += item_widths[i] + gap

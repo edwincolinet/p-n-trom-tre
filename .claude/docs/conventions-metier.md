@@ -16,7 +16,7 @@
   (libellés `100 gr — E` ou `90° — E`), `angle_head`/`largeur_head`/
   `largeur_label`/`largeur_grades_saisie` pour les champs. Bascule à chaud
   (`App.action_set_angle_unit`) via `refresh_unit()` des panes Sondages/
-  Contreforts/Dégradations + `_redraw_all` (diagnostic) ; dialogues et exports
+  Dégradations + `_redraw_all` (diagnostic) ; dialogues et exports
   lisent l'unité à l'ouverture/génération. Les exports (PDF, XLSX, HTML, CSV,
   synthèse, comparaison) suivent l'unité choisie. **Piège** : `_(variable)`
   est invisible au test d'i18n — les libellés d'unité sont des littéraux dans
@@ -37,7 +37,7 @@
 - **Genet / brin (ramet)** : `Arbre` = individu inventorié (= *genet*) ; il porte
   l'identité partagée + une liste de `Brin` (= *ramets*, ≥ 1). Un arbre mono-caule
   = un genet à brin unique ; une **cépée** = plusieurs brins. La géométrie et les
-  mesures (rayon, sondages, dégradations, contreforts, position) vivent sur le
+  mesures (rayon, sondages, dégradations, position) vivent sur le
   **brin** ; des propriétés-relais sur `Arbre` (→ `brins[0]`) gardent le code écrit
   avant les cépées fonctionnel. **Cépée** : `Arbre.ajouter_brin` / `supprimer_brin`
   (boutons « ＋ Brin » / « − Brin » de l'onglet Identification) ; les brins sont
@@ -72,11 +72,11 @@
   `_current_brin_idx` (remis à 0 au changement d'arbre, borné si un brin est
   retiré) / `set_current_brin(idx)` ; barre « Brin a/b/c » au-dessus des onglets
   (`_refresh_brin_selector`, masquée pour un mono-caule). Les onglets
-  **Sondages/Dégradations/Contreforts** et la **géométrie** de l'onglet
+  **Sondages/Dégradations** et la **géométrie** de l'onglet
   Identification (rayon/diamètre/écorce/forme) éditent `_current_brin()` ;
   l'identité (n°, essence, port, hauteurs, mèche) reste **genet**. Les dialogues
-  `edit_sondage/degradation/contrefort` acceptent `Section = Union[Arbre, Brin]`.
-  En complément du sélecteur, les grilles **Sondages/Dégradations/Contreforts**
+  `edit_sondage/degradation` acceptent `Section = Union[Arbre, Brin]`.
+  En complément du sélecteur, les grilles **Sondages/Dégradations**
   affichent en tête un **écho du brin courant** (`_brin_title`, accent, « ▸ Saisie
   du brin b ») — au plus près des yeux pendant la saisie, pour ne pas remplir une
   grille sur le mauvais brin ; dépacké (invisible) en mono-caule → pane inchangé.
@@ -91,11 +91,11 @@
   bouton « Disposition… » de l'onglet Identification (activé si ≥ 2 brins). La
   **rotation** d'un brin (`rotation_grades`) est éditable à la **molette** dans
   cet éditeur et **appliquée au rendu** (Tk + PIL) : les helpers purs
-  `contour_polygon` / `cavity_polygon` / `contrefort_zone_outline` /
+  `contour_polygon` / `cavity_polygon` /
   `degradation_externe_outline` / `diagnostic.sondage_render_data` prennent un
   `rotation_grades` (défaut 0.0) qui **décale l'angle de placement** tout en
   évaluant le rayon au grade LOCAL → la forme (rayon variable comprise), la
-  cavité, les sondages, contreforts et dégradations pivotent ensemble ; la
+  cavité, les sondages et dégradations pivotent ensemble ; la
   **boussole** (ticks/cardinales) reste au Nord du monde. Un **cercle étant
   invariant par rotation**, le cas circulaire garde sa primitive native
   (`create_oval`/`d.ellipse`) → goldens byte-identiques (`rotation_grades=0`
@@ -112,7 +112,7 @@
   retombe sur le diamètre général du brin (`Brin.rayon_tronc_cm`, onglet
   Identification). Source unique : `Brin.rayon_a_grade(grade)` — lecture
   exacte de la table des 16 rayons locaux (`Brin._rayon_locaux`) aux grades
-  canoniques (sondages, dégradations, contreforts, diagnostic) ; entre deux
+  canoniques (sondages, dégradations, diagnostic) ; entre deux
   directions mesurées voisines, **interpolation lissée par cosinus**
   (`(1-cos(π·t))/2`) — raccord à dérivée nulle à chaque direction mesurée
   (pas d'angle vif, contour moins « facetté » qu'une interpolation linéaire
@@ -162,10 +162,8 @@
   Pilote à la fois le **calcul** (helper pur
   `DegradationExterne.profondeur_bois_cm(ep)`, utilisé par
   `diagnostic.degradation_externe_par_grade`/`degradation_ecretee`) **et le
-  rendu** (`geometry.degradation_externe_outline`). **Rendu** : la dégradation
-  suit **toujours** la saillie des contreforts (cloche `bell_max(g)`, le bois
-  gonfle), dans les deux modes ; le rayon de départ est `R + bell + ep` si elle
-  comprend l'écorce, `R + bell` sinon. Le bord externe est prolongé d'un léger
+  rendu** (`geometry.degradation_externe_outline`). **Rendu** : le rayon de
+  départ de la dégradation est `R + ep` si elle comprend l'écorce, `R` sinon. Le bord externe est prolongé d'un léger
   **recouvrement anti-couture** (`geometry._BARK_SEAM_PX`, ~1 px, dans les deux
   modes) : deux remplissages jointifs (dégradation / écorce ou / bord
   d'écorce) laissent sinon un liseré d'anti-aliasing (bois ou fond) visible
@@ -186,7 +184,12 @@
   `refresh_fusion_warnings()` des deux panes, câblé sur `App._redraw_all`
   (labels en lecture seule uniquement → sûr pendant la frappe).
 - **Pastille sondage = PRBS ajustée** (jamais brute).
-- **Contreforts** = cloche cosinus², fusion si adjacents (`contrefort_zones`).
+- **Contreforts retirés (2026-12)** : onglet, modèle et cloche du dessin
+  supprimés (élément visuel posé à la hauteur du sondage alors qu'un
+  empattement est à la base ; le Ø local décrit la forme réelle). Un fichier
+  antérieur voit ses contreforts recopiés à la fin du commentaire de l'arbre
+  (`persistence._contreforts_en_texte`), jamais convertis en Ø local (t/R et
+  classe changeraient).
 - **Écorce** = visuelle pour le rayon (R_ext = R + ep, le bois sain reste
   mesuré sous écorce). **Seule incidence sur le diagnostic** : son épaisseur est
   déduite de la profondeur des dégradations externes qui **comprennent l'écorce**
@@ -233,9 +236,8 @@
   `App._avertir_bareme_different`. Liste vide = mission antérieure à cette
   trace ⟹ « inconnu », pas de migration.
 - **Unicité** : un seul sondage par direction, pas de dégradations qui se
-  chevauchent (arcs mitoyens bout-à-bout autorisés), un seul contrefort par
-  grade central. Sondages et contreforts : **garantie par construction**
-  (grilles 16 directions, une ligne par grade). Dégradations : helper pur
+  chevauchent (arcs mitoyens bout-à-bout autorisés). Sondages : **garantie par construction**
+  (grille 16 directions, une ligne par grade). Dégradations : helper pur
   `model.degradations_chevauchements` (exclut les grades-frontières
   mitoyens), partagé entre `dialogs.edit_degradation` (clic Valider) et la
   saisie en place de `pane_degradations` (valeur fautive rétablie).

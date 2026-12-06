@@ -10,12 +10,8 @@ Contenu :
 - `GRADES`, `DIRECTION_LABELS` : 16 directions du sondage (constantes
   métier, source unique partagée par le modèle et les exports).
 - `catmull_rom_closed` : interpolation spline fermée (Catmull & Rom).
-- `bell_max_at_grade`  : hauteur de cloche cosinus² maximale à un grade
-  donné, sur l'ensemble des contreforts qui couvrent ce grade.
-- `contrefort_zones`   : fusion des arcs angulaires couverts par des
-  contreforts adjacents ou chevauchants.
 - `polar_to_xy`, `polar_idx_to_xy`, `cavity_polygon`,
-  `contrefort_zone_outline`, `degradation_externe_outline` :
+  `degradation_externe_outline` :
   primitives de rendu partagées Tkinter ↔ PIL.
 
 Le barème métier (`classer_prbs` + labels de classe + ports) vit dans
@@ -80,7 +76,7 @@ DIRECTION_LABELS: Dict[int, str] = {
 # Rose des vents complète : un libellé par direction, y compris les 8
 # intermédiaires en combiné ("N-NE", "NE-E", …) que `DIRECTION_LABELS`
 # laisse vides. Sert aux grilles de saisie 16 directions (onglets
-# Sondages et Contreforts) où chaque ligne doit se lire seule.
+# Sondages) où chaque ligne doit se lire seule.
 WIND_LABELS: Dict[int, str] = {
     0: "N", 25: "N-NE", 50: "NE", 75: "NE-E",
     100: "E", 125: "E-SE", 150: "SE", 175: "SE-S",
@@ -120,80 +116,6 @@ def catmull_rom_closed(points: List[Tuple[float, float]],
             out.append((x, y))
     out.append(out[0])
     return out
-
-
-# ----------------------------------------------------------------------
-# Géométrie des contreforts (cloche cosinus² + fusion de zones)
-# ----------------------------------------------------------------------
-#
-# Les fonctions ci-dessous prennent une liste de contreforts typée
-# `List[Any]` plutôt que `List[Contrefort]` : la dataclass `Contrefort`
-# vit dans `penetrometre.py` (avec le reste du modèle) et l'importer
-# créerait une dépendance circulaire. On exploite simplement les
-# attributs publics (`longueur_cm`, `largeur_grades`, `grade_centre`).
-
-def bell_max_at_grade(grade: float, contreforts: List[Any]) -> float:
-    """Hauteur de cloche maximale (en cm) à l'angle `grade`, prise comme
-    le maximum des hauteurs de tous les contreforts qui couvrent ce
-    grade.
-
-    Renvoie 0 si aucun contrefort ne projette de cloche à cet angle.
-
-    Sert à fusionner les contreforts adjacents : à la jonction de deux
-    cloches, on prend celle qui culmine le plus haut, ce qui évite
-    l'encoche en V qui apparaissait quand chaque contrefort était
-    dessiné isolément.
-    """
-    h = 0.0
-    for c in contreforts:
-        if c.longueur_cm <= 0 or c.largeur_grades <= 0:
-            continue
-        demi = c.largeur_grades / 2.0
-        # Distance angulaire signée dans [-200, 200)
-        diff = ((grade - c.grade_centre + 200) % 400) - 200
-        if -demi <= diff <= demi:
-            profil = math.cos(diff / demi * math.pi / 2.0) ** 2
-            h = max(h, c.longueur_cm * profil)
-    return h
-
-
-def contrefort_zones(contreforts: List[Any]
-                     ) -> List[Tuple[float, float]]:
-    """Renvoie la liste des zones angulaires `(a, b)` (en grades) sur
-    lesquelles au moins un contrefort projette une cloche.
-
-    Les contreforts qui se chevauchent ou se touchent sont fusionnés en
-    une seule zone (un seul polygone à dessiner). Les zones peuvent
-    avoir `a < 0` lorsqu'elles enjambent le grade 0 — l'appelant fait
-    `g % 400` au moment d'échantillonner.
-    """
-    cs = [c for c in contreforts
-          if c.longueur_cm > 0 and c.largeur_grades > 0]
-    if not cs:
-        return []
-    raw = []
-    for c in cs:
-        demi = c.largeur_grades / 2.0
-        a = (c.grade_centre - demi) % 400
-        b = a + c.largeur_grades  # peut dépasser 400 (wrap)
-        raw.append((a, b))
-    raw.sort()
-    merged = [list(raw[0])]
-    for a, b in raw[1:]:
-        if a <= merged[-1][1]:
-            merged[-1][1] = max(merged[-1][1], b)
-        else:
-            merged.append([a, b])
-    # Wrap : la dernière zone enjambe-t-elle 400 et chevauche-t-elle
-    # la première ? Si oui, on les fusionne.
-    while len(merged) >= 2 and merged[-1][1] - 400 >= merged[0][0]:
-        last = merged.pop()
-        first = merged[0]
-        first[0] = last[0] - 400
-        first[1] = max(first[1], last[1] - 400)
-    if len(merged) == 1 and merged[0][1] - merged[0][0] >= 400:
-        merged = [[0.0, 400.0]]
-    return [tuple(z) for z in merged]
 
 
 # ----------------------------------------------------------------------
@@ -306,88 +228,19 @@ def cavity_polygon(alteration_par_grade: List[float],
     return catmull_rom_closed(pts, samples_per_segment)
 
 
-def contrefort_zone_outline(zone: Tuple[float, float],
-                            contreforts: List[Any],
-                            R: "RadiusSpec", ep_cm: "RadiusSpec",
-                            cx: float, cy: float, scale: float,
-                            R_inner: Any = None,
-                            rotation_grades: float = 0.0
-                            ) -> Dict[str, List[Tuple[float, float]]]:
-    """Pour une zone fusionnée `(a, b)` renvoyée par `contrefort_zones`,
-    échantillonne la cloche cosinus² fusionnée et renvoie les listes de
-    points qui composent les polygones à dessiner.
-
-    Le dict renvoyé contient toujours :
-    - `wood_outer` : bord externe du noyau bois (suit `R + bell`)
-    - `base`       : retour à `R_inner` (déjà inversé pour
-                     concaténation directe → polygone fermé).
-
-    Et si `ep_cm > 0` (écorce non nulle), il contient en plus :
-    - `bark_outer` : bord externe de la couche d'écorce
-                     (suit `R + bell + ep`)
-    - `bark_inner` : bord interne plat de la couche d'écorce (à `R`,
-                     déjà inversé).
-
-    Le caller construit ensuite ses polygones :
-    - polygone bois : `wood_outer + base`
-    - polygone écorce (si ep>0) : `bark_outer + bark_inner`
-    """
-    a, b = zone
-    span = b - a
-    n_steps = max(32, int(span) + 1)
-
-    wood_outer: List[Tuple[float, float]] = []
-    bark_outer: List[Tuple[float, float]] = []
-    for k in range(n_steps + 1):
-        t = a + k * span / n_steps
-        g = t % 400
-        bell = bell_max_at_grade(g, contreforts)
-        r_wood = _radius_at(R, g) + bell
-        wood_outer.append(polar_to_xy(cx, cy, scale, r_wood,
-                                      g + rotation_grades))
-        if _ep_present(ep_cm):
-            bark_outer.append(polar_to_xy(
-                cx, cy, scale, r_wood + _radius_at(ep_cm, g),
-                g + rotation_grades))
-
-    base: List[Tuple[float, float]] = []
-    for k in range(n_steps, -1, -1):
-        t = a + k * span / n_steps
-        g = t % 400
-        # Bord interne du polygone : légèrement en-deçà du rayon LOCAL pour
-        # masquer la couture (R_inner explicite l'emporte si fourni).
-        r_in = (_radius_at(R_inner, g) if R_inner is not None
-                else _radius_at(R, g) - 1.0 / scale)
-        base.append(polar_to_xy(cx, cy, scale, r_in, g + rotation_grades))
-
-    out = {"wood_outer": wood_outer, "base": base}
-    if _ep_present(ep_cm):
-        bark_inner: List[Tuple[float, float]] = []
-        for k in range(n_steps, -1, -1):
-            t = a + k * span / n_steps
-            g = t % 400
-            bark_inner.append(polar_to_xy(cx, cy, scale, _radius_at(R, g),
-                                          g + rotation_grades))
-        out["bark_outer"] = bark_outer
-        out["bark_inner"] = bark_inner
-    return out
-
-
 def degradation_externe_outline(deg: Any,
-                                contreforts: List[Any],
                                 R: "RadiusSpec", ep_cm: "RadiusSpec",
                                 cx: float, cy: float, scale: float,
-                                rotation_grades: float = 0.0
+                                rotation_grades: float = 0.0,
+                                cal_cm: float = 0.0
                                 ) -> List[Tuple[float, float]]:
     """Renvoie le polygone d'une dégradation externe : bord externe
     puis bord interne en sens inverse (à `outer - profondeur`).
 
-    La dégradation suit **toujours** la saillie des contreforts (cloche
-    `bell_max(g)`, qui fait gonfler la surface du bois). Le drapeau
-    `comprend_ecorce` (défaut True) décide seulement du départ radial :
-    - comprend l'écorce → part de la surface extérieure `R + bell + ep`
+    Le drapeau `comprend_ecorce` (défaut True) décide du départ radial :
+    - comprend l'écorce → part de la surface extérieure `R + ep`
       (l'écorce est visuellement dégradée) ;
-    - commence sous l'écorce → part de la surface du bois `R + bell`
+    - commence sous l'écorce → part de la surface du bois `R`
       (écorce laissée intacte).
 
     Dans les **deux** cas, le bord externe est prolongé d'un léger
@@ -397,6 +250,11 @@ def degradation_externe_outline(deg: Any,
     ou de fond visible entre les deux). Le recouvrement ne déborde que
     vers l'extérieur — il ne change pas la profondeur creusée.
 
+    Dégradation `recouverte` : la plaie garde sa zone et sa profondeur ;
+    elle est replacée `cal_cm` sous la surface actuelle (bois formé depuis
+    qu'elle était ouverte, 0 si inconnu). Le cal se dessine par-dessus
+    (`cal_outline`).
+
     `deg` est typé `Any` (duck-typing) : on lit `grade_debut`,
     `profondeur_cm`, `comprend_ecorce` et la méthode `largeur_grades()`.
 
@@ -405,19 +263,23 @@ def degradation_externe_outline(deg: Any,
     """
     if deg.profondeur_cm <= 0 or _radius_at(R, deg.grade_debut) <= 0:
         return []
+    recouverte = getattr(deg, "recouverte", False)
     comprend_ecorce = getattr(deg, "comprend_ecorce", True)
+    cal = max(0.0, cal_cm) if recouverte else 0.0
     # Recouvrement anti-couture, exprimé en cm (constant ~1 px à l'écran).
-    seam_cm = (_BARK_SEAM_PX / scale) if scale > 0 else 0.0
+    # Sous un cal épais, la plaie ne touche plus le bord : pas de débord.
+    seam_cm = (_BARK_SEAM_PX / scale) if scale > 0 and not cal else 0.0
     largeur = deg.largeur_grades()
     n_steps = max(16, int(largeur) + 1)
     outer_pts: List[Tuple[float, float]] = []
     inner_pts: List[Tuple[float, float]] = []
     for k in range(n_steps + 1):
         g = (deg.grade_debut + k * largeur / n_steps) % 400
-        # Surface du bois (suit la saillie des contreforts), puis écorce.
-        r_surface = _radius_at(R, g) + bell_max_at_grade(g, contreforts)
+        # Surface du bois (rayon local), puis écorce.
+        r_surface = _radius_at(R, g)
         if comprend_ecorce:
             r_surface += _radius_at(ep_cm, g)
+        r_surface = max(0.0, r_surface - cal)
         # Profondeur creusée depuis la surface réelle ; le recouvrement ne
         # déborde que vers l'extérieur (ne change pas la profondeur creusée).
         r_in = max(0.0, r_surface - deg.profondeur_cm)
@@ -430,6 +292,44 @@ def degradation_externe_outline(deg: Any,
 # ----------------------------------------------------------------------
 # Règle graduée — pas adaptatif (présentation, partagé Tk ↔ PIL)
 # ----------------------------------------------------------------------
+
+# Épaisseur de CONVENTION du bourrelet au-delà de l'écorce (en fraction du
+# rayon) : le cal n'est pas mesuré, seule sa présence est figurée.
+_BOURRELET_FRACTION = 0.06
+
+
+def cal_outline(deg: Any,
+                R: "RadiusSpec", ep_cm: "RadiusSpec",
+                cx: float, cy: float, scale: float,
+                rotation_grades: float = 0.0,
+                cal_cm: float = 0.0) -> List[Tuple[float, float]]:
+    """Polygone du bourrelet de recouvrement posé **par-dessus** une plaie :
+    part du sommet de la plaie (cf. `degradation_externe_outline`), remplit
+    le bois formé depuis (`cal_cm`) et bombe au-delà de l'écorce, en
+    s'effilant aux deux extrémités. La première moitié des points est son
+    bord externe. Liste vide si la dégradation est dégénérée."""
+    if deg.profondeur_cm <= 0 or _radius_at(R, deg.grade_debut) <= 0:
+        return []
+    largeur = deg.largeur_grades()
+    n_steps = max(16, int(largeur) + 1)
+    comprend_ecorce = getattr(deg, "comprend_ecorce", True)
+    outer: List[Tuple[float, float]] = []
+    inner: List[Tuple[float, float]] = []
+    for k in range(n_steps + 1):
+        t = k / n_steps
+        g = (deg.grade_debut + t * largeur) % 400
+        bois = _radius_at(R, g)
+        ecorce = _radius_at(ep_cm, g)
+        sommet = bois + (ecorce if comprend_ecorce else 0.0)
+        bombe = (_BOURRELET_FRACTION * _radius_at(R, g)
+                 * math.sqrt(max(0.0, math.sin(math.pi * t))))
+        outer.append(polar_to_xy(cx, cy, scale, bois + ecorce + bombe,
+                                 g + rotation_grades))
+        inner.append(polar_to_xy(cx, cy, scale,
+                                 max(0.0, sommet - max(0.0, cal_cm)),
+                                 g + rotation_grades))
+    return outer + inner[::-1]
+
 
 def adaptive_ruler_step_cm(scale_px_per_cm: float,
                            min_gap_px: float) -> int:

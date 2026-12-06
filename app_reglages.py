@@ -37,6 +37,7 @@ from bareme import (
     seuils_depuis_brut,
 )
 from bareme_store import load_bareme, save_bareme
+from dialogs import ProgressDialog
 from i18n import _, get_language
 from persistence import clear_recovery
 from ui_fonts import resolve_brand_fonts, set_ui_scale
@@ -60,7 +61,6 @@ class ReglagesMixin(_MixinBase):
         # Fournis par App / les autres mixins (déclarés pour le type-check).
         _settings: SettingsStore
         pane_s: Any
-        pane_cf: Any
         pane_de: Any
         _dirty: bool
         _logo_frame: tk.Frame
@@ -156,6 +156,154 @@ class ReglagesMixin(_MixinBase):
         """Ferme la bannière pour la session courante (ne désactive pas le check)."""
         if hasattr(self, "_update_banner"):
             self._update_banner.pack_forget()
+
+    # --- Mise à jour auto (Windows) ------------------------------------
+
+    def action_install_update(self) -> None:
+        """« Installer maintenant » (bannière de mise à jour) : télécharge
+        (ou localise) l'installeur, le vérifie, le lance en silencieux
+        puis quitte — `/RELAUNCH` (`build/installer.iss`) fait relancer
+        l'app une fois l'installation terminée. N'est appelée que depuis
+        le bouton, lui-même conditionné à Windows + binaire figé dans
+        `app_layout._build_statusbar` : pas d'installeur ailleurs."""
+        if self._dirty:
+            if not messagebox.askyesno(
+                    _("Mettre à jour"),
+                    _("Des modifications non enregistrées seront perdues.")
+                    + "\n" + _("Mettre à jour quand même ?"),
+                    parent=self):
+                return
+
+        dossier = self._settings.update_folder()
+        if dossier:
+            self._install_update_from_folder(dossier)
+        else:
+            self._install_update_from_github()
+
+    def _install_update_from_folder(self, dossier: str) -> None:
+        """Dossier partagé du cabinet : l'installeur est déjà sur place,
+        aucun téléchargement ni vérification d'empreinte — on fait
+        confiance au partage réseau du cabinet, comme le flux manuel
+        « Télécharger » qui ouvre déjà ce même dossier."""
+        from penetrometre import __version__
+        from update_checker import find_update_installer_path
+        chemin = find_update_installer_path(__version__, dossier)
+        if chemin is None:
+            messagebox.showinfo(
+                _("Mettre à jour"),
+                _("Aucun installeur plus récent trouvé dans le dossier configuré."),
+                parent=self)
+            return
+        if not messagebox.askyesno(
+                _("Mettre à jour"),
+                _("Installer {nom} et redémarrer l'application ?").format(
+                    nom=chemin.name),
+                parent=self):
+            return
+        self._lancer_installeur_et_quitter(chemin)
+
+    def _install_update_from_github(self) -> None:
+        """Releases GitHub : télécharge l'installeur puis vérifie son
+        empreinte SHA256 (sidecar publié par la CI, cf. `build.yml`)
+        avant toute exécution — contrairement au dossier du cabinet, ce
+        fichier a transité par Internet."""
+        from penetrometre import __version__
+        from update_checker import find_update_asset
+        self.set_status(_("Recherche de la mise à jour…"))
+        asset = find_update_asset(__version__, timeout=5.0)
+        if asset is None:
+            self.set_status(_("Prêt."))
+            messagebox.showinfo(
+                _("Mettre à jour"),
+                _("Aucune mise à jour disponible ou aucune connexion réseau."),
+                parent=self)
+            return
+        if not messagebox.askyesno(
+                _("Mettre à jour"),
+                _("Télécharger et installer la version {tag} ?\n"
+                  "L'application va se fermer puis redémarrer.").format(
+                    tag=asset.tag),
+                parent=self):
+            self.set_status(_("Prêt."))
+            return
+
+        import tempfile
+
+        from update_checker import download_asset, verify_sha256
+
+        dest_dir = Path(tempfile.gettempdir()) / "Penetrometre-update"
+        dest_dir.mkdir(parents=True, exist_ok=True)
+        dest = dest_dir / asset.name
+        total = max(asset.size, 1)
+
+        prog = ProgressDialog(
+            self, _("Téléchargement de la mise à jour"), total,
+            message=_("Téléchargement…"))
+
+        def on_chunk(recu: int) -> bool:
+            prog.avancer(recu, f"{recu // 1024} / {total // 1024} Ko")
+            return not prog.demande_annulation()
+
+        try:
+            ok = download_asset(asset.download_url, dest, on_chunk)
+        except Exception as e:
+            prog.fermer()
+            log.exception("Échec du téléchargement de la mise à jour")
+            messagebox.showerror(_("Erreur de mise à jour"), str(e), parent=self)
+            self.set_status(_("Prêt."))
+            return
+        prog.fermer()
+        if not ok:
+            self.set_status(_("Mise à jour annulée."))
+            return
+
+        if asset.sha256 is not None:
+            if not verify_sha256(dest, asset.sha256):
+                dest.unlink(missing_ok=True)
+                log.error("Empreinte SHA256 invalide pour %s", asset.name)
+                messagebox.showerror(
+                    _("Erreur de mise à jour"),
+                    _("Le fichier téléchargé ne correspond pas à l'empreinte "
+                      "publiée — installation annulée par sécurité."),
+                    parent=self)
+                self.set_status(_("Prêt."))
+                return
+        elif not messagebox.askyesno(
+                _("Mettre à jour"),
+                _("L'intégrité du fichier téléchargé n'a pas pu être "
+                  "vérifiée (empreinte absente de la release).\n"
+                  "Installer quand même ?"),
+                parent=self):
+            dest.unlink(missing_ok=True)
+            self.set_status(_("Mise à jour annulée."))
+            return
+
+        self._lancer_installeur_et_quitter(dest)
+
+    def _lancer_installeur_et_quitter(self, installeur: Path) -> None:
+        """Lance l'installeur Inno Setup en silencieux puis quitte
+        immédiatement — `/RELAUNCH` (`build/installer.iss`) fait relancer
+        l'app une fois l'installation terminée. Sortie par `os._exit`
+        (pas de redémarrage de processus comme `action_restart` : c'est
+        l'installeur qui relance l'app, pas nous) pour libérer le plus
+        vite possible le verrou Windows sur l'exécutable en cours, avant
+        que l'installeur n'essaie de le remplacer."""
+        import os
+        import subprocess
+        try:
+            subprocess.Popen(
+                [str(installeur), "/VERYSILENT", "/SUPPRESSMSGBOXES",
+                 "/NORESTART", "/CLOSEAPPLICATIONS", "/RELAUNCH"],
+                close_fds=True)
+        except OSError as e:
+            log.exception("Impossible de lancer l'installeur de mise à jour")
+            messagebox.showerror(_("Erreur de mise à jour"), str(e), parent=self)
+            return
+        clear_recovery(_RECOVERY_PATH)
+        try:
+            self.destroy()
+        finally:
+            os._exit(0)
 
     def _show_restart_banner(self) -> None:
         """Affiche la bande « redémarrage requis » (réglages langue / taille
@@ -295,8 +443,7 @@ class ReglagesMixin(_MixinBase):
         diagnostic ; les dialogues et exports lisent l'unité à l'ouverture."""
         self._settings.set_angle_unit(unite)
         angle_units.set_unite(self._settings.angle_unit)
-        for pane in (self.pane_s, self.pane_cf):
-            pane.refresh_unit()
+        self.pane_s.refresh_unit()
         self.pane_de.refresh_unit()
         self._redraw_all()
         self.set_status(

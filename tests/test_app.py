@@ -22,11 +22,13 @@ import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 # `tests/__init__.py` ajoute la racine du projet à sys.path.
 from app_recent import RecentFilesStore
 from app_settings import UI_SCALE_DEFAULT, UI_SCALE_MAX, UI_SCALE_MIN, SettingsStore
-from model import Arbre, Sondage
+from model import Arbre, DegradationExterne, Sondage
+from persistence import chantier_from_dict, chantier_to_dict, save_chantier
 
 # --- Détection Tk (même sonde que test_section_canvas) ------------------
 _TK_AVAILABLE = False
@@ -364,7 +366,7 @@ class TestAppMixins(unittest.TestCase):
 
     def test_unite_angle_s_applique_a_chaud_aux_panneaux(self) -> None:
         """Grades → degrés : en-têtes, libellés de direction, valeurs de
-        largeur des contreforts et choix des dégradations suivent ; le
+        choix des dégradations suivent ; le
         modèle reste en grades."""
         import angle_units
         with TemporaryDirectory() as tmp:
@@ -378,10 +380,8 @@ class TestAppMixins(unittest.TestCase):
                                  "90°")
                 self.assertEqual(self.app.pane_s._lbl_head_angle.cget("text"),
                                  "Degrés")
-                self.assertEqual(self.app.pane_cf._lbls_gr[25].cget("text"),
+                self.assertEqual(self.app.pane_s._lbls_gr[25].cget("text"),
                                  "22.5°")
-                self.assertIn("22.5",
-                              self.app.pane_cf._rows[0]["combo"].cget("values"))
                 self.assertTrue(
                     self.app.pane_de._grade_choices[4].startswith("90° — E"))
                 self.assertEqual(self.app.get_angle_unit(), "degre")
@@ -787,52 +787,6 @@ class TestAppMixins(unittest.TestCase):
         self.app.action_add_arbre()
         self.assertEqual(self.app.var_filter.get(), "")
 
-    # --- Grille Contreforts (saisie directe, 16 directions) ---
-
-    def test_grille_contreforts_cree_et_supprime(self) -> None:
-        a = self.app.chantier.arbres[0]
-        a.rayon_tronc_cm = 20.0
-        # Taper une longueur crée le contrefort sur cette direction.
-        self.app.pane_cf._rows[100]["long"].set("12")
-        self.assertEqual(len(a.contreforts), 1)
-        c = a.contreforts[0]
-        self.assertEqual(c.grade_centre, 100)
-        self.assertEqual(c.longueur_cm, 12.0)
-        self.assertEqual(c.largeur_grades, 75)  # largeur par défaut
-        # Effacer la valeur supprime le contrefort.
-        self.app.pane_cf._rows[100]["long"].set("")
-        self.assertEqual(len(a.contreforts), 0)
-
-    def test_grille_contreforts_largeur_via_combobox(self) -> None:
-        a = self.app.chantier.arbres[0]
-        self.app.pane_cf._rows[0]["long"].set("8")
-        self.app.pane_cf._rows[0]["larg"].set("150")
-        self.app.pane_cf._on_larg_changed(0)
-        self.assertEqual(a.contreforts[0].largeur_grades, 150)
-
-    def test_grille_contreforts_tries_et_renumerotes_par_grade(self) -> None:
-        a = self.app.chantier.arbres[0]
-        self.app.pane_cf._rows[200]["long"].set("5")
-        self.app.pane_cf._rows[0]["long"].set("7")
-        self.assertEqual([c.grade_centre for c in a.contreforts], [0, 200])
-        self.assertEqual([c.numero for c in a.contreforts], [1, 2])
-
-    def test_grille_contreforts_refresh_depuis_modele(self) -> None:
-        from model import Contrefort
-        a = self.app.chantier.arbres[0]
-        a.contreforts.append(Contrefort(numero=1, grade_centre=50,
-                                        largeur_grades=100,
-                                        longueur_cm=9.0))
-        self.app.pane_cf.refresh()
-        row = self.app.pane_cf._rows[50]
-        self.assertEqual(row["long"].get(), "9")
-        self.assertEqual(row["larg"].get(), "100")
-        self.assertEqual(str(row["combo"].cget("state")), "readonly")
-        # Direction sans contrefort : ligne vide, largeur inactive.
-        vide = self.app.pane_cf._rows[75]
-        self.assertEqual(vide["long"].get(), "")
-        self.assertEqual(str(vide["combo"].cget("state")), "disabled")
-
     # --- Tableau Dégradations (édition en place) ---
 
     def test_degradations_ajout_sans_dialogue_sur_arc_libre(self) -> None:
@@ -949,6 +903,57 @@ class TestAppMixins(unittest.TestCase):
 
 
 @unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+@unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+class TestNouvelleMissionConserveInfos(unittest.TestCase):
+    """« Nouvelle mission » conserve les infos de mission saisies sur
+    l'écran de bienvenue (aucun fichier ouvert) ; une mission ouverte
+    depuis un fichier repart de champs vierges."""
+
+    def setUp(self) -> None:
+        import penetrometre
+        self.app = penetrometre.App()
+        self.app.update_idletasks()
+
+    def tearDown(self) -> None:
+        try:
+            self.app.destroy()
+        except tk.TclError:
+            pass
+
+    def _saisir(self) -> None:
+        self.app.var_ch_nom.set("Parc du château")
+        self.app.var_ch_adr.set("1 rue des Tilleuls")
+        self.app.var_ch_client.set("Mairie")
+        self.app.var_ch_ope.set("E. Colinet")
+        self.app.var_ch_date.set("02/12/2026")
+
+    def test_infos_saisies_avant_nouvelle_mission_conservees(self) -> None:
+        self._saisir()
+        with mock.patch("app_fichier.messagebox.askyesno") as ask:
+            self.app.action_new()
+        ask.assert_not_called()  # rien à perdre → pas de confirmation
+        ch = self.app.chantier
+        self.assertEqual(
+            (ch.nom, ch.adresse, ch.client, ch.operateur, ch.date_releve),
+            ("Parc du château", "1 rue des Tilleuls", "Mairie",
+             "E. Colinet", "02/12/2026"))
+        self.assertEqual(self.app.var_ch_client.get(), "Mairie")
+        self.assertEqual(len(ch.arbres), 1)
+        # Infos saisies à la main → la fermeture doit avertir.
+        self.assertTrue(self.app._dirty)
+
+    def test_mission_ouverte_depuis_fichier_repart_vierge(self) -> None:
+        self._saisir()
+        self.app.action_new()
+        self.app.current_file = Path("/tmp/mission.json")
+        self.app._dirty = False
+        self.app.action_new()
+        ch = self.app.chantier
+        self.assertEqual(ch.adresse, "")
+        self.assertEqual(ch.client, "")
+        self.assertEqual(self.app.var_ch_adr.get(), "")
+
+
 class TestAideRepliable(unittest.TestCase):
     """Widget d'aide repliable : replié par défaut, toggle au clic."""
 
@@ -1150,13 +1155,13 @@ class TestSaisieGardeFous(unittest.TestCase):
 
     def test_echo_brin_masque_en_mono_caule(self) -> None:
         self.app._reload_current_views()
-        for pane in (self.app.pane_s, self.app.pane_de, self.app.pane_cf):
+        for pane in (self.app.pane_s, self.app.pane_de):
             self.assertEqual(pane._brin_title.winfo_manager(), "")
 
     def test_echo_brin_visible_et_suit_le_brin_en_cepee(self) -> None:
         self.app._current_arbre().ajouter_brin()   # brins a, b
         self.app.set_current_brin(1)
-        for pane in (self.app.pane_s, self.app.pane_de, self.app.pane_cf):
+        for pane in (self.app.pane_s, self.app.pane_de):
             self.assertEqual(pane._brin_title.winfo_manager(), "pack")
             self.assertIn("brin b", pane._brin_title.cget("text"))
         self.app.set_current_brin(0)
@@ -1228,14 +1233,23 @@ class TestSaisieGardeFous(unittest.TestCase):
 
 
 @unittest.skipIf(_SKIP_TK, _SKIP_REASON)
-class TestComparaisonFenetre(unittest.TestCase):
-    """Fenêtre de ré-inspection : sélecteurs **courant + référence** (avant,
-    le courant était figé) et persistance des `StringVar` (régression GC :
-    locales, elles vidaient le combobox à la sortie de la fonction)."""
+class TestCampagnesApp(unittest.TestCase):
+    """Nouvelle campagne, import et valeurs précédentes dans la grille."""
 
     def setUp(self) -> None:
         import penetrometre
         self.app = penetrometre.App()
+        self.app.action_new()
+        a = self.app._current_arbre()
+        assert a is not None
+        a.hauteur_sondage_cm = 100.0
+        a.brins[0].rayon_tronc_cm = 40.0
+        a.brins[0].sondages = [
+            Sondage(numero=i + 1, grade=g, bois_sain_cm=20.0,
+                    bois_altere_cm=20.0)
+            for i, g in enumerate((0, 100, 200))]
+        self.app.chantier.date_releve = "01/06/2023"
+        self.app._load_arbre_to_ui()
         self.app.update_idletasks()
 
     def tearDown(self) -> None:
@@ -1244,49 +1258,260 @@ class TestComparaisonFenetre(unittest.TestCase):
         except tk.TclError:
             pass
 
-    @staticmethod
-    def _arbre(num: str, sain: float) -> Arbre:
-        a = Arbre(numero_arbre=num, essence="Chêne", port_arbre="libre")
-        a.brins[0].set_rayon(20.0)
-        for i in range(6):
-            a.brins[0].sondages.append(
-                Sondage(numero=i + 1, grade=i * 25, bois_sain_cm=sain,
-                        bois_altere_cm=20.0 - sain))
-        return a
+    def _nouvelle(self, date: str = "01/06/2025") -> None:
+        with mock.patch("dialogs.ask_date", return_value=date), \
+                mock.patch("app_fichier.messagebox.askyesno",
+                           return_value=True):
+            self.app.action_nouvelle_campagne()
+        self.app.update_idletasks()
 
-    @staticmethod
-    def _combos(dlg: tk.Misc) -> list:
-        out: list = []
+    def test_nouvelle_campagne_garde_tout_a_confirmer_et_s_annule(self) -> None:
+        self.assertEqual(self.app.pane_s._rows[0]["prec"].winfo_manager(), "")
+        self._nouvelle()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertEqual([s.a_confirmer for s in a.sondages], [True] * 3)
+        self.assertEqual([r.date for r in a.campagnes], ["01/06/2023"])
+        self.assertEqual(self.app.var_ch_date.get(), "01/06/2025")
+        row = self.app.pane_s._rows[0]
+        self.assertEqual(row["sain"].get(), "20")
+        self.assertEqual(row["prec"].cget("text"), "20 · à confirmer")
+        self.assertEqual(str(row["entry"].cget("style")), "AConfirmer.TEntry")
+        self.app._perform_undo()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertEqual((len(a.sondages), len(a.campagnes)), (3, 0))
+        self.assertFalse(any(s.a_confirmer for s in a.sondages))
+        self.assertEqual(self.app.var_ch_date.get(), "01/06/2023")
 
-        def walk(w: tk.Misc) -> None:
-            for c in w.winfo_children():
-                if c.winfo_class() == "TCombobox":
-                    out.append(c)
-                walk(c)
-        walk(dlg)
-        return out
+    def test_confirmer_par_entree_clic_ou_nouvelle_saisie(self) -> None:
+        self._nouvelle()
+        pane = self.app.pane_s
+        pane._valider_et_suivre(0, 0)             # Entrée
+        pane.confirmer(100)                       # clic « à confirmer »
+        pane._rows[200]["sain"].set("17")         # nouvelle saisie
+        pane.refresh_precedent()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertFalse(any(s.a_confirmer for s in a.sondages))
+        for grade in (0, 100, 200):
+            self.assertEqual(
+                str(pane._rows[grade]["entry"].cget("style")), "TEntry")
+        self.assertEqual(pane._rows[0]["prec"].cget("text"), "20 · =")
 
-    def test_deux_selecteurs_et_persistance_des_vars(self) -> None:
-        import gc
+    def test_ecart_de_cavite_en_direct(self) -> None:
+        self._nouvelle()
+        pane = self.app.pane_s
+        pane.confirmer(100)
+        for grade, saisie in ((0, "18"), (200, "22")):
+            pane._rows[grade]["sain"].set(saisie)
+        pane.refresh_precedent()
+        textes = [pane._rows[g]["prec"].cget("text") for g in (0, 100, 200)]
+        self.assertEqual(textes, ["20 · ▲ +2.0", "20 · =", "20 · ≈ −2.0"])
+        a = self.app._current_arbre()
+        assert a is not None
+        a.hauteur_sondage_cm = 130.0
+        pane.refresh_precedent()
+        self.assertEqual(pane._rows[0]["prec"].cget("text"), "20")
+        self.assertIn("pas de comparaison", pane._lbl_prec_info.cget("text"))
 
-        from comparaison import open_comparison
-        from model import Chantier
-        cur = Chantier(nom="2026", date_releve="01/01/2026",
-                       arbres=[self._arbre("1", 10), self._arbre("2", 6)])
-        ref = Chantier(nom="2024", date_releve="01/01/2024",
-                       arbres=[self._arbre("1", 12), self._arbre("2", 9)])
-        open_comparison(self.app, cur, ref, default_arbre=cur.arbres[1],
-                        cur_date="01/01/2026", couleur_classe={},
-                        on_save=lambda: None)
-        gc.collect()           # force le GC : les StringVar doivent survivre
+    def test_date_non_posterieure_refusee_sans_rien_changer(self) -> None:
+        with mock.patch("app_fichier.messagebox.showerror") as erreur:
+            self._nouvelle("01/06/2020")
+        erreur.assert_called_once()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertEqual((len(a.sondages), len(a.campagnes)), (3, 0))
+
+    def _onglet(self):
+        self.app.action_voir_evolution()
         self.app.update()
-        dlg = [w for w in self.app.winfo_children()
-               if w.winfo_class() == "Toplevel"][-1]
-        combos = self._combos(dlg)
-        self.assertEqual(len(combos), 2)         # courant + référence
-        # Non vides après GC → les StringVar sont bien retenues.
-        self.assertIn("n° 2", combos[0].get())   # courant = défaut (n° 2)
-        self.assertIn("n° 2", combos[1].get())   # référence = même n°
+        pane = self.app.pane_evo
+        pane.rafraichir()
+        return pane
+
+    def test_onglet_sans_historique_propose_d_en_creer_un(self) -> None:
+        pane = self._onglet()
+        self.assertEqual(pane._vide.winfo_manager(), "pack")
+        self.assertEqual(pane._corps.winfo_manager(), "")
+        self.assertEqual(self.app.vue.barre.winfo_manager(), "")
+        self.assertIsNone(pane.constructeur_export(
+            "pdf", cabinet_name="", logo_path=None))
+
+    def _deux_visites(self):
+        self._nouvelle()
+        self.app.pane_s._rows[0]["sain"].set("18")
+        for grade in (100, 200):
+            self.app.pane_s.confirmer(grade)
+        return self._onglet()
+
+    def test_onglet_verdict_tableaux_et_repere_dans_la_liste(self) -> None:
+        pane = self._deux_visites()
+        self.assertIn("EN PROGRESSION", pane._lbl_verdict.cget("text"))
+        lignes = [pane._tbl_dir.item(i, "values")
+                  for i in pane._tbl_dir.get_children()]
+        self.assertEqual(lignes[0][-1], "▲ +2.0")
+        self.assertEqual(pane._chrono.winfo_manager(), "")   # 2 relevés
+        self.app._refresh_tree_arbres()
+        self.assertEqual(self.app.tree_arbres.item("a0", "text"), "n° 1 ▲")
+        self.app.var_progression_filter.set(True)
+        self.app._refresh_tree_arbres()
+        self.assertEqual(len(self.app.tree_arbres.get_children()), 1)
+        self.app._reset_all_filters()
+        self.assertFalse(self.app.var_progression_filter.get())
+
+    def test_modes_du_dessin_en_lecture_seule(self) -> None:
+        pane = self._deux_visites()
+        vue = self.app.vue
+        for mode in ("precedent", "evolution", "actuel"):
+            vue.mode.set(mode)
+            vue.actualiser(pane, True)
+            self.app.update()
+            attendu = "" if mode == "actuel" else "place"
+            self.assertEqual(vue.image.winfo_manager(), attendu, mode)
+            if attendu:
+                self.assertTrue(vue.image.cget("image"), mode)
+
+    def test_trois_releves_choix_des_dates_et_chronologie(self) -> None:
+        self._deux_visites()
+        self._nouvelle("01/06/2027")
+        pane = self._onglet()
+        self.assertEqual(pane._chrono.winfo_manager(), "pack")
+        self.assertEqual(len(pane._tbl_chrono.get_children()), 3)
+        ref, cur = pane.selection()
+        self.assertEqual((ref.date, cur.date), ("01/06/2025", "01/06/2027"))
+        pane.choisir(1, 0)                    # ordre rétabli
+        ref, cur = pane.selection()
+        self.assertEqual((ref.date, cur.date), ("01/06/2023", "01/06/2025"))
+
+    def test_export_pdf_de_l_evolution(self) -> None:
+        self._deux_visites()
+        self.assertFalse(any(s.a_confirmer
+                             for s in self.app._current_arbre().sondages))
+        with TemporaryDirectory() as tmp:
+            sortie = Path(tmp) / "evo.pdf"
+            with mock.patch("app_fichier.filedialog.asksaveasfilename",
+                            return_value=str(sortie)):
+                self.app.action_export_comparison_pdf()
+            self.assertTrue(sortie.read_bytes().startswith(b"%PDF"))
+
+    def test_export_evolution_de_toute_la_mission(self) -> None:
+        """PDF unique + dessins JPEG pour chaque arbre suivi ; un arbre sans
+        relevé antérieur est ignoré."""
+        self._deux_visites()
+        self.app.chantier.arbres.append(Arbre(numero_arbre="2"))
+        with TemporaryDirectory() as tmp:
+            sortie = Path(tmp) / "evo.pdf"
+            with mock.patch("app_exports.filedialog.asksaveasfilename",
+                            return_value=str(sortie)):
+                self.app.action_export_comparison_pdf_mission()
+            self.assertTrue(sortie.read_bytes().startswith(b"%PDF"))
+            with mock.patch("app_exports.filedialog.askdirectory",
+                            return_value=tmp):
+                self.app.action_export_comparison_jpeg_mission()
+            self.assertEqual(sorted(p.name for p in Path(tmp).glob("*.jpg")),
+                             ["evolution_arbre_1.jpg"])
+
+    def test_export_evolution_portees_selon_l_historique(self) -> None:
+        from export_registry import SCOPE_MISSION, get_export_type
+        t = get_export_type("comparaison")
+        assert t is not None
+        self.assertIsNone(self.app._portees_avec_historique(t))
+        self._deux_visites()
+        self.assertEqual(
+            len(self.app._portees_avec_historique(t).scopes), 2)
+        # Arbre courant sans historique : seule la mission reste proposée.
+        self.app.chantier.arbres.append(Arbre(numero_arbre="2"))
+        self.app.current_idx = 1
+        reste = self.app._portees_avec_historique(t)
+        self.assertEqual([sc.key for sc in reste.scopes], [SCOPE_MISSION])
+
+    def test_import_d_un_releve_anterieur(self) -> None:
+        with TemporaryDirectory() as tmp:
+            chemin = Path(tmp) / "ancienne.json"
+            ancienne = chantier_from_dict(chantier_to_dict(self.app.chantier))
+            ancienne.date_releve = "01/06/2020"
+            save_chantier(ancienne, chemin)
+            with mock.patch("app_fichier.filedialog.askopenfilename",
+                            return_value=str(chemin)), \
+                    mock.patch("app_fichier.ask_appariement",
+                               return_value=[0]):
+                self.app.action_importer_releve()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertEqual([r.date for r in a.campagnes], ["01/06/2020"])
+        self.assertEqual(len(a.sondages), 3)        # mission inchangée
+
+    def test_case_recouverte_ne_touche_ni_zone_ni_profondeur(self) -> None:
+        a = self.app._current_arbre()
+        assert a is not None
+        a.brins[0].epaisseur_ecorce_cm = 2.0
+        deg = DegradationExterne(profondeur_cm=7.0)
+        a.brins[0].degradations_externes = [deg]
+        pane = self.app.pane_de
+        pane.refresh()
+        row = pane._row_refs[0]
+        for coche in (True, False):
+            row["recouverte"].set(coche)
+            pane._on_recouverte_toggle(deg, row)
+            self.assertEqual(
+                (deg.recouverte, deg.comprend_ecorce, deg.profondeur_cm),
+                (coche, True, 7.0))
+
+    def test_export_refuse_tant_que_non_actualise(self) -> None:
+        self._nouvelle()
+        with mock.patch("app_export_actions.messagebox.showerror") as erreur, \
+                mock.patch("app_exports.export_pdf_arbre") as pdf, \
+                mock.patch("app_exports.export_csv_mission") as csv:
+            self.app.action_export_pdf_arbre()
+            self.app.action_export_csv()
+            self.app.action_export_comparison_pdf()
+        self.assertEqual(erreur.call_count, 3)
+        self.assertIn("3 sondage(s)", erreur.call_args.args[1])
+        pdf.assert_not_called()
+        csv.assert_not_called()
+        for grade in (0, 100, 200):
+            self.app.pane_s.confirmer(grade)
+        with mock.patch("app_export_actions.messagebox.showerror") as erreur, \
+                mock.patch("app_exports.export_pdf_arbre") as pdf:
+            self.app.action_export_pdf_arbre()
+        erreur.assert_not_called()
+        pdf.assert_called_once()
+
+    def test_cernes_masquables_et_grille_defilante(self) -> None:
+        def cercles() -> int:
+            return len(self.app.section.find_all())
+
+        self.app._redraw_all()
+        self.app.update()
+        avec = cercles()
+        self.app.var_show_cernes.set(False)
+        self.app.update()
+        self.assertEqual(cercles(), avec - self.app.section.N_CERNES)
+        self.app.var_show_cernes.set(True)
+        pane = self.app.pane_s
+        self.app.nb.select(pane)
+        self.app.update()
+        # Le contenu garde sa largeur naturelle : il défile au lieu d'être
+        # tronqué.
+        region = [float(v) for v in
+                  str(pane._canvas.cget("scrollregion")).split()]
+        self.assertGreaterEqual(region[2], pane._grid.winfo_reqwidth())
+        self.assertEqual(pane._scroll_x.winfo_manager(), "pack")
+
+    def test_dialogue_d_appariement(self) -> None:
+        from dialogs_campagne import ask_appariement
+
+        def valider() -> None:
+            dlg = [w for w in self.app.winfo_children()
+                   if isinstance(w, tk.Toplevel)][-1]
+            dlg.focus_force()
+            dlg.event_generate("<Return>")
+
+        self.app.after(300, valider)
+        arbres = [Arbre(numero_arbre="1"), Arbre(numero_arbre="2")]
+        self.assertEqual(
+            ask_appariement(self.app, arbres, arbres, [1, None]), [1, None])
 
 
 if __name__ == "__main__":

@@ -32,8 +32,6 @@ en bref en fin de document** (purpose + surface publique) avec renvoi à
 
 **Géométrie pure**
 - `catmull_rom_closed` — spline fermée Catmull-Rom.
-- `bell_max_at_grade(grade, contreforts)` — hauteur max de cloche cosinus².
-- `contrefort_zones(contreforts)` — fusion des arcs qui se chevauchent.
 
 **Rayon scalaire ou par direction (`RadiusSpec`)** : `RadiusSpec = Union[float,
 Callable[[float], float]]`. Les primitives de contour ci-dessous acceptent un
@@ -58,13 +56,10 @@ Helper interne `_radius_at(R, grade)`.
   différents ⟹ fin coin non rempli à la jointure, cf. CLAUDE.md « Piège
   corrigé — anneau d'écorce à rayon variable »). Utilisé par
   `_draw_ecorce`/`_pil_draw_ecorce` et `dialogs.ask_cepee_layout`.
-- `contrefort_zone_outline(zone, contreforts, R, ep_cm, cx, cy, scale, R_inner=None, rotation_grades=0.0)`
-  — dict `{wood_outer, base, bark_outer?, bark_inner?}`. `R` (et `R_inner`) =
-  `RadiusSpec`.
-- `degradation_externe_outline(deg, contreforts, R, ep_cm, cx, cy, scale, rotation_grades=0.0)`
-  — `R` = `RadiusSpec`. Suit toujours la cloche des contreforts ; départ
-  `R+bell+ep` (deg comprend l'écorce, `deg.comprend_ecorce` défaut True) ou
-  `R+bell` (sous l'écorce), + recouvrement anti-couture `_BARK_SEAM_PX`.
+- `degradation_externe_outline(deg, R, ep_cm, cx, cy, scale, rotation_grades=0.0)`
+  — `R` = `RadiusSpec`. Départ `R+ep` (deg comprend l'écorce,
+  `deg.comprend_ecorce` défaut True) ou `R` (sous l'écorce), + recouvrement
+  anti-couture `_BARK_SEAM_PX`.
 
 **`rotation_grades` (cépée)** : commun aux 4 helpers ci-dessus (+
 `diagnostic.sondage_render_data`). Décale l'**angle de placement** des points
@@ -107,10 +102,9 @@ inventorié) ; `Brin` = **ramet** (tige physique autonome). Un arbre mono-caule
 - `DegradationExterne` — `.largeur_grades()`, `.couvre_grade(grade)`,
   `.profondeur_bois_cm(ep)` (profondeur consommant du bois ; déduit l'écorce si
   `comprend_ecorce`), champ `comprend_ecorce: bool = True`.
-- `Contrefort` — `.grade_debut()`, `.grade_fin()`, `.largeur_cm(R)`.
 - `Brin` (= ramet) — porte la **géométrie et les mesures propres à la tige** :
   `rayon_tronc_cm` (rayon général), `diametre_sous_ecorce_cm`,
-  `epaisseur_ecorce_cm`, `sondages`, `degradations_externes`, `contreforts`,
+  `epaisseur_ecorce_cm`, `sondages`, `degradations_externes`,
   `diametres_locaux: Dict[int, float]` (grade → diamètre cm, **indépendant de
   tout sondage** — permet un point de forme sans PRBS mesurée là, p. ex. un
   méplat entre deux sondages), position `pos_x_cm/pos_y_cm` +
@@ -121,13 +115,13 @@ inventorié) ; `Brin` = **ramet** (tige physique autonome). Un arbre mono-caule
   `rayon_a_grade(grade)` (rayon LOCAL — exact aux 16 grades canoniques via
   `_rayon_locaux()`, interpolé en LISSANT par cosinus entre voisins mesurés
   sinon — borné, sans angle vif) ; `extent_cm()` = rayon d'**encombrement**
-  (rayon local max + écorce + plus longue saillie de contrefort), pour le
+  (rayon local max + écorce), pour le
   cadrage cépée. `label` (« a »/« b »/… ; "" si brin unique). Mutateurs :
   `set_rayon(new_R)` et `set_diametre_local(grade, diametre_cm)` — ce
   dernier réaligne le bois altéré du sondage éventuellement présent à cette
   direction **sans jamais retoucher sa PRBS** (contrairement à `set_rayon`,
   qui reclampe la PRBS de tous les sondages via `_resync_sondages_local()`) ;
-  `renumeroter_sondages/degradations/contreforts()`.
+  `renumeroter_sondages/degradations()`.
 - `Arbre` (= genet) — identité partagée (`numero_arbre`, `essence`,
   `hauteur_sondage_cm`, `hauteur_arbre_m`, `port_arbre`, `meche_cm`,
   `commentaire`) + `brins: List[Brin]` (≥ 1). **Propriétés-relais et méthodes-relais**
@@ -226,8 +220,7 @@ ouvre l'éditeur de placement des brins à la souris (`dialogs.ask_cepee_layout`
 activé si ≥ 2 brins).
 
 **Saisie par brin (Étape 4a)** : la géométrie de l'onglet Identification
-(rayon/diamètre/écorce/forme) et les onglets **Sondages / Dégradations /
-Contreforts** éditent le **brin courant** (`App._current_brin()`), pas
+(rayon/diamètre/écorce/forme) et les onglets **Sondages / Dégradations** éditent le **brin courant** (`App._current_brin()`), pas
 forcément `brins[0]` ; l'identité (n°, essence, port, hauteurs, mèche) reste
 au niveau **genet**. Le brin courant est choisi par une barre « Brin a/b/c »
 au-dessus des onglets (`App._refresh_brin_selector` / `set_current_brin`,
@@ -298,8 +291,7 @@ format du menu Export — réorganisation du 2026-09-05) :
   section *Support* (Contacter le support, Ouvrir le fichier de log),
   section *Mises à jour* (Vérifier les mises à jour, Vérification
   automatique au démarrage — checkbutton, sa variable est conservée sur
-  `app` pour ne pas être ramassée par le GC, cf. piège identique pour
-  les combobox de `comparaison.py`), puis Redémarrer / À propos.
+  `app` pour ne pas être ramassée par le GC, pour la même raison que toute variable Tk locale), puis Redémarrer / À propos.
 
 `refresh_recent_menu(app)` est exposée pour être réappelée par l'App
 après chaque ouverture/enregistrement ; elle vide et reconstruit le
@@ -329,7 +321,7 @@ visible sur l'arbre courant (fond vert pâle `COLOR_ACCENT_SOFT`).
 - **Rayon variable** : chaque couche de contour (bois/cernes/écorce) **branche
   sur `brin.a_rayon_variable`** — circulaire → primitive native `d.ellipse`
   (rendu inchangé, goldens stables) ; rayon variable → polygone via
-  `contour_polygon`. Les contreforts/dégradations/ticks/cardinales reçoivent
+  `contour_polygon`. Les dégradations/ticks/cardinales reçoivent
   `brin.rayon_a_grade` (constant si circulaire → byte-identique).
 - **Échelle radiale** : `_pil_draw_echelle_radiale` (appelée en DERNIER dans
   `_pil_draw_brin` → premier plan, halo blanc) — axe gradué centre→bois +
@@ -417,14 +409,11 @@ golden `section_canvas_cepee`). `_draw_cepee` : `brins_layout` + label par brin
 (`_geom=None` en cépée — l'édition multi-brins viendra à l'Étape 4).
 
 **Canvas interactif** : accepte un `host: _CanvasHost` optionnel. Quand
-fourni, chaque pastille de sondage, arc de dégradation externe et zone
-de contrefort est dessiné avec des tags `<type>_item` + `<type>_idx_<i>`.
+fourni, chaque pastille de sondage et arc de dégradation externe est
+dessiné avec des tags `<type>_item` + `<type>_idx_<i>`.
 `tag_bind("<Button-1>")` retrouve l'index via `_picked_index()` et appelle
 `host.open_edit_*(obj)` — qui ouvre le dialogue d'édition, push undo et
-rafraîchit la table correspondante. Pour les contreforts, les zones
-fusionnées (cf. `geometry.contrefort_zones`) sont taggées avec l'index
-du premier CF de la zone (cas mono-CF = 99 % des usages ; pour les
-multi-CF, l'édition des autres reste accessible via l'onglet Contreforts).
+rafraîchit la table correspondante.
 Le clic est différé via `after_idle` pour laisser la boucle Tk finaliser
 le clic avant la création du Toplevel modal (sinon race avec le focus du
 Canvas). Curseur `hand2` au survol des items cliquables.
@@ -464,7 +453,7 @@ est ignoré. Clic au-delà de l'anneau des cardinales → ignoré.
 
 ## `dialogs.py` — boîtes de dialogue Tk
 
-`edit_sondage`, `edit_degradation`, `edit_contrefort` : reçoivent
+`edit_sondage`, `edit_degradation` : reçoivent
 `(parent, section, obj)`, mutent en place, renvoient `True/False`. Chacun
 bind `<Return>`→Valider, `<Escape>`→Annuler, et pose le focus initial
 sur son 1er champ utile (la combobox Direction/Orientation). Le paramètre
@@ -520,7 +509,6 @@ Validations à la confirmation :
 - Sondage : interdit deux sondages sur le même grade.
 - Dégradation : interdit les arcs qui se chevauchent (arcs mitoyens
   bout-à-bout autorisés — détection via `couvre_grade` sur les 16 grades).
-- Contrefort : interdit deux contreforts sur le même grade central.
 
 ## `tooltip.py` — infobulle Tk légère
 
@@ -590,7 +578,7 @@ pour ne pas le désynchroniser. Ce qui reste **dans `penetrometre.py`** :
   persisté par `app_recent.RecentFilesStore` (`self._recent.push/remove/get`
   — il n'y a plus de `_*_recent_files` sur `App`).
 - **Callbacks canvas interactif** : `open_edit_sondage(s)`,
-  `open_edit_degradation(d)`, `open_edit_contrefort(c)` — appelés par
+  `open_edit_degradation(d)` — appelés par
   `SectionCanvas` au clic sur un item, ouvrent le dialogue puis push
   undo, refresh table et redraw. `open_add_sondage(grade)` — appelé au
   clic sur une direction libre du dessin (cf. `section_canvas`).
@@ -702,41 +690,15 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
   Linux/macOS gardent les glyphes d'`icons.py` (`ICON_CALENDAR` 📅),
   rendu confirmé correct à l'usage. Cf. CLAUDE.md pour l'historique complet.
 
-## Ré-inspection inter-missions
+## Ré-inspection (suivi dans le temps)
 
-- **`comparaison.py`** — fenêtre Tk `open_comparison(...)` redimensionnable :
-  3 sections côte à côte (référence | courant | **section d'évolution**),
-  tableau chiffré, verdict. Référence chargée **par session** (rien de
-  persisté). Porte le **MÊME bandeau que la fenêtre principale**, en-tête
-  ET pied :
-  - **Menu** : le même widget `tk.Menu` (posé sur `App._menubar` par
-    `app_menu.build_menu`, réattaché à `dlg` via `dlg.config(menu=…)`, un
-    `tk.Menu` pouvant servir de barre de menu à plusieurs fenêtres). L'export
-    PDF/PNG se fait donc depuis le menu Export ordinaire, grisé hors
-    comparaison active (`comparaison.is_comparison_active`/
-    `export_active_comparison`/`get_comparison_window`).
-  - **Pied** : un widget ordinaire ne pouvant pas être partagé comme un
-    menu, c'est une reconstruction visuellement identique à la barre
-    d'état (mêmes styles `Side.TFrame`/`Side.TLabel`/`Ghost.TButton`) —
-    bouton « 💾 Enregistrer » (icône bitmap + texte sur Windows, cf. `chrome_icons.py`)
-    (`App.action_save`) + indicateur
-    d'enregistrement (`dialogs_shared.save_state_label(dirty, has_file)`,
-    SOURCE UNIQUE partagée avec `App._update_save_indicator`) + message
-    d'export + « Ouvrir le fichier/dossier ». L'ancien bouton Enregistrer
-    du bandeau supérieur a été retiré (doublon, 2026-09-06).
-  Sans ce bandeau, la fenêtre (quasi plein écran, pas `transient`) coupait
-  de tout le reste de l'app (2026-09-05). Elle porte aussi sa **propre case
-  « Afficher sondages »** posée sur `App.var_show_sondages` — la MÊME
-  `BooleanVar` que celle de la fenêtre principale (un seul interpréteur Tcl
-  pour toute l'app, même mécanique de partage que le menu) — pour ne plus
-  avoir à changer de fenêtre pour l'afficher/masquer ; une `trace_add`
-  redessine les blocs de cette fenêtre à chaque bascule (retirée à la
-  fermeture via `<Destroy>`) et une autre, posée une fois dans
-  `App._build_right`, redessine `App.section` — plus de `command=` local
-  qui n'aurait réagi qu'aux clics sur SA propre case. Décisions métier dans
-  CLAUDE.md.
-- **`comparaison_render.py`** (PIL pur, sans Tk) — `render_evolution_section`
-  (couronne **orange** = bois sain perdu depuis la référence, contours
-  lissés Catmull-Rom), `render_comparison_page` (A4 paysage),
-  `save_comparison_{png,pdf}`, `metric_rows`/`verdict_evolution` partagés
-  fenêtre ↔ page.
+- `model.Releve` + `Arbre.campagnes` : relevés antérieurs figés dans la
+  mission ; `Arbre.id`/`Brin.id` stables.
+- `campagnes.py` : archiver, nouvelle campagne, importer, relevé précédent,
+  cal déduit.
+- `evolution.py` : calcul pur (repère fixe, alertes, conclusion, N dates).
+- `diagnostic_comparaison.py` / `comparaison_render.py` : verdict en mots,
+  dessins et pages d'export.
+- `pane_evolution.py` : onglet Évolution (`EvolutionPane`) et sélecteur
+  Actuel/Précédent/Évolution du dessin (`VueDessin`) ;
+  `dialogs_campagne.py` : appariement à l'import.

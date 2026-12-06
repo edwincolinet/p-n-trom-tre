@@ -105,7 +105,6 @@ TRANSLATIONS = {
     "Identification":                      "Identification",
     "Sondages":                            "Soundings",
     "Dégradations externes":               "External damage",
-    "Contreforts":                         "Buttress roots",
     "Diagnostic":                          "Diagnosis",
     "Export":                              "Export",
 
@@ -139,15 +138,170 @@ TRANSLATIONS = {
     "Profondeur (cm)":                     "Depth (cm)",
     "Zone dégradée":                       "Damaged area",
     "Écorce + bois":                       "Bark + wood",
+    '(aucun)':
+        '(none)',
+    'Ancienne mission à importer':
+        'Older mission to import',
+    "Ce relevé ({a}) n'est pas antérieur à la mission ouverte ({b}).":
+        'This survey ({a}) is not earlier than the open mission ({b}).',
+    "Cet arbre n'a pas de relevé antérieur.":
+        'This tree has no earlier survey.',
+    'Date de cette ancienne visite':
+        'Date of that earlier visit',
+    'Date de la nouvelle visite':
+        'Date of the new visit',
+    'Importer':
+        'Import',
+    'Importer un relevé antérieur':
+        'Import an earlier survey',
+    'Importer un relevé antérieur…':
+        'Import an earlier survey…',
+    'Nouvelle campagne':
+        'New campaign',
+    'Nouvelle campagne…':
+        'New campaign…',
+    'Profondeur ajustée à {p:g} cm : le bois perdu reste le même.':
+        'Depth adjusted to {p:g} cm: the lost wood is unchanged.',
+    'Préc. / écart':
+        'Prev. / change',
+    'Relevé actuel : {date}.':
+        'Current survey: {date}.',
+    'Relevé précédent : {date} — Ø sur écorce {d:g} cm (à re-mesurer).':
+        'Previous survey: {date} — Ø over bark {d:g} cm (measure again).',
+    "Un même arbre de l'ancienne mission est choisi deux fois.":
+        'The same tree of the older mission is selected twice.',
+    'Vérifiez la correspondance des arbres. Seuls les arbres appariés reçoivent le relevé.':
+        'Check how trees are matched. Only matched trees receive the survey.',
+    '{arbre} : {n} brin(s) sans correspondance.':
+        '{arbre}: {n} stem(s) without a match.',
+    '{n} arbre(s) : relevé du {date} importé.':
+        '{n} tree(s): survey of {date} imported.',
+    '{n} arbre(s) archivé(s). Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
+        '{n} tree(s) archived. Enter the new visit (Ctrl+Z to undo).',
+    'à sonder':
+        'to probe',
+    '⚠ Hauteur de sondage différente ({a:g} cm au lieu de {b:g} cm) : pas de comparaison.':
+        '⚠ Different sounding height ({a:g} cm instead of {b:g} cm): no comparison.',
+    'Zone dégradée — « Écorce + bois » : la zone part de la surface ; '
+    "l'épaisseur d'écorce traversée n'est pas comptée comme bois perdu. « "
+    "Bois seul » : l'écorce reste intacte, toute la profondeur est du bois "
+    'sain perdu.':
+        'Damaged area — « Bark + wood »: the area starts at the surface; '
+        'the bark thickness crossed is not counted as lost wood. « Wood '
+        'only »: the bark stays intact, the whole depth is lost sound wood.',
+    '= pas de progression':
+        '= no progression',
+    'Actuel':
+        'Current',
+    'Ancien':
+        'Earlier',
+    'Brin {label}':
+        'Stem {label}',
+    'Cavité':
+        'Cavity',
+    "Cet arbre n'a pas de relevé antérieur. Pour suivre son évolution :":
+        'This tree has no earlier survey. To follow its evolution:',
+    'Chiffres':
+        'Figures',
+    'Chronologie':
+        'Timeline',
+    'Comparer':
+        'Compare',
+    'Croissance':
+        'Growth',
+    'Depuis le précédent':
+        'Since the previous one',
+    'Dégradation':
+        'Decay',
+    'Dégradation en progression':
+        'Decay progressing',
+    'Indicateur':
+        'Indicator',
+    'PRBS':
+        'PRBS',
+    'PRBS préc.':
+        'Prev. PRBS',
+    'Par direction':
+        'By direction',
+    'Photos du relevé antérieur':
+        'Photos of the earlier survey',
+    'Photos du relevé récent':
+        'Photos of the recent survey',
+    'Précédent':
+        'Previous',
+    'Récent':
+        'Recent',
+    "Un brin du relevé antérieur n'existe plus.":
+        'A stem of the earlier survey no longer exists.',
+    "Voir l'évolution":
+        'Show evolution',
+    'en cours':
+        'in progress',
+    'non comparable':
+        'not comparable',
+    'non datée':
+        'undated',
+    'non publié':
+        'not published',
+    'non re-sondée':
+        'not probed again',
+    'non évaluable':
+        'cannot be assessed',
+    'État à chaque date':
+        'Condition at each date',
+    'Évolution (ré-inspection)':
+        'Evolution (re-inspection)',
+    'Évolution':
+        'Evolution',
+    '▲ progression':
+        '▲ progression',
+    '✓ recouvrement':
+        '✓ occlusion',
+    '✓ recouverte':
+        '✓ occluded',
+    'Recouverte':
+        'Occluded',
+    'Recouverte par un cal':
+        'Occluded by a callus',
+    'Plaie refermée par un cal (bourrelet de recouvrement). La plaie reste inchangée dessous.':
+        'Wound closed by a callus ridge. The wound underneath is unchanged.',
+    'à confirmer':
+        'to confirm',
+    'Valeurs grisées : retapez-les, ou validez avec Entrée ou un clic sur « à confirmer ».':
+        'Greyed values: type them again, or validate with Enter or a click on “to confirm”.',
+    'Le relevé actuel sera archivé dans la mission.\n\nTout reste prérempli '
+    'pour la nouvelle visite. Les sondages sont marqués « à confirmer » : '
+    "ils ne comptent pas dans la comparaison tant qu'ils ne sont pas "
+    'retapés ou validés.\nPensez à revoir le diamètre, les diamètres '
+    'locaux, la préconisation, le suivi et les photos.\n\nContinuer ?':
+        'The current survey will be archived in the mission.\n\nEverything '
+        'stays pre-filled for the new visit. Soundings are marked “to '
+        'confirm”: they do not count in the comparison until typed again '
+        'or validated.\nRemember to review the diameter, local diameters, '
+        'recommendation, follow-up and photos.\n\nContinue?',
+    'Prof. (cm)':
+        'Depth (cm)',
+    (
+        'Afficher les cernes'
+    ):
+    (
+        'Show growth rings'
+    ),
+    (
+        'Export impossible'
+    ):
+    (
+        'Export not possible'
+    ),
+    (
+        "{n} sondage(s) n'ont pas été actualisé(s).\n\nArbre(s) : {d}\n\n"
+        "Retapez ou validez ces valeurs dans l'onglet Sondages."
+    ):
+    (
+        '{n} sounding(s) have not been updated.\n\nTree(s): {d}\n\nType t'
+        'hese values again or validate them in the Soundings tab.'
+    ),
     "Bois seul":                           "Wood only",
-    "Zone dégradée — « Écorce + bois » : la zone part de la surface ; "
-    "l'épaisseur d'écorce traversée n'est pas comptée comme bois perdu. "
-    "« Bois seul » : l'écorce reste intacte, toute la profondeur est du "
-    "bois sain perdu.":
-        "Damaged area — « Bark + wood »: the area starts at the surface; "
-        "the bark thickness crossed is not counted as lost wood. "
-        "« Wood only »: the bark stays intact, the whole depth is lost "
-        "sound wood.",
     "＋ Ajouter dégradation":              "＋ Add damage",
 
     # ── Onglet Diagnostic ─────────────────────────────────────────────
@@ -200,6 +354,34 @@ TRANSLATIONS = {
                                            "Automatic update check enabled.",
     "Vérification automatique des mises à jour désactivée.":
                                            "Automatic update check disabled.",
+    "Installer maintenant":                "Install now",
+    "Mettre à jour":                       "Update",
+    "Mettre à jour quand même ?":          "Update anyway?",
+    "Recherche de la mise à jour…":        "Looking for an update…",
+    "Aucune mise à jour disponible ou aucune connexion réseau.":
+                                           "No update available or no network connection.",
+    "Aucun installeur plus récent trouvé dans le dossier configuré.":
+        "No newer installer found in the configured folder.",
+    "Installer {nom} et redémarrer l'application ?":
+                                           "Install {nom} and restart the application?",
+    "Télécharger et installer la version {tag} ?\n"
+    "L'application va se fermer puis redémarrer.":
+        "Download and install version {tag}?\n"
+        "The application will close then restart.",
+    "Téléchargement de la mise à jour":    "Downloading the update",
+    "Téléchargement…":                     "Downloading…",
+    "Mise à jour annulée.":                "Update cancelled.",
+    "Erreur de mise à jour":               "Update error",
+    "Le fichier téléchargé ne correspond pas à l'empreinte "
+    "publiée — installation annulée par sécurité.":
+        "The downloaded file does not match the published checksum — "
+        "installation cancelled for safety.",
+    "L'intégrité du fichier téléchargé n'a pas pu être "
+    "vérifiée (empreinte absente de la release).\n"
+    "Installer quand même ?":
+        "The integrity of the downloaded file could not be "
+        "verified (checksum missing from the release).\n"
+        "Install anyway?",
 
     # ── Mission d'exemple ─────────────────────────────────────────────
     "Mission d'exemple ouverte en lecture seule. "
@@ -329,7 +511,10 @@ TRANSLATIONS = {
     "couverture angulaire insuffisante":  "insufficient angular coverage",
     ("Couverture angulaire insuffisante : un secteur de plus de {a} "
      "n'a aucun sondage, une altération pourrait y échapper."):
-        "Insufficient angular coverage: a sector wider than {a} has no sounding, so an alteration could be missed.",
+        (
+            "Insufficient angular coverage: a sector wider than {a} has no "
+            "sounding, so an alteration could be missed."
+        ),
     "Aucun sondage enregistré.":          "No sounding recorded.",
     "Intervention":                       "Action",
     "Suivi":                              "Follow-up",
@@ -415,8 +600,7 @@ TRANSLATIONS = {
     "Largeur en cm (sur l'écorce)":      "Width in cm (on bark)",
     "Profondeur radiale (cm)":            "Radial depth (cm)",
 
-    # Édition contrefort
-    "Orientation (grade central)":        "Orientation (central grade)",
+    # Largeur angulaire (multiple de 25)
     "Largeur en grades (multiple de 25)": "Width in grades (multiple of 25)",
 
     # Ré-inspection
@@ -444,10 +628,6 @@ TRANSLATIONS = {
         "(start → end) consuming sound wood in depth. "
         "Edit directly in the table.",
 
-    "Un contrefort = empattement saillant à la base du tronc. "
-    "Saisissez la longueur radiale de chaque contrefort.":
-        "A buttress root = protruding base at the trunk base. "
-        "Enter the radial length of each buttress.",
 
     "Classe colorée selon t/R et le port (barème expert).":
         "Class coloured by t/R and growth habit (expert scale).",
@@ -455,8 +635,6 @@ TRANSLATIONS = {
         "The expert decision: what to do, and when.",
 
     # Dialogs misc
-    "Longueur radiale (cm, vers l'extérieur)":
-        "Radial length (cm, outward)",
 
     # messagebox titles
     "Information":                         "Information",
@@ -474,8 +652,14 @@ TRANSLATIONS = {
     "Mission antérieure à ré-inspecter (servira de référence)":
                                            "Previous project to re-inspect (will serve as reference)",
     "Raccourcis clavier":                  "Keyboard shortcuts",
-    "\nNote : « Résistographe » est une marque déposée.\nCe logiciel utilise le terme générique « pénétromètre ».":
-        "\nNote: 'Resistograph' is a registered trademark.\nThis software uses the generic term 'resistograph'.",
+    (
+        "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
+        "utilise le terme générique « pénétromètre »."
+    ):
+        (
+            "\nNote: 'Resistograph' is a registered trademark.\nThis software uses "
+            "the generic term 'resistograph'."
+        ),
 
     # PDF labels
     "t/R minimal":                         "Minimum t/R",
@@ -486,7 +670,6 @@ TRANSLATIONS = {
     # ── Sprint 6 — dernières chaînes ──────────────────────────────────
     "Fichier de log":                      "Log file",
     "Sauvegardes":                         "Backups",
-    "Contrefort en double":                "Duplicate buttress",
     "Glissez un brin pour le positionner": "Drag a stem to position it",
     "Vert = paroi saine (t/R > seuil Vert) · ":
         "Green = sound wall (t/R > Green threshold) · ",
@@ -553,12 +736,6 @@ TRANSLATIONS = {
         "Adjust start/end in the row. No overlapping. "
         "Double-click the ID for details (width cm).",
 
-    "Laissez vide une direction sans contrefort. "
-    "Effacer supprime le contrefort. Double-cliquez "
-    "pour le détail (largeur cm sur l'écorce).":
-        "Leave empty for a direction without buttress. "
-        "Erasing removes it. Double-click "
-        "for details (width cm on bark).",
 
     "Cliquez un élément du dessin pour le modifier, "
     "ou une direction libre pour ajouter un sondage.":
@@ -625,6 +802,9 @@ TRANSLATIONS = {
     "pas de brin de référence — état courant seul":
         "no reference stem — current state only",
     "pas de brin de référence":          "no reference stem",
+    "hauteurs de sondage différentes — état courant seul":
+        "different sounding heights — current state only",
+    "hauteurs différentes":              "different heights",
     "— état courant seul":               "— current state only",
     "Photos de la comparaison":          "Comparison photos",
     "Photos de la référence — {r}":      "Reference photos — {r}",
@@ -826,7 +1006,6 @@ TRANSLATIONS = {
         "Manage custom follow-up durations",
     "Gérer les niveaux d'urgence personnalisés":
         "Manage custom priority levels",
-    "Longueur (cm)":                        "Length (cm)",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Open the comparison window for the current tree "
@@ -955,4 +1134,39 @@ TRANSLATIONS = {
         'Whole mission (single file)',
     'Synthèse mission':
         'Mission summary',
+    # Export de l'évolution : JPEG et toute la mission
+    "Arbre courant (dates de l'onglet Évolution)":
+        "Current tree (dates of the Evolution tab)",
+    "Toute la mission (dernier relevé de chaque arbre suivi)":
+        "Whole mission (latest survey of each monitored tree)",
+    "Fiche PDF (un seul fichier)":
+        "PDF report (single file)",
+    "Évolution (JPEG)":
+        "Evolution (JPEG)",
+    "Évolution (PNG, un fichier par arbre)":
+        "Evolution (PNG, one file per tree)",
+    "Évolution (JPEG, un fichier par arbre)":
+        "Evolution (JPEG, one file per tree)",
+    "Aucun arbre de la mission n'a de relevé antérieur.":
+        "No tree in this mission has an earlier survey.",
+    "Dossier des dessins d'évolution":
+        "Folder for the evolution drawings",
+    "Export PDF de l'évolution":
+        "Evolution PDF export",
+    "Export des dessins d'évolution":
+        "Evolution drawings export",
+    "Génération des comparaisons…":
+        "Generating comparisons…",
+    "PDF d'évolution enregistré ({n} arbre(s))":
+        "Evolution PDF saved ({n} tree(s))",
+    (
+        "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
+        "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "
+        "écart de mesure, compté comme inchangé."
+    ):
+        (
+            "Sound wood of the previous survey, and change of the cavity: ▲ it "
+            "grew, = unchanged, ≈ it seems to have receded — impossible, so a "
+            "measurement gap, counted as unchanged."
+        ),
 }

@@ -4,7 +4,6 @@ Couvre :
 - `Sondage.ratio_tR_brut` (cap, rayon nul).
 - `DegradationExterne.largeur_grades` / `couvre_grade` (cas normal,
   wrap-around, début == fin).
-- `Contrefort.grade_debut` / `grade_fin` (wrap au grade 0).
 - `diagnostic.compute_alteration_par_grade` (extrapolation pondérée,
   cas 0/1/N, doublons → max).
 - `diagnostic.degradation_externe_par_grade` (max sur recouvrements).
@@ -15,7 +14,7 @@ Couvre :
 Note : les fonctions de diagnostic vivent dans `diagnostic.py` depuis
 le refactor de mai 2026 — auparavant méthodes sur `Arbre`, désormais
 fonctions pures `f(arbre)`. Le fichier garde son nom `test_model.py`
-parce qu'il couvre aussi les dataclasses (`Sondage`, `Contrefort`,
+parce qu'il couvre aussi les dataclasses (`Sondage`,
 `DegradationExterne`) et que le diagnostic dépend du modèle.
 """
 
@@ -47,7 +46,6 @@ from geometry import GRADES
 from model import (
     Arbre,
     Brin,
-    Contrefort,
     DegradationExterne,
     Sondage,
     degradations_chevauchements,
@@ -232,24 +230,6 @@ class FusionEcreteeTests(unittest.TestCase):
         self.assertFalse(degradation_ecretee(b, voisine))
 
 
-class ContrefortTests(unittest.TestCase):
-
-    def test_grade_debut_fin_normal(self):
-        c = Contrefort(grade_centre=200, largeur_grades=100)
-        self.assertEqual(c.grade_debut(), 150)
-        self.assertEqual(c.grade_fin(), 250)
-
-    def test_grade_debut_fin_wrap(self):
-        c = Contrefort(grade_centre=0, largeur_grades=50)
-        self.assertEqual(c.grade_debut(), 375)
-        self.assertEqual(c.grade_fin(), 25)
-
-    def test_largeur_cm_proportionnelle(self):
-        c = Contrefort(grade_centre=0, largeur_grades=200)  # demi-pourtour
-        # 200 gr = π rad → R × π
-        self.assertAlmostEqual(c.largeur_cm(10.0), 10.0 * 3.141592653589793)
-
-
 class ValidationTests(unittest.TestCase):
     """Vérifie que __post_init__ rejette les valeurs incohérentes."""
 
@@ -275,27 +255,6 @@ class ValidationTests(unittest.TestCase):
     def test_degradation_profondeur_clampee(self):
         deg = DegradationExterne(profondeur_cm=-3.0)
         self.assertEqual(deg.profondeur_cm, 0.0)
-
-    def test_contrefort_grade_centre_hors_plage(self):
-        with self.assertRaises(ValueError):
-            Contrefort(grade_centre=400)
-        with self.assertRaises(ValueError):
-            Contrefort(grade_centre=-1)
-
-    def test_contrefort_grade_centre_pas_multiple_de_25(self):
-        with self.assertRaises(ValueError):
-            Contrefort(grade_centre=13)
-        with self.assertRaises(ValueError):
-            Contrefort(grade_centre=120)
-
-    def test_contrefort_largeur_negative(self):
-        with self.assertRaises(ValueError):
-            Contrefort(largeur_grades=-25)
-
-    def test_contrefort_longueur_clampee(self):
-        c = Contrefort(longueur_cm=-5.0)
-        self.assertEqual(c.longueur_cm, 0.0)
-
 
 class ComputeAlterationTests(unittest.TestCase):
 
@@ -638,8 +597,7 @@ class SetRayonTests(unittest.TestCase):
 
     def test_sans_sondages_ni_degradations(self):
         # Pas de sondage ni de dégradation à ajuster mais le rayon a
-        # changé : on signale True pour que l'UI rafraîchisse la table
-        # contreforts (la colonne "Largeur (cm)" dépend de R).
+        # changé : on signale True pour que l'UI rafraîchisse ses tables.
         a = Arbre(rayon_tronc_cm=20.0)
         changed = a.set_rayon(15.0)
         self.assertTrue(changed)
@@ -923,15 +881,6 @@ class BrinExtentTests(unittest.TestCase):
         b = Brin(rayon_tronc_cm=20.0, epaisseur_ecorce_cm=2.0)
         self.assertAlmostEqual(b.extent_cm(), 22.0)
 
-    def test_ajoute_la_plus_longue_saillie_de_contrefort(self):
-        b = Brin(rayon_tronc_cm=20.0, epaisseur_ecorce_cm=1.0)
-        b.contreforts.append(
-            Contrefort(grade_centre=100, largeur_grades=50, longueur_cm=8.0))
-        b.contreforts.append(
-            Contrefort(grade_centre=200, largeur_grades=50, longueur_cm=5.0))
-        # rayon + écorce + max(saillies) = 20 + 1 + 8
-        self.assertAlmostEqual(b.extent_cm(), 29.0)
-
     def test_rayon_local_plus_grand_est_pris_en_compte(self):
         # Un diamètre local plus grand que le rayon général (bourrelet
         # mesuré, sans sondage requis) doit dominer extent_cm.
@@ -961,7 +910,6 @@ class CepeeManagementTests(unittest.TestCase):
         # d'une cépée a sa propre irrégularité physique.
         self.assertEqual(nouveau.sondages, [])
         self.assertEqual(nouveau.degradations_externes, [])
-        self.assertEqual(nouveau.contreforts, [])
         self.assertEqual(nouveau.diametres_locaux, {})
 
     def test_ajouter_brin_place_a_l_est_sans_recouvrement(self):
@@ -1130,11 +1078,11 @@ class GenetDiagnosticTests(unittest.TestCase):
                                         compartimentation="absente"))
         det = comparaison_detaillee(ref, cur, annees=3.0)
         self.assertEqual(len(det.directions), 16)            # extrapolé
-        self.assertAlmostEqual(det.perte_moy_par_dir, 3.0)   # 8 - 5
+        self.assertAlmostEqual(det.progression_moy, 3.0)     # 15 - 12
         self.assertAlmostEqual(det.taux_cm_an, 1.0)          # 3 cm / 3 ans
         self.assertEqual(det.compart_aggravees, 4)           # 4 sondées only
         self.assertIsNotNone(det.pire)
-        self.assertAlmostEqual(det.pire.delta, -3.0)
+        self.assertAlmostEqual(det.pire.progression, 3.0)
 
     def test_comparaison_taux_seulement_si_intervalle_suffisant(self):
         ref = Arbre(rayon_tronc_cm=20.0)
@@ -1147,7 +1095,7 @@ class GenetDiagnosticTests(unittest.TestCase):
         # 20 jours ≈ 0.055 an < 0.5 → pas de taux (évite l'explosion).
         det = comparaison_detaillee(ref, cur, annees=20 / 365.25)
         self.assertIsNone(det.taux_cm_an)
-        self.assertAlmostEqual(det.perte_moy_par_dir, 2.0)   # toujours dispo
+        self.assertAlmostEqual(det.progression_moy, 2.0)   # toujours dispo
         # Sans date non plus.
         self.assertIsNone(
             comparaison_detaillee(ref, cur, annees=None).taux_cm_an)
@@ -1157,7 +1105,7 @@ class GenetDiagnosticTests(unittest.TestCase):
         cur = Arbre(rayon_tronc_cm=20.0)
         det = comparaison_detaillee(ref, cur, annees=1.0)
         self.assertEqual(det.directions, [])
-        self.assertIsNone(det.perte_moy_par_dir)
+        self.assertIsNone(det.progression_moy)
 
     def test_comparaison_par_brin_apparie_par_label_et_gere_orphelins(self):
         # Réf : cépée à 1 brin (a). Courant : cépée à 2 brins (a, b).
@@ -1173,6 +1121,7 @@ class GenetDiagnosticTests(unittest.TestCase):
                 Sondage(grade=g, bois_sain_cm=8.0, bois_altere_cm=12.0))
             cur.brins[0].sondages.append(
                 Sondage(grade=g, bois_sain_cm=5.0, bois_altere_cm=15.0))
+        cur.brins[0].id = ref.brins[0].id       # même tige suivie
         cur.ajouter_brin()
         cur.brins[1].set_rayon(15.0)
         for g in (0, 100, 200, 300):
@@ -1185,7 +1134,7 @@ class GenetDiagnosticTests(unittest.TestCase):
         _, _, ref_a, det_a = pairs[0]
         self.assertIsNotNone(ref_a)
         self.assertEqual(len(det_a.directions), 16)
-        self.assertAlmostEqual(det_a.perte_moy_par_dir, 3.0)
+        self.assertAlmostEqual(det_a.progression_moy, 3.0)
         # Brin b : pas d'homologue → comparé à None, classe_ref None.
         _, _, ref_b, det_b = pairs[1]
         self.assertIsNone(ref_b)

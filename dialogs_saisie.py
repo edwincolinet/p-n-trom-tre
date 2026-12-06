@@ -1,13 +1,12 @@
-"""Boîtes de dialogue d'édition détaillée (Sondage, DégradationExterne,
-Contrefort).
+"""Boîtes de dialogue d'édition détaillée (Sondage, DégradationExterne).
 
-Extrait de `dialogs.py` (2026-08-25) : ces trois dialogues forment un
+Extrait de `dialogs.py` (2026-08-25) : ces dialogues forment un
 sous-domaine cohérent (édition d'une mesure ponctuelle d'un brin, avec
 liens automatiques bois sain/altéré ou largeur gr/cm) sans dépendance
 mutuelle. Ce qui reste dans `dialogs.py` : les primitives génériques
 (`ask_string`/`ask_choice`/`ask_date`/`ProgressDialog`) que d'autres
 modules (réglages, cycle de vie fichier…) utilisent sans rien connaître
-du modèle métier Sondage/Dégradation/Contrefort.
+du modèle métier Sondage/Dégradation.
 
 Chaque fonction reçoit :
 
@@ -18,8 +17,8 @@ Chaque fonction reçoit :
               `rayon_a_grade`/`rayon_tronc_cm` pour les calculs de
               liens automatiques (bois sain ↔ altéré, largeur en cm
               ↔ largeur en grades). Les dialogues mutent **directement**
-              l'objet métier passé en paramètre (Sondage / Dégradation /
-              Contrefort) — pas de copie.
+              l'objet métier passé en paramètre (Sondage / Dégradation)
+              — pas de copie.
 - `obj`     : l'objet métier à éditer (mutation en place).
 
 Renvoie `True` si l'utilisateur a validé, `False` s'il a annulé ou
@@ -56,7 +55,6 @@ from dialogs_shared import (
 from geometry import DIRECTION_LABELS
 from i18n import _
 from model import (
-    Contrefort,
     DegradationExterne,
     Sondage,
     degradations_chevauchements,
@@ -264,6 +262,7 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
     v_prof = tk.StringVar(value=f"{deg.profondeur_cm:g}")
     v_ecorce = tk.StringVar(value=zone_degradee_label(deg.comprend_ecorce))
     v_com = tk.StringVar(value=deg.commentaire)
+    v_rec = tk.BooleanVar(value=deg.recouverte)
     result = {"ok": False}
     syncing: List[bool] = [False]
 
@@ -326,6 +325,10 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
               ).grid(row=8, column=0, sticky="w", padx=10, pady=6)
     ttk.Entry(dlg, textvariable=v_com, width=28
               ).grid(row=8, column=1, sticky="we", padx=10, pady=6)
+    ttk.Checkbutton(dlg, text=_("Recouverte par un cal"), variable=v_rec,
+                    style="Panel.TCheckbutton"
+                    ).grid(row=9, column=0, columnspan=2, sticky="w",
+                           padx=10, pady=4)
 
     # --- Liens auto entre fin / largeur_gr / largeur_cm -------------
     def _on_fin(*_: object) -> None:
@@ -404,6 +407,7 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
             deg.grade_fin = new_fin
             deg.profondeur_cm = max(0.0, to_float(v_prof.get()))
             deg.comprend_ecorce = zone_degradee_to_bool(v_ecorce.get())
+            deg.recouverte = v_rec.get()
             deg.commentaire = v_com.get()
             result["ok"] = True
             dlg.destroy()
@@ -412,7 +416,7 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
                                  f"Valeur invalide : {e}", parent=dlg)
 
     btns = ttk.Frame(dlg, style="Panel.TFrame")
-    btns.grid(row=9, column=0, columnspan=2, pady=(10, 12))
+    btns.grid(row=10, column=0, columnspan=2, pady=(10, 12))
     ttk.Button(btns, text=_("Annuler"), style="Ghost.TButton",
                command=dlg.destroy).pack(side="right", padx=6)
     ttk.Button(btns, text=_("Valider"), style="Accent.TButton",
@@ -424,141 +428,5 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
 
     _make_modal(dlg, parent)
     combo_debut.focus_set()  # focus sur le 1er champ utile
-    dlg.wait_window()
-    return result["ok"]
-
-
-# ---------------------------------------------------------------------
-# Dialog : Contrefort
-# ---------------------------------------------------------------------
-
-def edit_contrefort(parent: tk.Misc, arbre: Optional[Section],
-                     cf: Contrefort) -> bool:
-    """Édite un contrefort en place. Renvoie True si validé.
-
-    Saisie : orientation (grade central), largeur en grades (multiple
-    de 25) ou en cm sur l'écorce, longueur radiale, commentaire.
-    """
-    dlg = tk.Toplevel(parent)
-    dlg.title(f"Contrefort n° {cf.numero}")
-    dlg.configure(bg=COLOR_PANEL)
-    dlg.resizable(False, False)
-    # transient + grab_set : cf. note dans edit_sondage.
-
-    R = arbre.rayon_tronc_cm if arbre else 0.0
-
-    v_centre = tk.StringVar()
-    v_largeur_gr = tk.StringVar(
-        value=angle_units.nombre(cf.largeur_grades))
-    v_largeur_cm = tk.StringVar(value=f"{cf.largeur_cm(R):.1f}")
-    v_long = tk.StringVar(value=f"{cf.longueur_cm:g}")
-    v_com = tk.StringVar(value=cf.commentaire)
-    result = {"ok": False}
-    syncing: List[bool] = [False]
-
-    choices = grade_choices()
-    v_centre.set(find_grade_choice(choices, cf.grade_centre))
-
-
-    ttk.Label(dlg, text=_("Orientation (grade central)"),
-              background=COLOR_PANEL).grid(row=0, column=0,
-                                           sticky="w", padx=10, pady=6)
-    combo_centre = ttk.Combobox(dlg, textvariable=v_centre,
-                                values=choices,
-                                state="readonly", width=24)
-    combo_centre.grid(row=0, column=1, sticky="we", padx=10, pady=6)
-
-    ttk.Label(dlg, text=largeur_label(multiple=True),
-              background=COLOR_PANEL).grid(row=1, column=0,
-                                           sticky="w", padx=10, pady=6)
-    _numeric_entry(dlg, v_largeur_gr, width=12
-                   ).grid(row=1, column=1, sticky="w", padx=10, pady=6)
-
-    ttk.Label(dlg, text=_("Largeur en cm (sur l'écorce)"),
-              background=COLOR_PANEL).grid(row=2, column=0,
-                                           sticky="w", padx=10, pady=6)
-    _numeric_entry(dlg, v_largeur_cm, width=12
-                   ).grid(row=2, column=1, sticky="w", padx=10, pady=6)
-
-    ttk.Label(dlg, text=_("Longueur radiale (cm, vers l'extérieur)"),
-              background=COLOR_PANEL).grid(row=3, column=0,
-                                           sticky="w", padx=10, pady=6)
-    _numeric_entry(dlg, v_long, width=12
-                   ).grid(row=3, column=1, sticky="w", padx=10, pady=6)
-
-    ttk.Label(dlg, text=_("Commentaire"), background=COLOR_PANEL
-              ).grid(row=4, column=0, sticky="w", padx=10, pady=6)
-    ttk.Entry(dlg, textvariable=v_com, width=28
-              ).grid(row=4, column=1, sticky="we", padx=10, pady=6)
-
-    # Liens auto entre largeur_gr et largeur_cm
-    def _on_largeur_gr(*_: object) -> None:
-        if syncing[0]:
-            return
-        try:
-            gr = _round_to_25(largeur_grades_saisie(v_largeur_gr.get()),
-                              min_v=25, max_v=400, wrap=False)
-            syncing[0] = True
-            if R > 0:
-                v_largeur_cm.set(f"{R * gr * math.pi / 200:.1f}")
-            syncing[0] = False
-        except (ValueError, IndexError):
-            pass
-
-    def _on_largeur_cm(*_: object) -> None:
-        if syncing[0] or R <= 0:
-            return
-        try:
-            cm = to_float(v_largeur_cm.get())
-            gr = _round_to_25(int(cm * 200 / (R * math.pi)),
-                                min_v=25, max_v=400, wrap=False)
-            syncing[0] = True
-            v_largeur_gr.set(angle_units.nombre(gr))
-            syncing[0] = False
-        except (ValueError, IndexError, ZeroDivisionError):
-            pass
-
-    v_largeur_gr.trace_add("write", _on_largeur_gr)
-    v_largeur_cm.trace_add("write", _on_largeur_cm)
-
-    def ok() -> None:
-        try:
-            new_centre = parse_grade(v_centre.get()) % 400
-            if arbre is not None:
-                for other in arbre.contreforts:
-                    if other is not cf and other.grade_centre == new_centre:
-                        lbl = DIRECTION_LABELS.get(new_centre, "")
-                        direction = f" ({lbl})" if lbl else ""
-                        messagebox.showwarning(
-                            _("Contrefort en double"),
-                            f"Un contrefort existe déjà au grade "
-                            f"{angle_units.fmt(new_centre)}{direction}.",
-                            parent=dlg)
-                        return
-            cf.grade_centre = new_centre
-            cf.largeur_grades = _round_to_25(
-                largeur_grades_saisie(v_largeur_gr.get()),
-                min_v=25, max_v=400, wrap=False)
-            cf.longueur_cm = max(0.0, to_float(v_long.get()))
-            cf.commentaire = v_com.get()
-            result["ok"] = True
-            dlg.destroy()
-        except (ValueError, IndexError) as e:
-            messagebox.showerror(_("Erreur de saisie"),
-                                 f"Valeur invalide : {e}", parent=dlg)
-
-    btns = ttk.Frame(dlg, style="Panel.TFrame")
-    btns.grid(row=5, column=0, columnspan=2, pady=(10, 12))
-    ttk.Button(btns, text=_("Annuler"), style="Ghost.TButton",
-               command=dlg.destroy).pack(side="right", padx=6)
-    ttk.Button(btns, text=_("Valider"), style="Accent.TButton",
-               command=ok).pack(side="right")
-
-    # Entrée valide, Échap annule (cf. edit_sondage).
-    dlg.bind("<Return>", lambda e: ok())
-    dlg.bind("<Escape>", lambda e: dlg.destroy())
-
-    _make_modal(dlg, parent)
-    combo_centre.focus_set()  # focus sur le 1er champ utile
     dlg.wait_window()
     return result["ok"]

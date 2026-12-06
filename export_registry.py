@@ -48,9 +48,9 @@ class ExportType:
     key: str
     label: str
     scopes: Tuple[ExportScope, ...]
-    # Exports qui n'existent que tant qu'une comparaison est ouverte
-    # (entrée grisée sinon, cf. `comparaison.is_comparison_active`).
-    needs_comparison: bool = False
+    # Exports qui n'existent que si l'arbre courant a un relevé antérieur
+    # (entrée grisée sinon).
+    needs_history: bool = False
 
     @property
     def needs_dialog(self) -> bool:
@@ -137,14 +137,32 @@ def export_types() -> Tuple[ExportType, ...]:
                 ExportFormat("csv", "CSV", "action_export_synthesis_csv"),
             )),
         )),
-        ExportType("comparaison", _("Comparaison (ré-inspection)"), (
-            ExportScope("comparaison", _("Comparaison ouverte"), (
+        # Portée « arbre » : les deux dates choisies dans l'onglet Évolution.
+        # Portée « mission » : chaque arbre ayant un relevé antérieur, son
+        # dernier relevé archivé comparé à l'état actuel (le choix par
+        # défaut de l'onglet). Les portées sans historique sont retirées du
+        # dialogue (`ExportActionsMixin.action_export_choose`).
+        ExportType("comparaison", _("Évolution (ré-inspection)"), (
+            ExportScope("comparaison",
+                        _("Arbre courant (dates de l'onglet Évolution)"), (
                 ExportFormat("pdf", _("Fiche PDF"),
                              "action_export_comparison_pdf"),
                 ExportFormat("png", _("Évolution (PNG)"),
                              "action_export_comparison_png"),
+                ExportFormat("jpeg", _("Évolution (JPEG)"),
+                             "action_export_comparison_jpeg"),
             )),
-        ), needs_comparison=True),
+            ExportScope(SCOPE_MISSION, _(
+                "Toute la mission (dernier relevé de chaque arbre suivi)"), (
+                ExportFormat("pdf", _("Fiche PDF (un seul fichier)"),
+                             "action_export_comparison_pdf_mission"),
+                ExportFormat("png", _("Évolution (PNG, un fichier par arbre)"),
+                             "action_export_comparison_png_mission"),
+                ExportFormat("jpeg",
+                             _("Évolution (JPEG, un fichier par arbre)"),
+                             "action_export_comparison_jpeg_mission"),
+            )),
+        ), needs_history=True),
     )
 
 

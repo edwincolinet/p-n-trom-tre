@@ -205,8 +205,8 @@ def zone_degradee_to_bool(label: str) -> bool:
 def _round_to_25(v: int, *, min_v: int = 0, max_v: int = 375,
                   wrap: bool = True) -> int:
     """Arrondit à 25 près. `wrap=True` ramène modulo 400 (pour les
-    grades), `wrap=False` clamp dans `[min_v, max_v]` (pour les
-    largeurs de contrefort)."""
+    grades), `wrap=False` clamp dans `[min_v, max_v]` (pour une
+    largeur angulaire)."""
     v = round(v / 25) * 25
     if wrap:
         return v % 400
@@ -282,11 +282,8 @@ def normaliser_date(s: str) -> Optional[str]:
 
 
 # --- Indicateur d'enregistrement (barre d'état) --------------------------
-# SOURCE UNIQUE du texte/couleur/activation du bouton « Enregistrer » —
-# partagée par la barre d'état principale (`penetrometre._update_save_indicator`)
-# et le pied de la fenêtre de comparaison (`comparaison.open_comparison`),
-# pour que les deux bandeaux affichent TOUJOURS le même indicateur pour un
-# même état, sans dupliquer la logique texte/couleur.
+# Texte/couleur/activation du bouton « Enregistrer » de la barre d'état
+# (`penetrometre._update_save_indicator`).
 def save_state_label(*, dirty: bool, has_file: bool) -> tuple[str, str, bool]:
     """Texte, couleur (hex) et activation du bouton pour l'indicateur
     d'enregistrement, selon l'état `dirty`/`has_file` (mission jamais

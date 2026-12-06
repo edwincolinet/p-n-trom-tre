@@ -22,6 +22,7 @@ import math
 import tkinter as tk
 from typing import Any, Optional, Protocol, Tuple
 
+from campagnes import cals
 from diagnostic import (
     compute_alteration_par_grade,
     sondage_render_data,
@@ -30,22 +31,22 @@ from geometry import (
     RadiusSpec,
     adaptive_ruler_step_cm,
     brins_layout,
+    cal_outline,
     cardinal_label_positions,
     cavity_polygon,
     cerne_radii_px,
     contour_polygon,
-    contrefort_zone_outline,
-    contrefort_zones,
     degradation_externe_outline,
     radial_ruler_data,
     radial_ruler_grade,
     ring_polygon_points,
     tick_endpoints,
 )
-from model import Arbre, Brin, Contrefort, DegradationExterne, Sondage
+from model import Arbre, Brin, DegradationExterne, Sondage
 from palette import (
     COLOR_BARK,
     COLOR_BARK_LIGHT,
+    COLOR_CAL,
     COLOR_CERNE,
     COLOR_INK,
     COLOR_MUTED,
@@ -64,12 +65,11 @@ class _CanvasHost(Protocol):
     """Surface attendue de l'App par le canvas interactif.
 
     Le canvas doit pouvoir ouvrir un dialogue d'édition pour
-    sondage/dégradation/contrefort et rafraîchir les tables/dessin via
+    sondage/dégradation et rafraîchir les tables/dessin via
     l'App quand l'utilisateur a validé.
     """
     def open_edit_sondage(self, s: Sondage) -> None: ...
     def open_edit_degradation(self, d: DegradationExterne) -> None: ...
-    def open_edit_contrefort(self, c: Contrefort) -> None: ...
     def open_add_sondage(self, grade: int) -> None: ...
     def open_add_degradation(self, grade_debut: int, grade_fin: int) -> None: ...
 
@@ -113,6 +113,7 @@ class SectionCanvas(tk.Canvas):
                          bd=0, **kw)
         self.arbre: Optional[Arbre] = None
         self.show_sondages: bool = True
+        self.show_cernes: bool = True
         self._host = host
         # Géométrie du dernier rendu (cx, cy, scale, R, R_ext), mise à
         # jour à chaque `redraw`. Sert au clic sur fond pour convertir
@@ -143,16 +144,13 @@ class SectionCanvas(tk.Canvas):
         # une infobulle montre le commentaire de l'objet survolé (le seul
         # endroit où ces notes par mesure sont relues).
         if host is not None:
-            for tag in ("sondage_item", "degradation_item",
-                         "contrefort_item"):
+            for tag in ("sondage_item", "degradation_item"):
                 self.tag_bind(tag, "<Enter>", self._on_item_enter)
                 self.tag_bind(tag, "<Leave>", self._on_item_leave)
             self.tag_bind("sondage_item", "<Button-1>",
                           self._on_click_sondage)
             self.tag_bind("degradation_item", "<Button-1>",
                           self._on_click_degradation)
-            self.tag_bind("contrefort_item", "<Button-1>",
-                          self._on_click_contrefort)
             # Gestion du fond : clic simple → sondage, glissé → dégradation.
             # <ButtonPress-1> enregistre le début ; <B1-Motion> dessine
             # l'aperçu ; <ButtonRelease-1> finalise selon la distance.
@@ -188,8 +186,7 @@ class SectionCanvas(tk.Canvas):
             return ""
         for prefix, objs in (
                 ("sondage_idx_", self.arbre.sondages),
-                ("degradation_idx_", self.arbre.degradations_externes),
-                ("contrefort_idx_", self.arbre.contreforts)):
+                ("degradation_idx_", self.arbre.degradations_externes)):
             idx = self._picked_index(prefix)
             if idx is not None and idx < len(objs):
                 return (objs[idx].commentaire or "").strip()
@@ -262,24 +259,13 @@ class SectionCanvas(tk.Canvas):
         host = self._host
         self.after_idle(lambda: host.open_edit_degradation(d))
 
-    def _on_click_contrefort(self, _event: "tk.Event[tk.Misc]") -> None:
-        self._hide_comment_tip()
-        if self._host is None or self.arbre is None:
-            return
-        idx = self._picked_index("contrefort_idx_")
-        if idx is None or idx >= len(self.arbre.contreforts):
-            return
-        c = self.arbre.contreforts[idx]
-        host = self._host
-        self.after_idle(lambda: host.open_edit_contrefort(c))
-
     def _on_press(self, event: "tk.Event[tk.Misc]") -> None:
         """Démarre le suivi d'un éventuel glissé (création de dégradation).
         Ignoré si le clic porte sur un élément interactif (sondage, etc.)."""
         if self._host is None or self.arbre is None:
             return
         for tag in self.gettags("current"):
-            if tag in ("sondage_item", "degradation_item", "contrefort_item"):
+            if tag in ("sondage_item", "degradation_item"):
                 return
         grade = self._grade_at_event(event)
         if grade is None:
@@ -400,13 +386,17 @@ class SectionCanvas(tk.Canvas):
         self.show_sondages = bool(show)
         self.redraw()
 
+    def set_show_cernes(self, show: bool) -> None:
+        self.show_cernes = bool(show)
+        self.redraw()
+
     def _center_and_scale(self, R: float,
                           expansion_cm: float = 0.0
                           ) -> Tuple[float, float, float]:
         """Calcule (cx, cy, scale).
 
         `expansion_cm` est l'épaisseur supplémentaire à réserver autour du
-        tronc pour des éléments qui dépassent du rayon (ex. contreforts).
+        tronc pour des éléments qui dépassent du rayon (ex. écorce).
         Le scale est ajusté pour que tronc + expansion tiennent dans la
         zone disponible.
         """
@@ -424,87 +414,20 @@ class SectionCanvas(tk.Canvas):
         scale = radius_px / R_eff if R_eff > 0 else 1.0
         return cx, cy, scale
 
-    def _draw_contreforts_canvas(self, cx: float, cy: float, scale: float,
-                                  R: "RadiusSpec", contreforts: Any,
-                                  ep_cm: float = 0.0,
-                                  ep_spec: "Optional[RadiusSpec]" = None,
-                                  R_inner: Any = None,
-                                  rotation_grades: float = 0.0) -> None:
-        """Dessine TOUS les contreforts en utilisant les polygones fusionnés
-        renvoyés par `contrefort_zone_outline` (cf. geometry.py). Évite
-        l'encoche en V à la jonction de deux contreforts proches.
-
-        Tags : chaque zone fusionnée est cliquable et porte l'index du
-        premier contrefort qu'elle contient (cas mono-CF = 99 % des
-        usages). Pour les zones multi-CF, le clic ouvre le 1er ;
-        l'utilisateur peut éditer les autres via l'onglet Contreforts.
-        """
-        if not contreforts:
-            return
-        for zone in contrefort_zones(contreforts):
-            poly = contrefort_zone_outline(zone, contreforts, R,
-                                           ep_cm if ep_spec is None
-                                           else ep_spec,
-                                            cx, cy, scale, R_inner=R_inner,
-                                            rotation_grades=rotation_grades)
-            wood_outer = poly["wood_outer"]
-            # Identifier le premier contrefort de la zone par son
-            # grade_centre (sens horaire avec wrap au grade 0).
-            zone_idx = self._pick_first_contrefort_in_zone(zone, contreforts)
-            wood_tags: Tuple[str, ...] = ()
-            if zone_idx >= 0:
-                wood_tags = ("contrefort_item",
-                              f"contrefort_idx_{zone_idx}")
-            if ep_cm > 0:
-                # Couche d'écorce : bord interne à R (arc constant),
-                # bord externe suit la cloche r_wood + ep.
-                flat_bark = [coord for p in (poly["bark_outer"]
-                                              + poly["bark_inner"])
-                             for coord in p]
-                self.create_polygon(*flat_bark, fill=COLOR_BARK,
-                                    outline="", tags=wood_tags)
-            # Polygone bois : noyau de bois sous l'écorce.
-            flat_wood = [coord for p in (wood_outer + poly["base"])
-                         for coord in p]
-            self.create_polygon(*flat_wood, fill=COLOR_WOOD, outline="",
-                                tags=wood_tags)
-            if ep_cm == 0:
-                # Pas d'écorce : trait brun en surface
-                flat_outer = [coord for p in wood_outer for coord in p]
-                self.create_line(*flat_outer, fill=COLOR_BARK, width=3,
-                                 smooth=True, tags=wood_tags)
-
-    @staticmethod
-    def _pick_first_contrefort_in_zone(zone: Tuple[float, float],
-                                        contreforts: Any) -> int:
-        """Renvoie l'index dans `contreforts` du premier CF dont l'arc
-        chevauche la zone (a, b). -1 si aucun (ne devrait pas arriver
-        puisque les zones sont calculées depuis ces CFs)."""
-        a, b = zone
-        for i, c in enumerate(contreforts):
-            if c.longueur_cm <= 0 or c.largeur_grades <= 0:
-                continue
-            demi = c.largeur_grades / 2.0
-            ca = (c.grade_centre - demi) % 400
-            cb = ca + c.largeur_grades
-            # Chevauchement avec [a, b], gestion du wrap par décalage ±400
-            for shift in (-400.0, 0.0, 400.0):
-                if (ca + shift) < b and (cb + shift) > a:
-                    return i
-        return -1
-
     def _draw_degradation_externe_canvas(self, cx: float, cy: float,
                                           scale: float, R: "RadiusSpec",
                                           ep_cm: "RadiusSpec",
-                                          contreforts: Any, deg: Any,
+                                          deg: Any,
                                           idx: int = -1,
-                                          rotation_grades: float = 0.0) -> None:
+                                          rotation_grades: float = 0.0,
+                                          cal_cm: float = 0.0) -> None:
         """Dessine une dégradation externe sur le canvas Tkinter à partir
         des points renvoyés par `degradation_externe_outline` (cf.
         geometry.py). `idx` (>= 0) tague le polygone pour le clic-édit."""
-        points = degradation_externe_outline(deg, contreforts, R, ep_cm,
+        points = degradation_externe_outline(deg, R, ep_cm,
                                               cx, cy, scale,
-                                              rotation_grades=rotation_grades)
+                                              rotation_grades=rotation_grades,
+                                              cal_cm=cal_cm)
         if not points:
             return
         flat = [c for p in points for c in p]
@@ -514,6 +437,14 @@ class SectionCanvas(tk.Canvas):
         # Pas de contour : fusion visuelle avec la cavité interne
         self.create_polygon(*flat, fill=COLOR_ROT, outline="",
                             tags=tags)
+        if getattr(deg, "recouverte", False):
+            bourrelet = cal_outline(deg, R, ep_cm, cx, cy, scale,
+                                    rotation_grades=rotation_grades,
+                                    cal_cm=cal_cm)
+            if bourrelet:
+                self.create_polygon(
+                    *[c for p in bourrelet for c in p], fill=COLOR_CAL,
+                    outline=COLOR_BARK, tags=tags)
 
     def redraw(self) -> None:
         """Orchestre le rendu de la section. Chaque couche est déléguée à
@@ -546,11 +477,9 @@ class SectionCanvas(tk.Canvas):
         R = A.rayon_tronc_cm
         ep = A.ep_max_cm   # plus forte épaisseur d'écorce (cadrage, présence)
         R_ext = R + ep   # rayon externe = bois + écorce
-        # Réserver l'espace pour l'écorce + les contreforts (qui partent
-        # de R_ext et dépassent encore de longueur_cm).
-        expansion = ep + max((c.longueur_cm for c in A.contreforts),
-                              default=0.0)
-        cx, cy, scale = self._center_and_scale(R, expansion_cm=expansion)
+        # Réserver l'espace pour l'écorce.
+        cx, cy, scale = self._center_and_scale(
+            A.brin_courant.rayon_cadre_cm(), expansion_cm=ep)
         self._geom = (cx, cy, scale, R, R_ext)
 
         # Section elle-même (bois → pastilles + échelle radiale), centrée en
@@ -586,21 +515,18 @@ class SectionCanvas(tk.Canvas):
         # fonction par direction si l'écorce varie.
         ep_spec: "RadiusSpec" = brin.ep_a_grade if brin.a_ecorce_variable else ep
         self._draw_bois_sain(brin, cx, cy, R, scale)
-        self._draw_cernes(brin, cx, cy, R, scale)
+        if self.show_cernes:
+            self._draw_cernes(brin, cx, cy, R, scale)
         self._draw_cavite(brin, cx, cy, scale)
         self._draw_ecorce(brin, cx, cy, R, ep, scale)
-        # Contreforts : R_inner descend de 1 px sous le rayon LOCAL pour
-        # qu'aucun pixel de trou n'apparaisse entre polygone bois et disque.
-        self._draw_contreforts_canvas(
-            cx, cy, scale, r_of, brin.contreforts, ep_cm=ep, ep_spec=ep_spec,
-            R_inner=(lambda g: brin.rayon_a_grade(g) - 1.0 / scale),
-            rotation_grades=brin.rotation_grades)
         # Dégradations externes EN DERNIER (cf. CLAUDE.md).
+        cal_par_deg = cals(self.arbre, brin) if self.arbre else {}
         for idx, deg in enumerate(brin.degradations_externes):
             self._draw_degradation_externe_canvas(cx, cy, scale, r_of, ep_spec,
-                                                   brin.contreforts, deg,
+                                                   deg,
                                                    idx=idx,
-                                                   rotation_grades=brin.rotation_grades)
+                                                   rotation_grades=brin.rotation_grades,
+                cal_cm=cal_par_deg.get(idx, 0.0))
         self._draw_ticks(cx, cy, r_ext_of, scale)
         if draw_cardinales:
             self._draw_cardinales(cx, cy, r_ext_of, scale)
@@ -760,7 +686,6 @@ class SectionCanvas(tk.Canvas):
     #   _draw_cernes                   ↔ _pil_draw_cernes
     #   _draw_cavite                   ↔ _pil_draw_cavite
     #   _draw_ecorce                   ↔ _pil_draw_ecorce
-    #   _draw_contreforts_canvas       ↔ _pil_draw_contreforts
     #   _draw_degradation_externe_…    ↔ _pil_draw_degradations
     #   _draw_ticks                    ↔ _pil_draw_ticks
     #   _draw_cardinales               ↔ _pil_draw_cardinales

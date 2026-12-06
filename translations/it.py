@@ -105,7 +105,6 @@ TRANSLATIONS = {
     "Identification":                      "Identificazione",
     "Sondages":                            "Sondaggi",
     "Dégradations externes":               "Degradi esterni",
-    "Contreforts":                         "Contrafforti",
     "Diagnostic":                          "Diagnosi",
     "Export":                              "Esporta",
 
@@ -139,15 +138,172 @@ TRANSLATIONS = {
     "Profondeur (cm)":                     "Profondità (cm)",
     "Zone dégradée":                       "Zona degradata",
     "Écorce + bois":                       "Corteccia + legno",
+    '(aucun)':
+        '(nessuno)',
+    'Ancienne mission à importer':
+        'Missione precedente da importare',
+    "Ce relevé ({a}) n'est pas antérieur à la mission ouverte ({b}).":
+        'Questo rilievo ({a}) non è anteriore alla missione aperta ({b}).',
+    "Cet arbre n'a pas de relevé antérieur.":
+        'Questo albero non ha rilievi precedenti.',
+    'Date de cette ancienne visite':
+        'Data di quella visita precedente',
+    'Date de la nouvelle visite':
+        'Data della nuova visita',
+    'Importer':
+        'Importa',
+    'Importer un relevé antérieur':
+        'Importa un rilievo precedente',
+    'Importer un relevé antérieur…':
+        'Importa un rilievo precedente…',
+    'Nouvelle campagne':
+        'Nuova campagna',
+    'Nouvelle campagne…':
+        'Nuova campagna…',
+    'Profondeur ajustée à {p:g} cm : le bois perdu reste le même.':
+        'Profondità adattata a {p:g} cm: il legno perso resta invariato.',
+    'Préc. / écart':
+        'Prec. / scarto',
+    'Relevé actuel : {date}.':
+        'Rilievo attuale: {date}.',
+    'Relevé précédent : {date} — Ø sur écorce {d:g} cm (à re-mesurer).':
+        'Rilievo precedente: {date} — Ø sopra corteccia {d:g} cm (da rimisurare).',
+    "Un même arbre de l'ancienne mission est choisi deux fois.":
+        'Lo stesso albero della missione precedente è scelto due volte.',
+    'Vérifiez la correspondance des arbres. Seuls les arbres appariés reçoivent le relevé.':
+        'Verificare la corrispondenza degli alberi. Solo gli alberi abbinati ricevono il rilievo.',
+    '{arbre} : {n} brin(s) sans correspondance.':
+        '{arbre}: {n} fusto/i senza corrispondenza.',
+    '{n} arbre(s) : relevé du {date} importé.':
+        '{n} albero/i: rilievo del {date} importato.',
+    '{n} arbre(s) archivé(s). Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
+        '{n} albero/i archiviato/i. Inserire la nuova visita (Ctrl+Z per annullare).',
+    'à sonder':
+        'da sondare',
+    '⚠ Hauteur de sondage différente ({a:g} cm au lieu de {b:g} cm) : pas de comparaison.':
+        '⚠ Altezza di sondaggio diversa ({a:g} cm invece di {b:g} cm): nessun confronto.',
+    'Zone dégradée — « Écorce + bois » : la zone part de la surface ; '
+    "l'épaisseur d'écorce traversée n'est pas comptée comme bois perdu. « "
+    "Bois seul » : l'écorce reste intacte, toute la profondeur est du bois "
+    'sain perdu.':
+        'Zona degradata — « Corteccia + legno »: la zona parte dalla '
+        'superficie; lo spessore di corteccia attraversato non è '
+        'conteggiato come legno perso. « Solo legno »: la corteccia resta '
+        'intatta, tutta la profondità è legno sano perso.',
+    '= pas de progression':
+        '= nessuna progressione',
+    'Actuel':
+        'Attuale',
+    'Ancien':
+        'Precedente',
+    'Brin {label}':
+        'Fusto {label}',
+    'Cavité':
+        'Cavità',
+    "Cet arbre n'a pas de relevé antérieur. Pour suivre son évolution :":
+        "Questo albero non ha rilievi precedenti. Per seguirne l'evoluzione:",
+    'Chiffres':
+        'Cifre',
+    'Chronologie':
+        'Cronologia',
+    'Comparer':
+        'Confronta',
+    'Croissance':
+        'Crescita',
+    'Depuis le précédent':
+        'Dal precedente',
+    'Dégradation':
+        'Degrado',
+    'Dégradation en progression':
+        'Degrado in progressione',
+    'Indicateur':
+        'Indicatore',
+    'PRBS':
+        'PRBS',
+    'PRBS préc.':
+        'PRBS prec.',
+    'Par direction':
+        'Per direzione',
+    'Photos du relevé antérieur':
+        'Foto del rilievo precedente',
+    'Photos du relevé récent':
+        'Foto del rilievo recente',
+    'Précédent':
+        'Precedente',
+    'Récent':
+        'Recente',
+    "Un brin du relevé antérieur n'existe plus.":
+        'Un fusto del rilievo precedente non esiste più.',
+    "Voir l'évolution":
+        "Mostra l'evoluzione",
+    'en cours':
+        'in corso',
+    'non comparable':
+        'non confrontabile',
+    'non datée':
+        'senza data',
+    'non publié':
+        'non pubblicato',
+    'non re-sondée':
+        'non risondata',
+    'non évaluable':
+        'non valutabile',
+    'État à chaque date':
+        'Stato a ogni data',
+    'Évolution (ré-inspection)':
+        'Evoluzione (reispezione)',
+    'Évolution':
+        'Evoluzione',
+    '▲ progression':
+        '▲ progressione',
+    '✓ recouvrement':
+        '✓ ricopertura',
+    '✓ recouverte':
+        '✓ ricoperta',
+    'Recouverte':
+        'Ricoperta',
+    'Recouverte par un cal':
+        'Ricoperta da un callo',
+    'Plaie refermée par un cal (bourrelet de recouvrement). La plaie reste inchangée dessous.':
+        'Ferita richiusa da un cordone cicatriziale. La ferita sottostante resta invariata.',
+    'à confirmer':
+        'da confermare',
+    'Valeurs grisées : retapez-les, ou validez avec Entrée ou un clic sur « à confirmer ».':
+        'Valori in grigio: ridigitarli, o confermare con Invio o un clic su «da confermare».',
+    'Le relevé actuel sera archivé dans la mission.\n\nTout reste prérempli '
+    'pour la nouvelle visite. Les sondages sont marqués « à confirmer » : '
+    "ils ne comptent pas dans la comparaison tant qu'ils ne sont pas "
+    'retapés ou validés.\nPensez à revoir le diamètre, les diamètres '
+    'locaux, la préconisation, le suivi et les photos.\n\nContinuer ?':
+        'Il rilievo attuale sarà archiviato nella missione.\n\nTutto resta '
+        'precompilato per la nuova visita. I sondaggi sono segnati «da '
+        'confermare»: non contano nel confronto finché non vengono '
+        'ridigitati o confermati.\nRicordarsi di rivedere diametro, '
+        'diametri locali, raccomandazione, monitoraggio e '
+        'foto.\n\nContinuare?',
+    'Prof. (cm)':
+        'Prof. (cm)',
+    (
+        'Afficher les cernes'
+    ):
+    (
+        'Mostra gli anelli di crescita'
+    ),
+    (
+        'Export impossible'
+    ):
+    (
+        'Esportazione impossibile'
+    ),
+    (
+        "{n} sondage(s) n'ont pas été actualisé(s).\n\nArbre(s) : {d}\n\n"
+        "Retapez ou validez ces valeurs dans l'onglet Sondages."
+    ):
+    (
+        '{n} sondaggio/i non aggiornato/i.\n\nAlbero/i: {d}\n\nRidigitare'
+        ' o confermare questi valori nella scheda Sondaggi.'
+    ),
     "Bois seul":                           "Solo legno",
-    "Zone dégradée — « Écorce + bois » : la zone part de la surface ; "
-    "l'épaisseur d'écorce traversée n'est pas comptée comme bois perdu. "
-    "« Bois seul » : l'écorce reste intacte, toute la profondeur est du "
-    "bois sain perdu.":
-        "Zona degradata — « Corteccia + legno »: la zona parte dalla "
-        "superficie; lo spessore di corteccia attraversato non è "
-        "conteggiato come legno perso. « Solo legno »: la corteccia "
-        "resta intatta, tutta la profondità è legno sano perso.",
     "＋ Ajouter dégradation":              "＋ Aggiungi degrado",
 
     # ── Scheda Diagnosi ───────────────────────────────────────────────
@@ -192,6 +348,34 @@ TRANSLATIONS = {
                                            "Verifica automatica degli aggiornamenti attivata.",
     "Vérification automatique des mises à jour désactivée.":
                                            "Verifica automatica degli aggiornamenti disattivata.",
+    "Installer maintenant":                "Installa ora",
+    "Mettre à jour":                       "Aggiorna",
+    "Mettre à jour quand même ?":          "Aggiornare comunque?",
+    "Recherche de la mise à jour…":        "Ricerca dell'aggiornamento…",
+    "Aucune mise à jour disponible ou aucune connexion réseau.":
+                                           "Nessun aggiornamento disponibile o nessuna connessione di rete.",
+    "Aucun installeur plus récent trouvé dans le dossier configuré.":
+        "Nessun installer più recente trovato nella cartella configurata.",
+    "Installer {nom} et redémarrer l'application ?":
+                                           "Installare {nom} e riavviare l'applicazione?",
+    "Télécharger et installer la version {tag} ?\n"
+    "L'application va se fermer puis redémarrer.":
+        "Scaricare e installare la versione {tag}?\n"
+        "L'applicazione si chiuderà e poi si riavvierà.",
+    "Téléchargement de la mise à jour":    "Download dell'aggiornamento",
+    "Téléchargement…":                     "Download in corso…",
+    "Mise à jour annulée.":                "Aggiornamento annullato.",
+    "Erreur de mise à jour":               "Errore di aggiornamento",
+    "Le fichier téléchargé ne correspond pas à l'empreinte "
+    "publiée — installation annulée par sécurité.":
+        "Il file scaricato non corrisponde all'impronta "
+        "pubblicata — installazione annullata per sicurezza.",
+    "L'intégrité du fichier téléchargé n'a pas pu être "
+    "vérifiée (empreinte absente de la release).\n"
+    "Installer quand même ?":
+        "Non è stato possibile verificare l'integrità del file "
+        "scaricato (impronta assente dalla release).\n"
+        "Installare comunque?",
 
     # ── Progetto di esempio ───────────────────────────────────────────
     "Mission d'exemple ouverte en lecture seule. "
@@ -397,7 +581,6 @@ TRANSLATIONS = {
     "Largeur en cm (sur l'écorce)":      "Larghezza in cm (sulla corteccia)",
     "Profondeur radiale (cm)":            "Profondità radiale (cm)",
 
-    "Orientation (grade central)":        "Orientazione (grado centrale)",
     "Largeur en grades (multiple de 25)": "Larghezza in gradi (multiplo di 25)",
 
     "Ré-inspection :":                    "Re-ispezione:",
@@ -423,18 +606,12 @@ TRANSLATIONS = {
         "(inizio → fine) che consuma legno sano in profondità. "
         "Modificare direttamente nella tabella.",
 
-    "Un contrefort = empattement saillant à la base du tronc. "
-    "Saisissez la longueur radiale de chaque contrefort.":
-        "Un contrafforte = espansione alla base del tronco. "
-        "Inserire la lunghezza radiale di ogni contrafforte.",
 
     "Classe colorée selon t/R et le port (barème expert).":
         "Classe colorata secondo t/R e portamento (scala expert).",
     "La décision d'expertise : quoi faire, et quand.":
         "La decisione peritale: cosa fare e quando.",
 
-    "Longueur radiale (cm, vers l'extérieur)":
-        "Lunghezza radiale (cm, verso l'esterno)",
 
     "Information":                         "Informazione",
     "Numéro invalide":                     "Numero non valido",
@@ -451,8 +628,14 @@ TRANSLATIONS = {
     "Mission antérieure à ré-inspecter (servira de référence)":
                                            "Progetto precedente da re-ispezionare (servirà come riferimento)",
     "Raccourcis clavier":                  "Scorciatoie da tastiera",
-    "\nNote : « Résistographe » est une marque déposée.\nCe logiciel utilise le terme générique « pénétromètre ».":
-        "\nNota: 'Resistografo' è un marchio registrato.\nQuesto software utilizza il termine generico 'penetrometro'.",
+    (
+        "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
+        "utilise le terme générique « pénétromètre »."
+    ):
+        (
+            "\nNota: 'Resistografo' è un marchio registrato.\nQuesto software "
+            "utilizza il termine generico 'penetrometro'."
+        ),
 
     "t/R minimal":                         "t/R minimo",
     "Classe (t/R minimal)":                "Classe (t/R minimo)",
@@ -462,7 +645,6 @@ TRANSLATIONS = {
     # ── Sprint 6 — ultime stringhe ────────────────────────────────────
     "Fichier de log":                      "File di log",
     "Sauvegardes":                         "Backup",
-    "Contrefort en double":                "Contrafforte duplicato",
     "Glissez un brin pour le positionner": "Trascinare un fusto per posizionarlo",
     "Vert = paroi saine (t/R > seuil Vert) · ":
         "Verde = parete sana (t/R > soglia Verde) · ",
@@ -528,12 +710,6 @@ TRANSLATIONS = {
         "Regolate inizio/fine nella riga. Nessuna sovrapposizione. "
         "Doppio clic sul n° per i dettagli (larghezza cm).",
 
-    "Laissez vide une direction sans contrefort. "
-    "Effacer supprime le contrefort. Double-cliquez "
-    "pour le détail (largeur cm sur l'écorce).":
-        "Lasciare vuoto per una direzione senza contrafforte. "
-        "Cancellare lo rimuove. Doppio clic "
-        "per i dettagli (larghezza cm sulla corteccia).",
 
     "Cliquez un élément du dessin pour le modifier, "
     "ou une direction libre pour ajouter un sondage.":
@@ -596,6 +772,9 @@ TRANSLATIONS = {
     "pas de brin de référence — état courant seul":
         "nessun fusto di riferimento — solo stato corrente",
     "pas de brin de référence":          "nessun fusto di riferimento",
+    "hauteurs de sondage différentes — état courant seul":
+        "altezze di sondaggio diverse — solo stato attuale",
+    "hauteurs différentes":              "altezze diverse",
     "— état courant seul":               "— solo stato corrente",
     "Photos de la comparaison":          "Foto del confronto",
     "Photos de la référence — {r}":      "Foto di riferimento — {r}",
@@ -807,7 +986,6 @@ TRANSLATIONS = {
         "Gestisci le durate di monitoraggio personalizzate",
     "Gérer les niveaux d'urgence personnalisés":
         "Gestisci i livelli di urgenza personalizzati",
-    "Longueur (cm)":                        "Lunghezza (cm)",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Apri la finestra di confronto dell'albero corrente "
@@ -940,4 +1118,39 @@ TRANSLATIONS = {
         'Tutta la missione (un solo file)',
     'Synthèse mission':
         'Riepilogo della missione',
+    # Export de l'évolution : JPEG et toute la mission
+    "Arbre courant (dates de l'onglet Évolution)":
+        "Albero corrente (date della scheda Evoluzione)",
+    "Toute la mission (dernier relevé de chaque arbre suivi)":
+        "Tutta la missione (ultimo rilievo di ogni albero monitorato)",
+    "Fiche PDF (un seul fichier)":
+        "Scheda PDF (un solo file)",
+    "Évolution (JPEG)":
+        "Evoluzione (JPEG)",
+    "Évolution (PNG, un fichier par arbre)":
+        "Evoluzione (PNG, un file per albero)",
+    "Évolution (JPEG, un fichier par arbre)":
+        "Evoluzione (JPEG, un file per albero)",
+    "Aucun arbre de la mission n'a de relevé antérieur.":
+        "Nessun albero della missione ha un rilievo precedente.",
+    "Dossier des dessins d'évolution":
+        "Cartella dei disegni di evoluzione",
+    "Export PDF de l'évolution":
+        "Esportazione PDF dell'evoluzione",
+    "Export des dessins d'évolution":
+        "Esportazione dei disegni di evoluzione",
+    "Génération des comparaisons…":
+        "Generazione dei confronti…",
+    "PDF d'évolution enregistré ({n} arbre(s))":
+        "PDF di evoluzione salvato ({n} albero/i)",
+    (
+        "Bois sain du relevé précédent, et évolution de la cavité : ▲ elle a "
+        "grandi, = inchangée, ≈ elle semble avoir reculé — impossible, donc "
+        "écart de mesure, compté comme inchangé."
+    ):
+        (
+            "Legno sano del rilievo precedente ed evoluzione della cavità: ▲ è "
+            "cresciuta, = invariata, ≈ sembra essersi ridotta — impossibile, quindi "
+            "scarto di misura, contato come invariato."
+        ),
 }
