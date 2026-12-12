@@ -103,6 +103,19 @@ COLOR_CERNE      = "#2A1F10"   # cernes : brun très foncé presque noir
 COLOR_CAL        = "#C08A52"   # bourrelet de cal par-dessus une plaie
 COLOR_ROT        = "#140804"   # quasi-noir chaud : bois dégradé
 COLOR_SOND       = "#1F3A8A"
+# Profil importé (.rgp) dessiné le long du sondage : la cavité (vide) se
+# distingue du bois dégradé par une couleur à elle (décision Edwin
+# 2026-12-12) ; un tronçon au libellé non reconnu reste gris neutre.
+COLOR_CAVITE     = "#6B3FA0"
+COLOR_PROFIL_INCONNU = "#9A9A9A"
+# Nature d'un tronçon (`model.NATURES_PROFIL`, testé) → couleur de bande.
+COULEUR_NATURE_PROFIL = {
+    "ecorce": COLOR_BARK,
+    "sain": COLOR_WOOD,
+    "degrade": COLOR_ROT,
+    "cavite": COLOR_CAVITE,
+    "non_reconnu": COLOR_PROFIL_INCONNU,
+}
 
 
 # ----------------------------------------------------------------------

@@ -236,6 +236,19 @@ penetrometre.py  (Tk + main) ← undo.py
   diagnostic** ; champs omis du JSON quand vides (`persistence._sans_profil_vide`
   ⟹ une mission sans import s'écrit comme avant). PRBS retapée avec une autre
   valeur (grille au focus-out, dialogue) ⟹ `oublier_profil()`.
+  **Dessin** (étape 4) : `diagnostic.profil_render_data` (source unique Tk/PIL)
+  → bande liserée le long de la direction, couleur par nature
+  (`palette.COULEUR_NATURE_PROFIL` ; cavité = `COLOR_CAVITE`, distincte du
+  bois dégradé), rayon = R_ext − profondeur (au-delà de la moelle : côté
+  opposé, arrêtée à l'écorce opposée). Remplace la flèche du sondage, suit
+  « Afficher sondages » ET la case « Détail des sondages importés »
+  (`diagnostic.set_detail_profils`, état de module comme `angle_units`,
+  suivi par écran et exports ; décoché ⟹ flèche classique) ; pastille rangée
+  à côté de la bande (`decalage_pastille_px`) pour n'en rien masquer ;
+  légende « Cavité »/« Tronçon non reconnu » seulement si présents, flèche
+  « Sondage » seulement s'il reste une flèche (`pil_render.a_des_fleches`,
+  fiche, PNG et évolution). Sans
+  profil ⟹ rien de dessiné (goldens intacts).
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.

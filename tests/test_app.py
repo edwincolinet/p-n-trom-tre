@@ -1510,6 +1510,34 @@ class TestCampagnesApp(unittest.TestCase):
         erreur.assert_not_called()
         pdf.assert_called_once()
 
+    def test_profil_importe_dessine_dans_la_section(self) -> None:
+        from model import NATURE_CAVITE, NATURE_SAIN, SegmentProfil, Sondage
+        from palette import COLOR_CAVITE
+        b = self.app._current_brin()
+        b.set_rayon(20.0)
+        b.sondages = [Sondage(grade=0, bois_sain_cm=8.0, bois_altere_cm=12.0,
+                              profil=[SegmentProfil(0, 8, NATURE_SAIN),
+                                      SegmentProfil(8, 20, NATURE_CAVITE)])]
+        self.app._redraw_all()
+        self.app.update()
+
+        def bandes() -> int:
+            return sum(1 for i in self.app.section.find_all()
+                       if self.app.section.type(i) == "line"
+                       and self.app.section.itemcget(i, "fill") == COLOR_CAVITE)
+        self.assertEqual(bandes(), 1)
+        self.app.var_detail_profils.set(False)     # flèche seule
+        self.app._redraw_all()
+        self.app.update()
+        self.assertEqual(bandes(), 0)
+        self.app.var_detail_profils.set(True)
+        self.app._redraw_all()
+        self.app.update()
+        self.assertEqual(bandes(), 1)
+        self.app.var_show_sondages.set(False)
+        self.app.update()
+        self.assertEqual(bandes(), 0)
+
     def test_cernes_masquables_et_grille_defilante(self) -> None:
         def cercles() -> int:
             return len(self.app.section.find_all())

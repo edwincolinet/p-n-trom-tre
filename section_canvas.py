@@ -25,6 +25,7 @@ from typing import Any, Optional, Protocol, Tuple
 from campagnes import cals
 from diagnostic import (
     compute_alteration_par_grade,
+    profil_render_data,
     sondage_render_data,
 )
 from geometry import (
@@ -51,12 +52,14 @@ from palette import (
     COLOR_INK,
     COLOR_MUTED,
     COLOR_PANEL,
+    COLOR_PROFIL_INCONNU,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_SIDE_PANEL,
     COLOR_SOND,
     COLOR_WOOD,
     COULEUR_CLASSE,
+    COULEUR_NATURE_PROFIL,
 )
 from ui_fonts import family_body, family_title, font
 
@@ -826,23 +829,40 @@ class SectionCanvas(tk.Canvas):
             self.create_text(lx, ly, text=lbl,
                              font=(family_title(), 13, "bold"), fill=COLOR_INK)
 
+    def _draw_profils(self, brin: "Brin", cx: float, cy: float,
+                      scale: float) -> None:
+        """Bandes des profils importés (.rgp), pendant de
+        `pil_render._pil_draw_profils`. Rien sans profil (goldens)."""
+        segs = profil_render_data(brin, cx, cy, scale,
+                                  rotation_grades=brin.rotation_grades)
+        for width, couleur in ((9, "white"), (6, COLOR_INK)):
+            for sg in segs:
+                self.create_line(*sg.p0, *sg.p1, fill=couleur, width=width)
+        for sg in segs:
+            self.create_line(*sg.p0, *sg.p1, width=4,
+                             fill=COULEUR_NATURE_PROFIL.get(
+                                 sg.nature, COLOR_PROFIL_INCONNU))
+
     def _draw_sondages(self, brin: "Brin", port: str, meche: float,
                        cx: float, cy: float, R: float, scale: float) -> None:
         inset_cm = self.SONDAGE_INSET_PX / scale
         r_bul = self.BULLET_RADIUS_PX
         items = sondage_render_data(brin, port, meche, cx, cy, R, scale,
                                     inset_cm, COULEUR_CLASSE,
-                                    rotation_grades=brin.rotation_grades)
+                                    rotation_grades=brin.rotation_grades,
+                                    decalage_pastille_px=r_bul + 3 + 5)
         # Pour le tag click, on retrouve l'index du sondage dans la
         # liste métier via son numéro (numero = position+1 en pratique,
         # cf. `renumeroter_sondages`).
         numero_to_idx = {s.numero: i for i, s in enumerate(brin.sondages)}
+        self._draw_profils(brin, cx, cy, scale)
         for item in items:
             x_ext, y_ext = item.arrow_start
             x_end, y_end = item.arrow_end
-            self.create_line(x_ext, y_ext, x_end, y_end,
-                             fill=COLOR_SOND, width=2,
-                             arrow=tk.LAST, arrowshape=(10, 12, 4))
+            if not item.a_profil:   # le profil importé remplace la flèche
+                self.create_line(x_ext, y_ext, x_end, y_end,
+                                 fill=COLOR_SOND, width=2,
+                                 arrow=tk.LAST, arrowshape=(10, 12, 4))
             px, py = item.bullet_center
             idx = numero_to_idx.get(item.numero, item.numero - 1)
             tags = ("sondage_item", f"sondage_idx_{idx}")

@@ -34,7 +34,10 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Mapping, Optional
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT
 from campagnes import cals
 from diagnostic import (
+    SondageRenderItem,
     compute_alteration_par_grade,
+    detail_profils,
+    profil_render_data,
     sondage_render_data,
 )
 from geometry import (
@@ -56,15 +59,18 @@ from palette import (
     COLOR_BARK,
     COLOR_BARK_LIGHT,
     COLOR_CAL,
+    COLOR_CAVITE,
     COLOR_CERNE,
     COLOR_INK,
     COLOR_MUTED,
     COLOR_PANEL,
+    COLOR_PROFIL_INCONNU,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_SOND,
     COLOR_WOOD,
     COULEUR_CLASSE,
+    COULEUR_NATURE_PROFIL,
 )
 
 try:
@@ -311,7 +317,8 @@ def render_arbre_to_pil_image(arbre: "Arbre",
                                      width=width, height=height,
                                      font_fn=f_base,
                                      show_sondage_item=False,
-                                     show_classes=False)
+                                     show_classes=False,
+                                     show_profils=show_sondages)
     return img
 
 
@@ -739,14 +746,22 @@ def _pil_draw_sondages(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
                        R: float, scale: float,
                        bullet_radius: int = BULLET_RADIUS_PX) -> None:
     inset_cm = SONDAGE_INSET_PX / scale
-    items = sondage_render_data(brin, port, meche, cx, cy, R, scale, inset_cm,
-                                COULEUR_CLASSE,
-                                rotation_grades=brin.rotation_grades)
     r_b = bullet_radius
     ds_ratio = r_b / BULLET_RADIUS_PX
+    # Pastille d'un sondage à profil : rangée à côté de la bande (demi-bande
+    # + pastille + halo + jeu), pour n'en masquer aucun tronçon.
+    decalage = r_b + max(6, int(6 * ds_ratio)) + max(8, int(8 * ds_ratio))
+    items = sondage_render_data(brin, port, meche, cx, cy, R, scale, inset_cm,
+                                COULEUR_CLASSE,
+                                rotation_grades=brin.rotation_grades,
+                                decalage_pastille_px=decalage)
+    _pil_draw_profils(d, brin, cx, cy, scale, ds_ratio)
     for item in items:
         x_ext, y_ext = item.arrow_start
         x_end, y_end = item.arrow_end
+        if item.a_profil:
+            _pil_draw_pastille(d, f, item, r_b, ds_ratio)
+            continue
         lw = max(4, int(4 * ds_ratio))
         d.line([x_ext, y_ext, x_end, y_end], fill=COLOR_SOND, width=lw)
         ang = math.atan2(y_end - y_ext, x_end - x_ext)
@@ -758,16 +773,50 @@ def _pil_draw_sondages(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
             (x_end - ah * math.cos(ang + 0.5),
              y_end - ah * math.sin(ang + 0.5)),
         ], fill=COLOR_SOND)
-        px, py = item.bullet_center
-        halo = max(2, int(2 * ds_ratio))
-        d.ellipse([px - r_b - halo, py - r_b - halo,
-                   px + r_b + halo, py + r_b + halo],
-                  fill="white")
-        d.ellipse([px - r_b, py - r_b, px + r_b, py + r_b],
-                  fill=item.classe_color, outline="white",
-                  width=max(2, int(2 * ds_ratio)))
-        d.text((px, py), str(item.numero), font=f(20, "sans_bold"),
-               fill="white", anchor="mm")
+        _pil_draw_pastille(d, f, item, r_b, ds_ratio)
+
+
+def a_des_fleches(section: "Arbre | Brin") -> bool:
+    """Au moins un sondage dessiné en flèche (et non en bande de profil) :
+    la flèche ne se légende que s'il en reste une sur la section."""
+    return any(not (detail_profils() and getattr(s, "profil", None))
+               for s in section.sondages)
+
+
+def _pil_draw_pastille(d: "ImageDraw.ImageDraw", f: FontFn,
+                       item: "SondageRenderItem", r_b: int,
+                       ds_ratio: float) -> None:
+    px, py = item.bullet_center
+    halo = max(2, int(2 * ds_ratio))
+    d.ellipse([px - r_b - halo, py - r_b - halo,
+               px + r_b + halo, py + r_b + halo],
+              fill="white")
+    d.ellipse([px - r_b, py - r_b, px + r_b, py + r_b],
+              fill=item.classe_color, outline="white",
+              width=max(2, int(2 * ds_ratio)))
+    d.text((px, py), str(item.numero), font=f(20, "sans_bold"),
+           fill="white", anchor="mm")
+
+
+def _pil_draw_profils(d: "ImageDraw.ImageDraw", brin: "Brin",
+                      cx: float, cy: float, scale: float,
+                      ds_ratio: float) -> None:
+    """Bandes des profils importés (.rgp) : un liseré d'encre, puis chaque
+    tronçon à la couleur de sa nature. Rien sans profil (goldens)."""
+    segs = profil_render_data(brin, cx, cy, scale,
+                              rotation_grades=brin.rotation_grades)
+    if not segs:
+        return
+    w_in = max(12, int(12 * ds_ratio))
+    w_out = w_in + max(4, int(4 * ds_ratio))
+    for sg in segs:
+        d.line([sg.p0, sg.p1], fill="white", width=w_out)
+    for sg in segs:
+        d.line([sg.p0, sg.p1], fill=COLOR_INK, width=w_in)
+    for sg in segs:
+        d.line([sg.p0, sg.p1],
+               fill=COULEUR_NATURE_PROFIL.get(sg.nature, COLOR_PROFIL_INCONNU),
+               width=max(4, w_in - max(4, int(4 * ds_ratio))))
 
 
 def _pil_draw_titre(d: "ImageDraw.ImageDraw", f: FontFn, arbre: "Arbre",
@@ -782,6 +831,7 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
                                 font_fn: FontFn, *,
                                 show_sondage_item: bool = True,
                                 show_classes: bool = True,
+                                show_profils: Optional[bool] = None,
                                 extra_items: "tuple[tuple[str, str], ...]" = (),
                                 items: "Optional[list[tuple[str, str]]]" = None,
                                 ) -> None:
@@ -833,10 +883,27 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
             items.append(("rot", "Bois dégradé"))
         if has_bark:
             items.append(("bark", "Écorce"))
-        if has_sondages and show_sondage_item:
+        # Flèche légendée seulement s'il en reste une sur le dessin : avec
+        # le détail des sondages importés, un sondage à profil est une
+        # bande, pas une flèche.
+        if a_des_fleches(arbre) and show_sondage_item:
             items.append(("arrow", "Sondage"))
         if any(deg.recouverte for deg in arbre.degradations_externes):
             items.append((f"solid:{COLOR_CAL}", "Cal"))
+        # Profils importés (.rgp) : seules les natures sans équivalent
+        # déjà légendé (cavité, tronçon non reconnu), et seulement si les
+        # sondages sont dessinés (`show_profils`, défaut = `show_sondage_item`).
+        if (show_sondage_item if show_profils is None else show_profils) \
+                and detail_profils():
+            natures = {sg.nature for s in arbre.sondages
+                       for sg in getattr(s, "profil", ())}
+            if "degrade" in natures and not has_decay:
+                items.insert(1, ("rot", "Bois dégradé"))
+            if "cavite" in natures:
+                items.append((f"solid:{COLOR_CAVITE}", "Cavité"))
+            if "non_reconnu" in natures:
+                items.append((f"solid:{COLOR_PROFIL_INCONNU}",
+                              "Tronçon non reconnu"))
         for label, hex_col in extra_items:
             items.append((f"solid:{hex_col}", label))
 

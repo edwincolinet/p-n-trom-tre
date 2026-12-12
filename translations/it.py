@@ -1202,4 +1202,6 @@ TRANSLATIONS = {
             "{s} sondaggio/i importato/i: {c} albero/i creato/i, {m} "
             "completato/i."
         ),
+    "Détail des sondages importés (écorce, sain, dégradé, cavité)":
+        "Dettaglio dei sondaggi importati (corteccia, sano, degradato, cavità)",
 }

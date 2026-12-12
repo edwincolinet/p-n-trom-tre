@@ -1218,4 +1218,6 @@ TRANSLATIONS = {
             "{s} drilling(s) imported: {c} tree(s) created, {m} "
             "completed."
         ),
+    "Détail des sondages importés (écorce, sain, dégradé, cavité)":
+        "Detail of imported drillings (bark, sound, decayed, cavity)",
 }
