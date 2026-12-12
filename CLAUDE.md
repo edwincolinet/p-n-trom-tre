@@ -42,6 +42,8 @@ chrome_icons.py        ← icônes bitmap (PIL→PhotoImage) de secours Windows 
 photo_paths.py         ← résolution CONFINÉE des chemins de photos (jail mission + whitelist, pur)
 angle_units.py         ← unité d'affichage des angles grades/degrés (pur ; le modèle reste en grades)
 import_rgp.py          ← lecture des mesures IML .rgp analysées dans PD-Tools Pro (segments, noms, tri REF/sans analyse/doublons, direction, hauteur ; pur, étape 1 de l'import)
+import_sondages.py     ← conversion profil .rgp → sondage/écorce/dégradation 1 direction, contrôles bloquants, écriture dans la mission (pur, étape 2)
+dialogs_import.py      ← dialogue de vérification de l'import .rgp (unité, directions, noms, hauteurs, Ø sur écorce par arbre)
 section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
 pane_sondages.py       ← onglet Sondages
@@ -144,8 +146,9 @@ export.py + pil_render.py + persistence.py + dialogs.py + diagnostic_comparaison
    ↑
 dialogs_cepee.py + dialogs_saisie.py (dépendent aussi de dialogs.py, même palier)
    +  export_synthesis.py (dépend aussi de export.py — ChantierLike, _defuse)
+   +  import_sondages.py (model + import_rgp)
    ↑
-export_mission.py (dépend de export.py + export_synthesis.py)
+export_mission.py (dépend de export.py + export_synthesis.py) ; dialogs_import.py (import_sondages + dialogs)
    ↑
 fiche_pdf.py + comparaison_render.py + fiche_evolution.py (au-dessus des deux)
    ↑
@@ -223,6 +226,10 @@ penetrometre.py  (Tk + main) ← undo.py
   sondage mesure la paroi **totale** ; l'app déduit la profondeur. Fusion : le
   cumul est écrêté à 0 (`prbs_par_grade`) et **signalé** par un « ⚠ » ambre
   (`fusion_ecretee_par_grade`/`degradation_ecretee`), jamais silencieux.
+  **Dégradation « 1 direction »** (`direction_unique`, créée par l'import .rgp) :
+  ne couvre que `grade_debut` (= `grade_fin`), dessinée centrée ±12,5 gr
+  (`debut_trace_grades`) ; toute saisie passe par `arc_saisi` (changer la fin
+  la rend arc normal) ; pas d'exclusion « mitoyenne » dans les chevauchements.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.
@@ -356,7 +363,7 @@ venv/bin/python -m mypy bareme.py geometry.py palette.py model.py diagnostic.py 
   penetrometre.py photo_gallery.py \
   dialogs_settings.py dialogs_shared.py i18n.py bareme_store.py \
   template_store.py update_checker.py profil_cabinet.py photo_paths.py icons.py chrome_icons.py \
-  import_rgp.py
+  import_rgp.py import_sondages.py dialogs_import.py
 ```
 
 > NB mypy : la liste ci-dessus passe **proprement (exit 0)** sous mypy

@@ -525,6 +525,58 @@ class FichierMixin(_MixinBase):
         if remarques:
             messagebox.showwarning(titre, "\n".join(remarques[:15]))
 
+    def action_import_rgp(self) -> None:
+        """Importe des sondages analysés dans PD-Tools Pro (fichiers IML
+        .rgp), après vérification dans `dialogs_import.ask_import_rgp`."""
+        from dialogs_import import ask_import_rgp
+        from import_rgp import RgpError, lire_rgp, trier_lot
+        from import_sondages import appliquer_import
+
+        titre = _("Importer des sondages (.rgp)")
+        chemins = filedialog.askopenfilenames(
+            title=titre,
+            filetypes=[(_("Mesures du pénétromètre IML"), "*.rgp"),
+                       ("Tous", "*.*")])
+        if not chemins:
+            return
+        mesures, erreurs = [], []
+        for c in chemins:
+            try:
+                mesures.append(lire_rgp(c))
+            except RgpError as e:
+                # Journal = artefact de support : nom de fichier seul.
+                log.warning("Import .rgp : %s illisible (%s)",
+                            Path(c).name, e)
+                erreurs.append(f"{Path(c).name} : {e}")
+        if not mesures:
+            messagebox.showerror(titre, "\n".join(erreurs[:10]))
+            return
+        res = ask_import_rgp(self, trier_lot(mesures), self.chantier,
+                             erreurs)
+        if res is None:
+            return
+        lignes, params, unite = res
+        avant = chantier_to_dict(self.chantier)
+        try:
+            rapport = appliquer_import(self.chantier, lignes, params, unite)
+        except ValueError as e:
+            log.exception("Import .rgp refusé")
+            messagebox.showerror(titre, str(e))
+            return
+        self.push_undo_snapshot(avant)
+        importes = rapport.arbres_crees + rapport.arbres_completes
+        numeros = [a.numero_arbre for a in self.chantier.arbres]
+        if importes and importes[0] in numeros:
+            self.current_idx = numeros.index(importes[0])
+        self._clear_filter_if_set()
+        self._refresh_tree_arbres()
+        self._load_arbre_to_ui()
+        self.set_status(_(
+            "{s} sondage(s) importé(s) : {c} arbre(s) créé(s), {m} "
+            "complété(s).").format(s=rapport.nb_sondages,
+                                   c=len(rapport.arbres_crees),
+                                   m=len(rapport.arbres_completes)))
+
     def _apres_changement_historique(self) -> None:
         with self._suspend_sync_block():
             self.var_ch_date.set(self.chantier.date_releve)

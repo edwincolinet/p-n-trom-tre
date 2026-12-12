@@ -228,6 +228,13 @@ def cavity_polygon(alteration_par_grade: List[float],
     return catmull_rom_closed(pts, samples_per_segment)
 
 
+def _debut_trace(deg: Any) -> float:
+    """Grade de début du DESSIN d'une dégradation : `grade_debut`, sauf
+    dégradation à direction unique, centrée sur sa direction
+    (`DegradationExterne.debut_trace_grades`). Duck-typing tolérant."""
+    return float(getattr(deg, "debut_trace_grades", deg.grade_debut))
+
+
 def degradation_externe_outline(deg: Any,
                                 R: "RadiusSpec", ep_cm: "RadiusSpec",
                                 cx: float, cy: float, scale: float,
@@ -274,7 +281,7 @@ def degradation_externe_outline(deg: Any,
     outer_pts: List[Tuple[float, float]] = []
     inner_pts: List[Tuple[float, float]] = []
     for k in range(n_steps + 1):
-        g = (deg.grade_debut + k * largeur / n_steps) % 400
+        g = (_debut_trace(deg) + k * largeur / n_steps) % 400
         # Surface du bois (rayon local), puis écorce.
         r_surface = _radius_at(R, g)
         if comprend_ecorce:
@@ -317,7 +324,7 @@ def cal_outline(deg: Any,
     inner: List[Tuple[float, float]] = []
     for k in range(n_steps + 1):
         t = k / n_steps
-        g = (deg.grade_debut + t * largeur) % 400
+        g = (_debut_trace(deg) + t * largeur) % 400
         bois = _radius_at(R, g)
         ecorce = _radius_at(ep_cm, g)
         sommet = bois + (ecorce if comprend_ecorce else 0.0)

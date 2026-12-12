@@ -138,6 +138,12 @@ class DegradationExterne:
     # la plaie (zone, profondeur, bois perdu) reste inchangée. Compte comme
     # un progrès entre deux campagnes (cf. `evolution`).
     recouverte: bool = False
+    # Dégradation limitée à UNE direction (créée par l'import d'un sondage
+    # dégradé dès l'écorce) : elle ne couvre que `grade_debut` et se dessine
+    # centrée dessus (± 12,5 gr). Un arc ordinaire de 25 gr va d'une
+    # direction à la suivante et retirerait aussi la profondeur au sondage
+    # voisin. False (défaut) ⟹ comportement historique inchangé.
+    direction_unique: bool = False
 
     def __post_init__(self) -> None:
         if self.grade_debut not in GRADES:
@@ -149,6 +155,31 @@ class DegradationExterne:
         self.profondeur_cm = max(0.0, float(self.profondeur_cm))
         self.comprend_ecorce = bool(self.comprend_ecorce)
         self.recouverte = bool(self.recouverte)
+        self.direction_unique = bool(self.direction_unique)
+        if self.direction_unique:
+            self.grade_fin = self.grade_debut
+
+    @property
+    def debut_trace_grades(self) -> float:
+        """Grade où commence le DESSIN de l'arc : `grade_debut`, ou
+        12,5 gr avant pour une dégradation à direction unique (centrée)."""
+        if self.direction_unique:
+            return (self.grade_debut - 12.5) % 400
+        return float(self.grade_debut)
+
+    def arc_saisi(self, debut: int, fin: int) -> Tuple[int, int, bool]:
+        """Arc qui résulte d'une saisie début/fin dans les grilles :
+        ``(début, fin, direction_unique)``.
+
+        Pour une dégradation à direction unique, changer le seul début la
+        **déplace** (la fin suit) ; choisir une fin différente du début en
+        fait un arc ordinaire. Un arc ordinaire reste ordinaire."""
+        if self.direction_unique:
+            if fin == self.grade_fin and debut != self.grade_debut:
+                fin = debut
+            if fin == debut:
+                return debut, debut, True
+        return debut, fin, False
 
     def profondeur_bois_cm(self, epaisseur_ecorce_cm: float = 0.0) -> float:
         """Profondeur qui consomme effectivement du **bois sain** (cm).
@@ -186,6 +217,8 @@ class DegradationExterne:
         """
         if grade not in GRADES:
             return False
+        if self.direction_unique:
+            return grade == self.grade_debut
         offset = (grade - self.grade_debut) % 400
         return offset <= self.largeur_grades()
 
@@ -209,6 +242,7 @@ def degradations_chevauchements(
         exclure: Optional[DegradationExterne],
         grade_debut: int,
         grade_fin: int,
+        direction_unique: bool = False,
 ) -> List[Tuple[DegradationExterne, List[int]]]:
     """Dégradations existantes qui chevauchent l'arc candidat
     `grade_debut → grade_fin` (sens horaire), avec les grades partagés.
@@ -223,16 +257,22 @@ def degradations_chevauchements(
     Dégradations (`pane_degradations`).
     """
     candidate = DegradationExterne(grade_debut=grade_debut,
-                                   grade_fin=grade_fin)
+                                   grade_fin=grade_fin,
+                                   direction_unique=direction_unique)
     out: List[Tuple[DegradationExterne, List[int]]] = []
     for other in existantes:
         if other is exclure:
             continue
+        # Une dégradation à direction unique se dessine centrée sur sa
+        # direction : la toucher, même en bout d'arc, est un chevauchement.
+        mitoyens = not (direction_unique or other.direction_unique)
         shared = [g for g in GRADES
                   if candidate.couvre_grade(g)
                   and other.couvre_grade(g)
-                  and not (g == grade_debut and g == other.grade_fin)
-                  and not (g == grade_fin and g == other.grade_debut)]
+                  and not (mitoyens and g == grade_debut
+                           and g == other.grade_fin)
+                  and not (mitoyens and g == grade_fin
+                           and g == other.grade_debut)]
         if shared:
             out.append((other, shared))
     return out

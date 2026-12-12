@@ -1153,4 +1153,53 @@ TRANSLATIONS = {
             "cresciuta, = invariata, ≈ sembra essersi ridotta — impossibile, quindi "
             "scarto di misura, contato come invariato."
         ),
+    # Import de sondages .rgp (étape 2)
+    "Analyse (cm le long du forage)": "Analisi (cm lungo la perforazione)",
+    (
+        "Complétez la direction et la hauteur de chaque mesure, puis "
+        "le diamètre sur écorce de chaque arbre. Une direction qui ne"
+        " tombe pas sur une des 16 directions du logiciel doit être "
+        "rattachée à l'une d'elles. Seuls les arbres sans aucun "
+        "blocage sont importés."
+    ):
+        (
+            "Completate la direzione e l'altezza di ogni misura, poi il "
+            "diametro con corteccia di ogni albero. Una direzione che non"
+            " coincide con una delle 16 direzioni del programma deve "
+            "essere assegnata a una di esse. Vengono importati solo gli "
+            "alberi senza alcun blocco."
+        ),
+    "Direction retenue": "Direzione assegnata",
+    "Direction saisie": "Direzione inserita",
+    "Fichiers illisibles, ignorés :": "File illeggibili, ignorati:",
+    "Hauteur (cm)": "Altezza (cm)",
+    (
+        "Hauteur commune : remplit la hauteur de toutes les mesures "
+        "de cet arbre."
+    ):
+        (
+            "Altezza comune: compila l'altezza di tutte le misure di "
+            "questo albero."
+        ),
+    "Importer des sondages (.rgp)": "Importa sondaggi (.rgp)",
+    "Importer des sondages (.rgp)…": "Importa sondaggi (.rgp)…",
+    "Les directions saisies sont en :": "Le direzioni inserite sono in:",
+    "Mesure": "Misura",
+    "Mesures": "Misure",
+    "Mesures du pénétromètre IML": "Misure del penetrometro IML",
+    "Non importé": "Non importato",
+    "Non importée": "Non importata",
+    "Prête": "Pronta",
+    "degrés": "gradi sessagesimali",
+    "grades": "gradi centesimali",
+    "{n} arbre(s) prêt(s), {m} mesure(s) ; {b} arbre(s) bloqué(s)":
+        "{n} albero/i pronto/i, {m} misura/e; {b} albero/i bloccato/i",
+    (
+        "{s} sondage(s) importé(s) : {c} arbre(s) créé(s), {m} "
+        "complété(s)."
+    ):
+        (
+            "{s} sondaggio/i importato/i: {c} albero/i creato/i, {m} "
+            "completato/i."
+        ),
 }

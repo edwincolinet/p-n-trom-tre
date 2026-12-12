@@ -217,6 +217,31 @@ une mission (le dialogue et l'écriture dans le modèle viendront ensuite).
 Tests : `tests/test_import_rgp.py` (fichiers synthétiques ; `RGP_DIR=<dossier>`
 rejoue le lecteur sur une vraie campagne, hors dépôt).
 
+## `import_sondages.py` — de la mesure lue au sondage (pur, étape 2)
+
+- `convertir_profil(segments, rayon_local)` : segments contigus fusionnés ;
+  écorce de tête = écorce (trou non analysé en tête compté écorce + note) ;
+  bois dégradé/cavité dès la surface ⟹ dégradation externe (`comprend_ecorce`
+  seulement s'il n'y a pas d'écorce) ; PRBS = la 1re plage saine contiguë
+  (paroi totale, profondeur de dégradation externe incluse) ; sain jusqu'au
+  bout du forage ⟹ PRBS = R (+ note « centre non atteint » si forage < R) ;
+  îlots sains intérieurs notés, pas comptés. Écrêté à R.
+- `problemes_ligne` / `problemes_arbre` → (bloquants, avertissements) : nom
+  suspect (« 59P1190 »), unité absente, direction absente ou hors des 16 non
+  mappée, hauteur absente ou écart ≥ 5 cm (y compris avec un arbre existant),
+  Ø sur écorce absent, direction ou n° de sondage en double, chevauchement
+  avec une dégradation existante.
+- `appliquer_import` (refuse un arbre coché bloqué) : écorce par direction
+  (`set_epaisseur_locale`), écorce générale = médiane, Ø sous = sur − 2 × ép,
+  hauteur = médiane, sondage remplacé à sa direction, commentaire « Import
+  PD-Tools Pro … Profil : … », dégradation `direction_unique`. Cépée ⟹ brin a.
+
+`dialogs_import.ask_import_rgp` (Tk) n'est qu'une vue éditable de ces objets :
+unité degrés/grades sans défaut, grille des mesures, section Arbres (Ø sur
+écorce, hauteur commune), bouton Importer actif seulement sans blocage parmi
+les arbres cochés. Entrée : `FichierMixin.action_import_rgp` (menu Fichier),
+annulable par Ctrl+Z.
+
 ## `persistence.py` — I/O JSON des missions
 
 - `FORMAT_VERSION = 3` — versionne le format. v3 = introduction des **brins** :

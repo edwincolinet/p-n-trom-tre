@@ -1,0 +1,520 @@
+"""
+Import de sondages analysés (fichiers IML ``.rgp``) dans une mission —
+étape 2 : cœur **pur** du dialogue de vérification (aucun Tk).
+
+Le dialogue (`dialogs_import`) ne fait que présenter et éditer ces objets ;
+toutes les règles vivent ici, testées sans affichage :
+
+- `LigneImport` : une mesure lue (`import_rgp.MesureTriee`) + ce que le
+  technicien saisit ou corrige (nom, direction, hauteur, inclusion) ;
+- `problemes_ligne` / `problemes_arbre` : ce qui **bloque** l'import (et ce
+  qui est seulement signalé) ;
+- `convertir_profil` : segments → sondage du modèle actuel ;
+- `appliquer_import` : écrit les arbres valides dans la mission.
+
+**Règles métier (décisions Edwin, 2026-12-12)** :
+
+- Direction et hauteur ne sont **jamais** lues dans la remarque ; elles sont
+  saisies dans le dialogue. L'unité (degrés ou grades) est **toujours**
+  demandée ; une direction hors des 16 du logiciel doit être « mappée » par
+  le technicien sur une direction (la plus proche est proposée).
+- Nom suspect (« 59P1190 ») : bloquant tant qu'il n'est pas corrigé.
+- Diamètre **sur écorce** (terrain) ; le modèle stocke le sous-écorce
+  (`sur − 2 × écorce`).
+- Hauteurs : un arbre n'est importable que si ses sondages sont dans un
+  même plan (écart < 5 cm, cf. `import_rgp.controler_hauteurs`).
+- PRBS en cas d'alternance : **paroi externe jusqu'au premier dégradé** ;
+  les îlots sains intérieurs ne comptent pas (notés dans le commentaire).
+- Dégradé dès l'écorce : **dégradation externe** limitée à cette seule
+  direction (`DegradationExterne.direction_unique`, dessinée centrée) ;
+  le sondage porte la paroi totale (convention du logiciel :
+  PRBS ajustée = sain − profondeur de la dégradation).
+- Cavité et bois dégradé : même traitement dans le diagnostic.
+
+**Choix d'implémentation (signalés à Edwin)** :
+
+- Analyse qui ne commence pas à 0 sans segment « Écorce » : la partie non
+  analysée est **comptée comme écorce** (avertissement).
+- Bois sain jusqu'au bout du forage sans atteindre le centre : aucune
+  altération détectée → PRBS = rayon local, avec un avertissement dans le
+  commentaire (« centre non atteint »).
+- L'inclinaison de la mèche n'est pas corrigée (inconnue : les profondeurs
+  sont reprises telles quelles).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Sequence, Tuple
+
+from geometry import GRADES
+from import_rgp import (
+    CAVITE,
+    DEGRADE,
+    ECORCE,
+    NON_RECONNU,
+    SAIN,
+    MesureTriee,
+    NomMesure,
+    Segment,
+    controler_hauteurs,
+    decouper_nom,
+    direction_en_grades,
+    direction_la_plus_proche,
+)
+from model import (
+    Arbre,
+    Brin,
+    Chantier,
+    DegradationExterne,
+    Sondage,
+    degradations_chevauchements,
+)
+
+# Deux segments séparés de moins de ça (cm) sont jointifs.
+_JOINT_CM = 0.05
+
+_LIBELLE_NATURE = {ECORCE: "écorce", SAIN: "sain", DEGRADE: "dégradé",
+                   CAVITE: "cavité", NON_RECONNU: "non reconnu"}
+
+
+# ----------------------------------------------------------------------
+# Saisie d'une ligne
+# ----------------------------------------------------------------------
+
+@dataclass
+class LigneImport:
+    """Une mesure du lot, telle que le technicien la complète."""
+    triee: MesureTriee
+    incluse: bool
+    nom: str                              # remarque, corrigeable
+    direction_saisie: Optional[float] = None
+    grade: Optional[int] = None           # direction retenue (16 grades)
+    hauteur_cm: Optional[float] = None
+
+    @classmethod
+    def depuis(cls, triee: MesureTriee) -> "LigneImport":
+        return cls(triee=triee, incluse=triee.importee,
+                   nom=triee.mesure.remarque)
+
+    @property
+    def nom_decoupe(self) -> NomMesure:
+        return decouper_nom(self.nom)
+
+    @property
+    def arbre(self) -> str:
+        return self.nom_decoupe.arbre
+
+    @property
+    def segments(self) -> List[Segment]:
+        return self.triee.mesure.segments
+
+
+def proposer_direction(valeur: Optional[float], unite: Optional[str]
+                       ) -> Tuple[Optional[int], Optional[int], float]:
+    """Pour une direction saisie : ``(grade_exact, suggestion, écart)``.
+
+    `grade_exact` n'est renseigné que si la saisie tombe pile sur une des
+    16 directions (retenue d'office) ; sinon le technicien doit choisir,
+    `suggestion` étant la plus proche. Sans valeur ou sans unité : rien.
+    """
+    if valeur is None or unite is None:
+        return None, None, 0.0
+    g = direction_en_grades(valeur, unite)
+    proche, ecart = direction_la_plus_proche(g)
+    return (proche if ecart < 1e-6 else None), proche, ecart
+
+
+def resume_segments(segments: Sequence[Segment]) -> str:
+    """« écorce 0–1,4 · sain 1,4–13,4 · dégradé 13,4–28,0 » (cm)."""
+    def f(x: float) -> str:
+        return f"{x:.1f}".replace(".", ",")
+    return " · ".join(f"{_LIBELLE_NATURE.get(s.nature, s.nature)} "
+                      f"{f(s.debut_cm)}–{f(s.fin_cm)}" for s in segments)
+
+
+# ----------------------------------------------------------------------
+# Profil → sondage
+# ----------------------------------------------------------------------
+
+@dataclass
+class ProfilConverti:
+    """Ce qu'un profil devient dans le modèle actuel (une direction)."""
+    ecorce_cm: float                 # épaisseur d'écorce locale
+    bois_sain_cm: float              # PRBS stockée (paroi totale)
+    degradation_externe_cm: float    # 0 = aucune
+    degradation_comprend_ecorce: bool
+    notes: List[str] = field(default_factory=list)
+
+
+def _fusionner(segments: Sequence[Segment]) -> List[Segment]:
+    """Fusionne les segments jointifs de même nature (tri par début)."""
+    out: List[Segment] = []
+    for s in sorted(segments, key=lambda x: x.debut_cm):
+        if (out and out[-1].nature == s.nature
+                and s.debut_cm <= out[-1].fin_cm + _JOINT_CM):
+            prev = out[-1]
+            out[-1] = Segment(prev.debut_cm, max(prev.fin_cm, s.fin_cm),
+                              prev.nature, prev.libelle)
+        else:
+            out.append(s)
+    return out
+
+
+def convertir_profil(segments: Sequence[Segment],
+                     rayon_local_cm: float) -> ProfilConverti:
+    """Convertit l'analyse d'une mesure (le long du forage, depuis la
+    surface) en écorce locale + PRBS + éventuelle dégradation externe.
+
+    Suppose les libellés reconnus (`NON_RECONNU` est bloquant en amont) ;
+    un segment non reconnu arrête la paroi saine par prudence.
+    """
+    segs = _fusionner(segments)
+    notes: List[str] = []
+    if not segs:
+        return ProfilConverti(0.0, 0.0, 0.0, True, ["Aucune analyse"])
+
+    # 1. Écorce : segments « écorce » en tête ; sinon, la partie non
+    #    analysée au début du forage est comptée comme écorce.
+    i = 0
+    ecorce = 0.0
+    if segs[0].nature == ECORCE:
+        ecorce = segs[0].fin_cm
+        i = 1
+    elif segs[0].debut_cm > _JOINT_CM:
+        ecorce = segs[0].debut_cm
+        notes.append(f"Début du forage non analysé ({ecorce:.2f} cm) "
+                     "compté comme écorce")
+    a_segment_ecorce = segs[0].nature == ECORCE
+    bois = [(max(0.0, s.debut_cm - ecorce), max(0.0, s.fin_cm - ecorce),
+             s.nature) for s in segs[i:]]
+    R = max(0.0, rayon_local_cm)
+
+    # 2. Dégradé (ou cavité) dès la surface du bois → dégradation externe.
+    deg_ext = 0.0
+    j = 0
+    pos = 0.0
+    while (j < len(bois) and bois[j][2] in (DEGRADE, CAVITE)
+           and bois[j][0] <= pos + _JOINT_CM):
+        pos = bois[j][1]
+        j += 1
+    if j > 0:
+        deg_ext = min(pos, R) if R > 0 else pos
+        notes.append(f"Dégradé dès l'écorce sur {deg_ext:.2f} cm : "
+                     "dégradation externe créée")
+
+    # 3. Paroi saine contiguë qui suit.
+    sain_fin = pos
+    while (j < len(bois) and bois[j][2] == SAIN
+           and bois[j][0] <= sain_fin + _JOINT_CM):
+        sain_fin = bois[j][1]
+        j += 1
+    reste = bois[j:]
+    if reste and any(n == SAIN for _d, _f, n in reste[1:]):
+        notes.append("Îlots de bois sain après la zone dégradée : "
+                     "dessinés plus tard, non comptés dans la PRBS")
+
+    # 4. Fin de la paroi : arrêtée par une altération, ou forage épuisé.
+    if not reste and sain_fin > pos:
+        if R > 0 and sain_fin < R - _JOINT_CM:
+            notes.append(f"Centre non atteint ({sain_fin:.2f} cm de bois "
+                         f"forés pour un rayon de {R:.2f} cm) : aucune "
+                         "altération détectée")
+        paroi = R if R > 0 else sain_fin
+    else:
+        paroi = sain_fin
+    if R > 0:
+        paroi = min(paroi, R)
+    return ProfilConverti(
+        ecorce_cm=round(ecorce, 4),
+        bois_sain_cm=round(paroi, 4),
+        degradation_externe_cm=round(deg_ext, 4),
+        degradation_comprend_ecorce=not a_segment_ecorce and ecorce <= 0,
+        notes=notes)
+
+
+# ----------------------------------------------------------------------
+# Contrôles
+# ----------------------------------------------------------------------
+
+def problemes_ligne(ligne: LigneImport, unite: Optional[str]) -> List[str]:
+    """Ce qui **bloque** l'import de cette mesure (vide = prête)."""
+    if not ligne.incluse:
+        return []
+    out: List[str] = []
+    nom = ligne.nom_decoupe
+    if nom.anomalie:
+        out.append(nom.anomalie)
+    elif nom.est_ref:
+        out.append("Sondage de référence (REF) : à décocher")
+    if not ligne.segments:
+        out.append("Aucune analyse saisie dans PD-Tools Pro")
+    if ligne.triee.mesure.libelles_non_reconnus:
+        libs = ", ".join(f"« {x} »"
+                         for x in ligne.triee.mesure.libelles_non_reconnus)
+        out.append(f"Libellé non reconnu {libs} : à corriger dans "
+                   "PD-Tools Pro")
+    if unite is None:
+        out.append("Unité des directions (degrés ou grades) à choisir")
+    elif ligne.direction_saisie is None and ligne.grade is None:
+        out.append("Direction à saisir")
+    elif ligne.grade is None:
+        _e, sugg, ecart = proposer_direction(ligne.direction_saisie, unite)
+        out.append(f"Direction hors des 16 du logiciel : choisir la "
+                   f"direction retenue (la plus proche : {sugg} gr, "
+                   f"écart {ecart:.1f} gr)")
+    if ligne.hauteur_cm is None:
+        out.append("Hauteur de mesure à saisir")
+    return out
+
+
+@dataclass
+class ParametresArbre:
+    """Saisie par arbre : diamètre sur écorce et inclusion."""
+    diametre_sur_ecorce_cm: Optional[float] = None
+    importer: bool = True
+
+
+def arbre_existant(chantier: Chantier, numero: str) -> Optional[Arbre]:
+    cle = numero.strip().lower()
+    return next((a for a in chantier.arbres
+                 if a.numero_arbre.strip().lower() == cle), None)
+
+
+def grouper(lignes: Sequence[LigneImport]
+            ) -> Dict[str, List[LigneImport]]:
+    """Lignes incluses, par n° d'arbre (ordre de première apparition)."""
+    out: Dict[str, List[LigneImport]] = {}
+    for li in lignes:
+        if li.incluse:
+            out.setdefault(li.arbre, []).append(li)
+    return out
+
+
+def problemes_arbre(numero: str, lignes: Sequence[LigneImport],
+                    params: ParametresArbre, unite: Optional[str],
+                    chantier: Chantier) -> Tuple[List[str], List[str]]:
+    """``(bloquants, avertissements)`` pour un arbre du lot.
+
+    Bloquants : problème d'une de ses mesures, diamètre manquant ou trop
+    petit pour l'écorce mesurée, sondages hors d'un même plan (y compris
+    face à la hauteur déjà saisie sur l'arbre existant), deux mesures sur
+    la même direction, deux mesures de même n° de sondage.
+    """
+    bloq: List[str] = []
+    avert: List[str] = []
+    for li in lignes:
+        for p in problemes_ligne(li, unite):
+            bloq.append(f"{li.nom} : {p}")
+    existant = arbre_existant(chantier, numero)
+    d = params.diametre_sur_ecorce_cm
+    if d is None or d <= 0:
+        bloq.append("Diamètre sur écorce à saisir")
+    else:
+        for li in lignes:
+            if li.grade is None:
+                continue
+            ep = convertir_profil(li.segments, d / 2.0).ecorce_cm
+            if d - 2.0 * ep <= 0:
+                bloq.append(f"{li.nom} : diamètre trop petit pour "
+                            f"l'écorce mesurée ({ep:.2f} cm)")
+    hauteurs: List[Optional[float]] = [li.hauteur_cm for li in lignes]
+    if existant is not None and any(b.sondages for b in existant.brins) \
+            and existant.hauteur_sondage_cm > 0:
+        hauteurs.append(existant.hauteur_sondage_cm)
+    if all(h is not None for h in hauteurs):
+        ok, _h, msg = controler_hauteurs(hauteurs)
+        if not ok:
+            if existant is not None and len(hauteurs) > len(lignes):
+                msg += (f" (l'arbre existant est sondé à "
+                        f"{existant.hauteur_sondage_cm:g} cm)")
+            bloq.append(msg)
+    vus: Dict[int, str] = {}
+    for li in lignes:
+        if li.grade is None:
+            continue
+        if li.grade in vus:
+            bloq.append(f"{vus[li.grade]} et {li.nom} : même direction "
+                        f"({li.grade} gr)")
+        else:
+            vus[li.grade] = li.nom
+    nums: Dict[int, str] = {}
+    for li in lignes:
+        n = li.nom_decoupe.numero
+        if n is None:
+            continue
+        if n in nums:
+            bloq.append(f"{nums[n]} et {li.nom} : même n° de sondage")
+        else:
+            nums[n] = li.nom
+    if existant is not None:
+        brin = existant.brins[0]
+        if len(existant.brins) > 1:
+            avert.append(f"Cépée : import dans le brin "
+                         f"{brin.label or 'a'}")
+        remplaces = sorted({li.grade for li in lignes
+                            if li.grade is not None}
+                           & {s.grade for s in brin.sondages})
+        if remplaces:
+            avert.append("Remplace les sondages existants aux directions "
+                         + ", ".join(f"{g} gr" for g in remplaces))
+        gardees = [dg for dg in brin.degradations_externes]
+        for li in lignes:
+            if li.grade is None:
+                continue
+            if convertir_profil(li.segments, 0.0).degradation_externe_cm <= 0:
+                continue
+            cand = creer_degradation_externe(li.grade, 1.0, True, "")
+            if degradations_chevauchements(gardees, None, cand.grade_debut,
+                                           cand.grade_fin, True):
+                bloq.append(f"{li.nom} : la dégradation externe créée "
+                            "chevaucherait une dégradation déjà saisie sur "
+                            "l'arbre (à supprimer d'abord)")
+        avert.insert(0, f"Complète l'arbre n° {existant.numero_arbre} "
+                        "de la mission")
+    else:
+        avert.insert(0, "Nouvel arbre")
+    return bloq, avert
+
+
+# ----------------------------------------------------------------------
+# Application
+# ----------------------------------------------------------------------
+
+@dataclass
+class RapportImport:
+    arbres_crees: List[str] = field(default_factory=list)
+    arbres_completes: List[str] = field(default_factory=list)
+    nb_sondages: int = 0
+    nb_degradations: int = 0
+
+
+def _date_txt(li: LigneImport) -> str:
+    d = li.triee.mesure.date
+    return d.strftime("%d/%m/%Y %H:%M") if d else "date inconnue"
+
+
+def _commentaire(li: LigneImport, profil: ProfilConverti) -> str:
+    m = li.triee.mesure
+    lignes = [f"Import PD-Tools Pro {li.nom} (mesure {m.numero_mesure}, "
+              f"{_date_txt(li)}, forage {m.profondeur_cm:.2f} cm)",
+              "Profil : " + resume_segments(m.segments)]
+    lignes.extend(profil.notes)
+    return "\n".join(lignes)
+
+
+def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
+                  params: ParametresArbre, rapport: RapportImport) -> None:
+    brin: Brin = arbre.brins[0]
+    d_sur = float(params.diametre_sur_ecorce_cm or 0.0)
+    # 1er passage : l'écorce ne dépend pas du rayon.
+    ecorces = {id(li): convertir_profil(li.segments, 0.0).ecorce_cm
+               for li in lignes}
+    # Écorce générale = médiane des écorces mesurées (rayon du bois
+    # général) ; chaque direction importée garde son écorce locale exacte.
+    ep_gen = _mediane(list(ecorces.values()))
+    brin.epaisseur_ecorce_cm = round(ep_gen, 4)
+    sous = round(d_sur - 2.0 * ep_gen, 6)
+    brin.diametre_sous_ecorce_cm = sous
+    if brin.rayon_tronc_cm <= 0:
+        brin.rayon_tronc_cm = sous / 2.0
+    else:
+        brin.set_rayon(sous / 2.0)
+    hauteurs = [li.hauteur_cm for li in lignes if li.hauteur_cm is not None]
+    ok, h, _msg = controler_hauteurs(hauteurs)
+    if ok and h is not None:
+        arbre.hauteur_sondage_cm = h
+    for li in lignes:
+        assert li.grade is not None
+        g = li.grade
+        brin.set_epaisseur_locale(g, ecorces[id(li)])
+        brin.sondages = [s for s in brin.sondages if s.grade != g]
+        r_loc = brin.rayon_a_grade(g)
+        # 2e passage, au rayon local du bois de cette direction.
+        profil = convertir_profil(li.segments, r_loc)
+        sain = min(profil.bois_sain_cm, r_loc)
+        brin.sondages.append(Sondage(
+            grade=g, bois_sain_cm=sain,
+            bois_altere_cm=max(0.0, r_loc - sain),
+            commentaire=_commentaire(li, profil)))
+        rapport.nb_sondages += 1
+        if profil.degradation_externe_cm > 0:
+            brin.degradations_externes.append(
+                creer_degradation_externe(
+                    g, profil.degradation_externe_cm,
+                    profil.degradation_comprend_ecorce,
+                    f"Import PD-Tools Pro {li.nom}"))
+            rapport.nb_degradations += 1
+    brin.sondages.sort(key=lambda s: s.grade)
+    brin.renumeroter_sondages()
+    brin.degradations_externes.sort(key=lambda dg: dg.grade_debut)
+    brin.renumeroter_degradations()
+
+
+def _mediane(valeurs: List[float]) -> float:
+    v = sorted(valeurs)
+    if not v:
+        return 0.0
+    m = len(v) // 2
+    return v[m] if len(v) % 2 else (v[m - 1] + v[m]) / 2.0
+
+
+def creer_degradation_externe(grade: int, profondeur_cm: float,
+                              comprend_ecorce: bool,
+                              commentaire: str) -> DegradationExterne:
+    """Dégradation externe d'un sondage dégradé dès l'écorce : limitée à
+    cette seule direction et dessinée centrée dessus (décision Edwin,
+    2026-12-12 — un arc de 25 gr toucherait aussi le sondage voisin)."""
+    assert grade in GRADES
+    return DegradationExterne(grade_debut=grade, grade_fin=grade,
+                              profondeur_cm=profondeur_cm,
+                              comprend_ecorce=comprend_ecorce,
+                              commentaire=commentaire,
+                              direction_unique=True)
+
+
+def arbres_importables(lignes: Sequence[LigneImport],
+                       params: Dict[str, ParametresArbre],
+                       unite: Optional[str], chantier: Chantier
+                       ) -> Tuple[List[str], Dict[str, List[str]]]:
+    """``(arbres à importer, bloquants par arbre coché)``."""
+    a_importer: List[str] = []
+    bloques: Dict[str, List[str]] = {}
+    for num, ls in grouper(lignes).items():
+        p = params.get(num, ParametresArbre())
+        if not p.importer:
+            continue
+        bloq, _av = problemes_arbre(num, ls, p, unite, chantier)
+        if bloq:
+            bloques[num] = bloq
+        else:
+            a_importer.append(num)
+    return a_importer, bloques
+
+
+def appliquer_import(chantier: Chantier, lignes: Sequence[LigneImport],
+                     params: Dict[str, ParametresArbre],
+                     unite: Optional[str]) -> RapportImport:
+    """Écrit dans `chantier` les arbres cochés **sans aucun bloquant**.
+
+    Refuse tout (`ValueError`) si un arbre coché est bloqué : le dialogue
+    n'active « Importer » que quand tout est prêt, ce garde-fou le double.
+    """
+    a_importer, bloques = arbres_importables(lignes, params, unite, chantier)
+    if bloques:
+        raise ValueError("Import bloqué : " + "; ".join(
+            f"arbre {n} ({', '.join(b)})" for n, b in bloques.items()))
+    rapport = RapportImport()
+    groupes = grouper(lignes)
+    for num in a_importer:
+        existant = arbre_existant(chantier, num)
+        if existant is None:
+            arbre = Arbre(numero_arbre=num)
+            arbre.brins[0].rayon_tronc_cm = 0.0
+            chantier.arbres.append(arbre)
+            rapport.arbres_crees.append(num)
+        else:
+            arbre = existant
+            rapport.arbres_completes.append(num)
+        _ecrire_arbre(arbre, groupes[num], params[num], rapport)
+    return rapport
