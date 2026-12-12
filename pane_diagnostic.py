@@ -29,9 +29,11 @@ import angle_units
 from bareme import classer_prbs
 from chrome_icons import calendar_icon
 from diagnostic import (
+    CLASSE_NON_CONCLUANT,
     FUSION_WARN_TEXT,
     degradation_externe_par_grade,
     genet_summary_tagged,
+    sondage_non_concluant,
 )
 from dialogs import ask_date
 from dialogs_settings import ask_suivi_custom, ask_urgences_custom
@@ -180,6 +182,8 @@ class DiagnosticPane(ttk.Frame):
             "orange", background="#FFCC80", foreground="#6D3000")
         self.tbl_prbs.tag_configure(
             "rouge",  background="#EF9A9A", foreground="#6B1010")
+        self.tbl_prbs.tag_configure(
+            "non_concluant", background="#E4E4E4", foreground="#4A4A4A")
 
         # Bandeau du garde-fou fusion : créé non packé, montré/caché par
         # `refresh()` quand une ligne du tableau est écrêtée (⚠). Positionné
@@ -543,8 +547,12 @@ class DiagnosticPane(ttk.Frame):
                     deg_ext = deg_ext_par_grade[idx_grade]
                     prbs_adj = max(0.0, s.prbs_cm - deg_ext)
                     ratio = prbs_adj / R if R > 0 else 0.0
-                    classe = classer_prbs(ratio, port)
-                    tag = classe.lower()
+                    if sondage_non_concluant(b, s, port):
+                        classe = CLASSE_NON_CONCLUANT
+                        tag = "non_concluant"
+                    else:
+                        classe = classer_prbs(ratio, port)
+                        tag = classe.lower()
                     if deg_ext > s.prbs_cm:
                         # Fusion écrêtée : la dégradation externe dépasse
                         # la paroi mesurée — données à vérifier (garde-fou
@@ -561,7 +569,8 @@ class DiagnosticPane(ttk.Frame):
                         "", "end",
                         values=(num, f"{direction} ({angle_units.fmt(s.grade)})",
                                 prbs_txt,
-                                f"{100*ratio:.1f}",
+                                ("—" if tag == "non_concluant"
+                                 else f"{100*ratio:.1f}"),
                                 classe),
                         tags=(tag,))
 

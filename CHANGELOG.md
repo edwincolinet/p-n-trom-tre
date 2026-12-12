@@ -20,6 +20,15 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   importés ») : bois dégradé et cavité distincts, partie non mesurée hachurée
   quand un forage n'atteint pas le cœur ; un forage qui traverse la moelle
   renseigne la direction opposée.
+- **Sondage non concluant** : un forage arrêté dans le bois sain avant le
+  centre n'est classé Vert que si la paroi forée atteint déjà le seuil vert ;
+  sinon il n'est ni classé ni compté dans les 4 sondages, et c'est signalé
+  dans l'onglet Diagnostic, la fiche et les exports.
+
+### Corrections
+
+- Fiche PDF : le message « diagnostic indisponible » citait encore
+  « 2 directions sondées » au lieu du seuil de fiabilité.
 
 ## 4.0.0 — 2026-12-06 (suivi dans le temps, onglet Contreforts retiré)
 

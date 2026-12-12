@@ -56,12 +56,14 @@ except ImportError:   # pragma: no cover - fpdf2 est une dépendance déclarée
 
 from bareme import classer_prbs, description_seuils_arbre
 from diagnostic import (
+    CLASSE_NON_CONCLUANT,
     COUVERTURE_ECART_MAX_GRADES,
     degradation_externe_par_grade,
     genet_diagnostic,
     plaies_recouvertes,
     repartition_classes,
     repartition_classes_brin,
+    sondage_non_concluant,
 )
 from dialogs_shared import compart_color, compart_glyph
 from geometry import DIRECTION_LABELS, GRADES
@@ -71,6 +73,7 @@ from palette import (
     COLOR_BRAND_ORANGE,
     COLOR_INK,
     COLOR_MUTED,
+    COLOR_NON_CONCLUANT,
     COLOR_RENDER_ACCENT,
     COLOR_SIDE_PANEL,
     COULEUR_CLASSE,
@@ -628,8 +631,12 @@ def _draw_tableau_prbs(pdf: FPDF, pg: _Page, arbre: "Arbre",
                 deg_ext = deg_ext_par_grade[idx_g]
                 prbs_adj = max(0.0, s.prbs_cm - deg_ext)
                 ratio = prbs_adj / R_b
-                classe = classer_prbs(ratio, arbre.port_arbre)
-                col_c = COULEUR_CLASSE[classe]
+                if sondage_non_concluant(b, s, arbre.port_arbre):
+                    classe = CLASSE_NON_CONCLUANT
+                    col_c = COLOR_NON_CONCLUANT
+                else:
+                    classe = classer_prbs(ratio, arbre.port_arbre)
+                    col_c = COULEUR_CLASSE[classe]
                 if k % 2 == 0:
                     pg.rect(cols_x[0], y, cols_x[-1], y + row_h, COLOR_BG)
                 k += 1
@@ -638,7 +645,9 @@ def _draw_tableau_prbs(pdf: FPDF, pg: _Page, arbre: "Arbre",
                 num_txt = (_pfx + (f"{b.label}{s.numero}" if multi_brins and b.label
                            else str(s.numero)))
                 # Colonne Compart. = glyphe coloré ✓/✗/– (source unique).
-                vals = [num_txt, direction, prbs_txt, f"{100 * ratio:.1f}",
+                vals = [num_txt, direction, prbs_txt,
+                        ("—" if classe == CLASSE_NON_CONCLUANT
+                         else f"{100 * ratio:.1f}"),
                         classe, compart_glyph(s.compartimentation)]
                 for i, v in enumerate(vals):
                     if i == 4:
@@ -873,16 +882,26 @@ def _draw_couverture_warning(pg: _Page, snap: Any, x_left: int,
                              x_right: int, y: float) -> float:
     """Avertissement de couverture angulaire (≥ 4 sondages mais un secteur
     > 180° sans sondage), en ambre sous le diagnostic. Sans effet si la
-    couverture est suffisante. Renvoie l'ordonnée suivante."""
-    if not snap.couverture_insuffisante:
+    couverture est suffisante. Signale aussi les sondages non concluants
+    (étape 6 de l'import .rgp). Renvoie l'ordonnée suivante."""
+    textes = []
+    if snap.couverture_insuffisante:
+        textes.append(_(
+            "Couverture angulaire insuffisante : un secteur de plus de {a} "
+            "n'a aucun sondage, une altération pourrait y échapper."
+        ).format(a=angle_units.fmt(COUVERTURE_ECART_MAX_GRADES)))
+    if getattr(snap, "non_concluants", ()):
+        textes.append(_(
+            "Sondage(s) non concluant(s) : {n} (forage arrêté dans le bois "
+            "sain avant le centre, paroi forée sous le seuil vert)."
+        ).format(n=", ".join(str(n) for n in snap.non_concluants)))
+    if not textes:
         return y
-    texte = _("Couverture angulaire insuffisante : un secteur de plus de {a} "
-              "n'a aucun sondage, une altération pourrait y échapper."
-              ).format(a=angle_units.fmt(COUVERTURE_ECART_MAX_GRADES))
-    for ligne in _wrap_lines(pg, "▲ " + texte, 15, "sans_bold",
-                             x_right - x_left, max_lines=3):
-        pg.text(x_left, y, ligne, 15, "sans_bold", (176, 96, 0))
-        y += 22
+    for texte in textes:
+        for ligne in _wrap_lines(pg, "▲ " + texte, 15, "sans_bold",
+                                 x_right - x_left, max_lines=3):
+            pg.text(x_left, y, ligne, 15, "sans_bold", (176, 96, 0))
+            y += 22
     return y + 6
 
 
@@ -913,9 +932,10 @@ def _draw_mono_diagnostic(pg: _Page, arbre: "Arbre",
                     18, "sans_bold", (176, 0, 32))
             y += 26
             pg.text(x_left, y,
-                    "2 directions sondées pour extrapoler le pourtour.",
+                    "4 directions sondées pour un diagnostic fiable.",
                     18, "sans_bold", (176, 0, 32))
             y += 30
+            y = _draw_couverture_warning(pg, snap, x_left, x_right, y)
         else:
             pg.text(x_left, y,
                     "Répartition sur le pourtour (16 directions) :",

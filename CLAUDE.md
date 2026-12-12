@@ -265,6 +265,15 @@ penetrometre.py  (Tk + main) ← undo.py
   « Non mesuré » dès qu'ils sont dessinés (même sondages masqués), jamais de
   « Bois dégradé » hérité des PRBS si la reconstitution n'en contient pas ;
   légende PIL resserrée puis réduite si elle déborde (jamais tronquée). Dessin seulement : le diagnostic n'en lit rien.
+  **Non concluant** (étape 6, décision Edwin 2026-12-12) : forage importé
+  arrêté dans le bois sain avant le centre (`diagnostic.paroi_saine_foree_cm`)
+  ⟹ classé seulement si paroi forée / R ≥ seuil vert du port ; sinon
+  `sondage_non_concluant` : ni classé ni compté (`vue_concluante` retire le
+  sondage du diagnostic, la direction redevient extrapolée ; liste d'arbres
+  via `n_sondages_concluants`), pastille `COLOR_NON_CONCLUANT`, classe
+  « Non concluant » et t/R « — » dans tous les tableaux,
+  `DiagnosticSnapshot.non_concluants` signalé (résumé, fiche, exports).
+  Alternance sain/dégradé et dégradé dès l'écorce : règles de l'étape 2.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.

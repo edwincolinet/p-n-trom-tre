@@ -791,4 +791,17 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
   remplacent la cavité « étoile » quand `a_reconstituer` et
   `diagnostic.detail_profils()` : dégradé puis cavité pleins, non mesuré
   hachuré par-dessus (`geometry.hachures`).
-- Le diagnostic n'en lit rien (règles multi-tronçons = étape 6).
+- Le diagnostic n'en lit rien.
+
+## Étape 6 de l'import .rgp — sondage « non concluant » (`diagnostic.py`)
+
+- `paroi_saine_foree_cm(section, s)` : bois sain réellement foré quand un
+  forage importé s'arrête dans le sain avant le centre (PRBS = R faute de
+  mieux) ; `None` sinon (centre atteint, altération rencontrée, saisie
+  manuelle).
+- `sondage_non_concluant(section, s, port)` : paroi forée / R sous le seuil
+  vert du port. `vue_concluante` (proxy `_VueConcluante`) retire ces
+  sondages avant `repartition_classes_brin` ; `n_sondages_concluants` pour
+  la liste d'arbres ; `non_concluant_avertissement` = texte unique.
+- Tableaux (onglet, fiche, XLSX/ODS/HTML) : classe `CLASSE_NON_CONCLUANT`,
+  t/R « — » (`ratio_tR = None`) ; pastille `COLOR_NON_CONCLUANT`.

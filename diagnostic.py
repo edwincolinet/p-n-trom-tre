@@ -37,15 +37,26 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Tuple, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    List,
+    NamedTuple,
+    Optional,
+    Tuple,
+    Union,
+    cast,
+)
 
 import angle_units as _angle_units
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT, classer_prbs
 from geometry import DIRECTION_LABELS, GRADES, polar_idx_to_xy, polar_to_xy
 from model import URGENCE_NIVEAUX, URGENCE_RANG
+from palette import COLOR_NON_CONCLUANT
 
 if TYPE_CHECKING:
-    from model import Arbre, Brin, Chantier, DegradationExterne  # noqa: F401
+    from model import Arbre, Brin, Chantier, DegradationExterne, Sondage  # noqa: F401
     # URGENCE_NIVEAUX / URGENCE_RANG sont importés à l'exécution ci-dessus.
 
     # Une « section » = tout ce qui expose la surface géométrique d'une tige
@@ -117,6 +128,9 @@ class DiagnosticSnapshot:
     # aucun sondage : la classe reste publiée, mais une altération pourrait
     # se cacher dans ce secteur (cf. `couverture_insuffisante`).
     couverture_insuffisante: bool = False
+    # N° des sondages « non concluants » (forage arrêté dans le sain avant
+    # le centre, paroi forée sous le seuil vert) : exclus du calcul.
+    non_concluants: Tuple[int, ...] = ()
 
     def par_classe(self, classe: str) -> ClasseRepartition:
         """Accès indexé par label (`"Vert"`, `"Orange"`, `"Rouge"`).
@@ -437,6 +451,93 @@ def repartition_classes(arbre: "Arbre") -> DiagnosticSnapshot:
     return repartition_classes_brin(arbre.brin_courant, arbre.port_arbre)
 
 
+# ---------------------------------------------------------------------
+# Étape 6 de l'import .rgp : forage arrêté dans le bois sain avant le centre
+# ---------------------------------------------------------------------
+
+#: Tolérance (cm) pour juger qu'un forage a atteint le centre.
+JOINT_CENTRE_CM = 0.5
+#: Libellé (français, comme Vert/Orange/Rouge) d'une direction dont la
+#: mesure ne permet pas de conclure.
+CLASSE_NON_CONCLUANT = "Non concluant"
+
+
+def paroi_saine_foree_cm(section: "Section", s: "Sondage") -> Optional[float]:
+    """Bois sain réellement foré (cm) quand le forage importé s'est arrêté
+    dans le bois sain avant le centre, sans rencontrer d'altération (la
+    PRBS vaut alors le rayon local, faute de mieux). `None` dans tous les
+    autres cas, y compris les sondages saisis à la main."""
+    profil = getattr(s, "profil", None)
+    if not profil or s.grade not in GRADES:
+        return None
+    if any(sg.nature not in ("ecorce", "sain") for sg in profil):
+        return None                       # altération rencontrée
+    r_loc = section.rayon_a_grade(s.grade)
+    if r_loc <= 0 or s.bois_sain_cm < r_loc - 1e-6:
+        return None
+    prof = getattr(s, "profondeur_forage_cm", None)
+    if prof is None or prof <= 0:
+        prof = max(sg.fin_cm for sg in profil)
+    ep_of = getattr(section, "ep_a_grade", None)
+    ep = ep_of(s.grade) if ep_of else 0.0
+    if prof - ep >= r_loc - JOINT_CENTRE_CM:
+        return None                       # centre atteint
+    deg = degradation_externe_par_grade(section)[GRADES.index(s.grade)]
+    return max(0.0, float(prof) - ep - deg)
+
+
+def sondage_non_concluant(section: "Section", s: "Sondage", port: str
+                          ) -> bool:
+    """Décision Edwin (2026-12-12) : un forage arrêté dans le bois sain
+    avant le centre ne prouve une classe Vert que si la paroi forée suffit
+    déjà au seuil vert du port. Sinon la direction est « non concluante » :
+    ni classée, ni comptée parmi les sondages du diagnostic."""
+    p = paroi_saine_foree_cm(section, s)
+    if p is None:
+        return False
+    r_loc = section.rayon_a_grade(s.grade)
+    return classer_prbs(p / r_loc, port) != CLASSE_VERT
+
+
+def sondages_non_concluants(section: "Section", port: str) -> List["Sondage"]:
+    return [s for s in section.sondages
+            if sondage_non_concluant(section, s, port)]
+
+
+class _VueConcluante:
+    """La section vue par le diagnostic : mêmes attributs, sans les
+    sondages non concluants (la direction redevient extrapolée)."""
+
+    def __init__(self, section: "Section", sondages: List["Sondage"]) -> None:
+        self._section = section
+        self.sondages = sondages
+
+    def __getattr__(self, nom: str) -> Any:
+        return getattr(self._section, nom)
+
+
+def non_concluant_avertissement(numeros: "Tuple[int, ...] | List[int]"
+                                ) -> str:
+    """Texte (sans glyphe) signalant les sondages non concluants — source
+    unique pour l'onglet Diagnostic et les exports tableur/HTML."""
+    nums = ", ".join(str(n) for n in numeros)
+    s = "s" if len(numeros) > 1 else ""
+    return (f"Sondage{s} {nums} non concluant{s} : forage arrêté dans le "
+            f"bois sain avant le centre, paroi forée sous le seuil vert.")
+
+
+def vue_concluante(section: "Section", port: str) -> "Section":
+    nc = sondages_non_concluants(section, port)
+    if not nc:
+        return section
+    return cast("Section", _VueConcluante(
+        section, [s for s in section.sondages if s not in nc]))
+
+
+def n_sondages_concluants(section: "Section", port: str) -> int:
+    return extrapolation_summary(vue_concluante(section, port))["n_sondees"]
+
+
 def repartition_classes_brin(section: "Section", port: str) -> DiagnosticSnapshot:
     """Construit un `DiagnosticSnapshot` self-contained pour une **section**
     (un `Brin`, ou un `Arbre` mono-brin via shims).
@@ -453,7 +554,9 @@ def repartition_classes_brin(section: "Section", port: str) -> DiagnosticSnapsho
     Voir `DiagnosticSnapshot` pour le détail du contrat (en
     particulier `diagnostic_fiable`).
     """
-    arbre = section  # alias local : le corps lit la géométrie de la section
+    # Alias local : le corps lit la géométrie de la section, sans les
+    # sondages non concluants (étape 6 de l'import .rgp).
+    arbre = vue_concluante(section, port)
     ratios = ratio_tR_par_grade(arbre)
     # Compteurs par classe, construits localement puis figés dans le
     # dataclass à la fin.
@@ -521,6 +624,8 @@ def repartition_classes_brin(section: "Section", port: str) -> DiagnosticSnapsho
         diagnostic_fiable=n_sondees >= SONDAGES_MIN_FIABLE,
         extrapolation_text=extrapolation_summary_text(arbre),
         couverture_insuffisante=couverture_insuffisante(arbre),
+        non_concluants=tuple(sorted(
+            s.numero for s in sondages_non_concluants(section, port))),
     )
 
 
@@ -621,7 +726,7 @@ def _section_summary_tagged(section: "Section", port: str, titre: str, *,
 
     R = section.rayon_tronc_cm
     snap = repartition_classes_brin(section, port)
-    n_sondees = extrapolation_summary(section)["n_sondees"]
+    n_sondees = snap.n_sondees
 
     # Ligne d'identité compacte : rayon + port + couverture de sondage.
     # (Le nb de dégradations et l'écart angulaire n'aident pas la
@@ -636,6 +741,10 @@ def _section_summary_tagged(section: "Section", port: str, titre: str, *,
         (meta, ""),
         ("", ""),
     ]
+    if snap.non_concluants:
+        lignes.append(("⚠ " + non_concluant_avertissement(snap.non_concluants),
+                       "warn"))
+        lignes.append(("", ""))
 
     if all(r >= 0.999 for r in snap.ratios):
         lignes.append(("Aucune altération saisie (interne ou externe).", ""))
@@ -1031,7 +1140,9 @@ def sondage_render_data(
         end_radius = r_loc - penetration
         prbs_adj = max(0.0, s.prbs_cm - deg_ext[i])
         ratio_adj = prbs_adj / r_loc if r_loc > 0 else 0.0
-        col = couleur_classe[classer_prbs(ratio_adj, port)]
+        col = (COLOR_NON_CONCLUANT
+               if sondage_non_concluant(arbre, s, port)
+               else couleur_classe[classer_prbs(ratio_adj, port)])
         if rotation_grades:
             # Brin pivoté (cépée) : place la pastille/flèche au grade monde
             # `i*25 + rotation`, cohérent avec la forme pivotée du brin.
@@ -1121,8 +1232,9 @@ def mission_completeness_warnings(chantier: "Chantier") -> list[str]:
             f": {_nums(sans_sondage)}")
 
     non_fiable = [a for a in arbres
-                  if 0 < sum(len(b.sondages) for b in a.brins) < SONDAGES_MIN_FIABLE
-                  and a.rayon_tronc_cm > 0]
+                  if any(b.sondages for b in a.brins)
+                  and a.rayon_tronc_cm > 0
+                  and not genet_diagnostic(a).fiable]
     if non_fiable:
         warnings.append(
             f"{len(non_fiable)} arbre(s) avec moins de 4 sondages "

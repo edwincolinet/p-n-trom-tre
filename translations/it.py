@@ -507,6 +507,10 @@ TRANSLATIONS = {
      "n'a aucun sondage, une altération pourrait y échapper."):
         ("Copertura angolare insufficiente: un settore più ampio di {a} "
          "non ha sondaggi, un'alterazione potrebbe sfuggire."),
+    ("Sondage(s) non concluant(s) : {n} (forage arrêté dans le bois "
+     "sain avant le centre, paroi forée sous le seuil vert)."):
+        ("Sondaggio/i non conclusivo/i: {n} (foratura interrotta nel legno "
+         "sano prima del centro, parete forata sotto la soglia verde)."),
     "Aucun sondage enregistré.":          "Nessun sondaggio rilevato.",
     "Intervention":                       "Intervento",
     "Suivi":                              "Monitoraggio",

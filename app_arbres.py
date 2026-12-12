@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Optional
 
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT
 from campagnes import en_progression
-from diagnostic import SONDAGES_MIN_FIABLE, genet_diagnostic
+from diagnostic import SONDAGES_MIN_FIABLE, genet_diagnostic, n_sondages_concluants
 from dialogs import ask_string
 from i18n import _, untranslate_value
 from model import URGENCE_NIVEAUX, Arbre
@@ -226,8 +226,7 @@ class ArbreListMixin(_MixinBase):
         if cf is not None:
             choice = cf.get()
             if choice and choice != _(_COMPLET_FILTER_ALL):
-                n_sond = sum(len(b.sondages) for b in a.brins)
-                complet = (a.rayon_tronc_cm > 0 and n_sond >= SONDAGES_MIN_FIABLE)
+                complet = ArbreListMixin._arbre_diag_fiable(a)
                 if choice == _(_COMPLET_FILTER_COMPLETS) and not complet:
                     return False
                 if choice == _(_COMPLET_FILTER_INCOMPLETS) and complet:
@@ -348,7 +347,9 @@ class ArbreListMixin(_MixinBase):
         défini ET ≥4 directions sondées (fiabilité par brin — cf. décision
         cépées). Pour un genet mono-caule, c'est le critère historique sur
         le brin unique. Calcul léger (pas de snapshot) pour le footer."""
-        return any(b.rayon_tronc_cm > 0 and len(b.sondages) >= SONDAGES_MIN_FIABLE
+        return any(b.rayon_tronc_cm > 0
+                   and n_sondages_concluants(b, a.port_arbre)
+                   >= SONDAGES_MIN_FIABLE
                    for b in a.brins)
 
     @staticmethod
