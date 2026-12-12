@@ -773,6 +773,13 @@ class SondagesPane(ttk.Frame):
                 finally:
                     self._suspend = False
         cur = self._rows[g]["sain"].get()
+        if cur != self._focus_in_value:
+            # PRBS retapée avec une autre valeur : le profil importé ne
+            # décrit plus ce sondage (décidé ici, pas à la frappe, pour
+            # qu'un retype de la même valeur le garde).
+            s_fin = self._find_sondage(b, g) if b is not None else None
+            if s_fin is not None:
+                s_fin.oublier_profil()
         if self._undo_snap is not None and cur != self._focus_in_value:
             self._host.push_undo_snapshot(self._undo_snap)
         self._undo_snap = None

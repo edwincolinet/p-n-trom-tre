@@ -236,6 +236,10 @@ rejoue le lecteur sur une vraie campagne, hors dépôt).
   hauteur = médiane, sondage remplacé à sa direction, commentaire « Import
   PD-Tools Pro … Profil : … », dégradation `direction_unique`. Cépée ⟹ brin a.
 
+Étape 3 : chaque sondage importé garde ses tronçons analysés tels quels
+(`Sondage.profil`, `profondeur_forage_cm`, `profil_source`, cf. `model.py`) ;
+le commentaire « Profil : … » reste pour la lecture humaine.
+
 `dialogs_import.ask_import_rgp` (Tk) n'est qu'une vue éditable de ces objets :
 unité degrés/grades sans défaut, grille des mesures, section Arbres (Ø sur
 écorce, hauteur commune), bouton Importer actif seulement sans blocage parmi

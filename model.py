@@ -60,6 +60,41 @@ def nouvel_id() -> str:
     return uuid.uuid4().hex
 
 
+# Natures d'un tronçon de profil de forage (mêmes valeurs que
+# `import_rgp.NATURES`, testé) : l'ordre n'a pas de sens.
+NATURE_ECORCE = "ecorce"
+NATURE_SAIN = "sain"
+NATURE_DEGRADE = "degrade"
+NATURE_CAVITE = "cavite"
+NATURE_NON_RECONNU = "non_reconnu"
+NATURES_PROFIL = (NATURE_ECORCE, NATURE_SAIN, NATURE_DEGRADE,
+                  NATURE_CAVITE, NATURE_NON_RECONNU)
+
+
+@dataclass(frozen=True)
+class SegmentProfil:
+    """Un tronçon du profil mesuré le long du forage (cm depuis la surface
+    de l'écorce, inclinaison non corrigée). Mesure brute conservée telle
+    que l'opérateur l'a analysée : le diagnostic ne la lit pas."""
+    debut_cm: float
+    fin_cm: float
+    nature: str
+    libelle: str = ""   # texte de l'opérateur, tel quel
+
+    def __post_init__(self) -> None:
+        debut = max(0.0, float(self.debut_cm))
+        fin = max(debut, float(self.fin_cm))
+        object.__setattr__(self, "debut_cm", debut)
+        object.__setattr__(self, "fin_cm", fin)
+        if self.nature not in NATURES_PROFIL:
+            object.__setattr__(self, "nature", NATURE_NON_RECONNU)
+        object.__setattr__(self, "libelle", str(self.libelle or ""))
+
+    @property
+    def longueur_cm(self) -> float:
+        return self.fin_cm - self.debut_cm
+
+
 @dataclass
 class Sondage:
     numero: int = 1
@@ -72,6 +107,13 @@ class Sondage:
     # Valeur reprise du relevé précédent, pas encore re-mesurée : elle ne
     # compte pas comme mesure dans la comparaison (cf. `evolution`).
     a_confirmer: bool = False
+    # Profil complet importé (PD-Tools Pro, ajout 2026-12) : tronçons dans
+    # l'ordre du forage + longueur forée + origine. Vide = saisie manuelle.
+    # Conservé tel quel même si la PRBS est retouchée à la main : c'est la
+    # trace de la mesure, pas une donnée de calcul.
+    profil: List[SegmentProfil] = field(default_factory=list)
+    profondeur_forage_cm: Optional[float] = None
+    profil_source: str = ""
 
     def __post_init__(self) -> None:
         if self.grade not in GRADES:
@@ -79,6 +121,31 @@ class Sondage:
                 f"grade={self.grade} invalide (attendu: multiple de 25, 0–375)")
         self.bois_sain_cm = max(0.0, float(self.bois_sain_cm))
         self.bois_altere_cm = max(0.0, float(self.bois_altere_cm))
+        segs: List[SegmentProfil] = []
+        for seg in self.profil:
+            if isinstance(seg, dict):
+                try:
+                    seg = segment_profil_depuis_dict(seg)
+                except (TypeError, ValueError):
+                    continue   # tronçon illisible : ignoré, pas d'échec
+            if isinstance(seg, SegmentProfil):
+                segs.append(seg)
+        self.profil = sorted(segs, key=lambda sg: (sg.debut_cm, sg.fin_cm))
+        if self.profondeur_forage_cm is not None:
+            self.profondeur_forage_cm = max(
+                0.0, float(self.profondeur_forage_cm))
+        self.profil_source = str(self.profil_source or "")
+
+    @property
+    def a_profil(self) -> bool:
+        return bool(self.profil)
+
+    def oublier_profil(self) -> None:
+        """La PRBS a été retapée à la main avec une autre valeur : le profil
+        importé ne décrit plus ce sondage (sinon le dessin le contredirait)."""
+        self.profil = []
+        self.profondeur_forage_cm = None
+        self.profil_source = ""
 
     @property
     def prbs_cm(self) -> float:
@@ -105,6 +172,14 @@ class Sondage:
         if rayon_cm <= 0:
             return 0.0
         return min(1.0, self.prbs_cm / rayon_cm)
+
+
+def segment_profil_depuis_dict(d: Dict[str, Any]) -> SegmentProfil:
+    """Relit un tronçon sérialisé (clés inconnues ignorées)."""
+    return SegmentProfil(debut_cm=float(d.get("debut_cm", 0.0)),
+                         fin_cm=float(d.get("fin_cm", 0.0)),
+                         nature=str(d.get("nature", NATURE_NON_RECONNU)),
+                         libelle=str(d.get("libelle", "")))
 
 
 @dataclass

@@ -230,6 +230,12 @@ penetrometre.py  (Tk + main) ← undo.py
   ne couvre que `grade_debut` (= `grade_fin`), dessinée centrée ±12,5 gr
   (`debut_trace_grades`) ; toute saisie passe par `arc_saisi` (changer la fin
   la rend arc normal) ; pas d'exclusion « mitoyenne » dans les chevauchements.
+- **Profil importé** (`Sondage.profil` = `SegmentProfil` début/fin/nature/
+  libellé en cm le long du forage, + `profondeur_forage_cm`, `profil_source` ;
+  étape 3 de l'import .rgp) : trace brute de la mesure, **jamais lue par le
+  diagnostic** ; champs omis du JSON quand vides (`persistence._sans_profil_vide`
+  ⟹ une mission sans import s'écrit comme avant). PRBS retapée avec une autre
+  valeur (grille au focus-out, dialogue) ⟹ `oublier_profil()`.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.
