@@ -4,7 +4,12 @@ from __future__ import annotations
 
 import unittest
 
-from diagnostic import profil_render_data, sondage_render_data
+from diagnostic import (
+    detail_profils,
+    profil_render_data,
+    set_detail_profils,
+    sondage_render_data,
+)
 from model import (
     NATURE_CAVITE,
     NATURE_DEGRADE,
@@ -35,6 +40,28 @@ def _arbre(profil: bool = True) -> Arbre:
 
 
 class ProfilRenderDataTests(unittest.TestCase):
+    def tearDown(self) -> None:
+        set_detail_profils(True)
+
+    def test_choix_fleche_ou_detail(self) -> None:
+        self.assertTrue(detail_profils())
+        set_detail_profils(False)
+        self.assertEqual(profil_render_data(_arbre().brins[0], 0, 0, 1.0), [])
+        items = sondage_render_data(_arbre().brins[0], "libre", 40.0,
+                                    0, 0, 20.0, 1.0, 0.0, COULEUR_CLASSE,
+                                    decalage_pastille_px=5.0)
+        self.assertEqual([it.a_profil for it in items], [False, False])
+        self.assertEqual(items[0].bullet_center, items[0].arrow_start)
+
+    def test_pastille_rangee_a_cote_de_la_bande(self) -> None:
+        items = sondage_render_data(_arbre().brins[0], "libre", 40.0,
+                                    0, 0, 20.0, 1.0, 0.0, COULEUR_CLASSE,
+                                    decalage_pastille_px=5.0)
+        x0, y0 = items[0].arrow_start           # nord : (0, -20)
+        bx, by = items[0].bullet_center
+        self.assertAlmostEqual(bx - x0, 5.0)     # décalée vers l'est
+        self.assertAlmostEqual(by, y0)
+        self.assertEqual(items[1].bullet_center, items[1].arrow_start)
     def test_couleurs_pour_chaque_nature(self) -> None:
         self.assertEqual(set(COULEUR_NATURE_PROFIL), set(NATURES_PROFIL))
 
@@ -70,6 +97,17 @@ def _couleurs(img: object) -> set:
 
 
 class RenduPilTests(unittest.TestCase):
+    def tearDown(self) -> None:
+        set_detail_profils(True)
+
+    def test_fleche_seule_si_detail_desactive(self) -> None:
+        from pil_render import render_arbre_to_pil_image
+        set_detail_profils(False)
+        img = render_arbre_to_pil_image(_arbre(), 600, 600, show_title=False,
+                                        show_legend=True)
+        cav = tuple(int(COLOR_CAVITE[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertNotIn(cav, _couleurs(img))
+
     def test_bande_cavite_dessinee(self) -> None:
         from pil_render import render_arbre_to_pil_image
         sans = render_arbre_to_pil_image(_arbre(False), 600, 600,

@@ -35,6 +35,7 @@ l'historique git, mais cible désormais ce module).
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Dict, List, NamedTuple, Optional, Tuple, Union
 
@@ -927,6 +928,22 @@ class SondageRenderItem(NamedTuple):
     a_profil: bool = False
 
 
+# Choix d'affichage « détail des sondages importés » (case sous le dessin,
+# décision Edwin 2026-12-12) : vrai = bande des tronçons, faux = flèche
+# classique. État de module comme `angle_units` : l'écran ET les exports le
+# suivent sans le faire transiter par chaque signature de rendu.
+_detail_profils = True
+
+
+def set_detail_profils(actif: bool) -> None:
+    global _detail_profils
+    _detail_profils = bool(actif)
+
+
+def detail_profils() -> bool:
+    return _detail_profils
+
+
 class ProfilRenderSegment(NamedTuple):
     """Un tronçon du profil importé, en pixels, le long de la direction."""
     p0: Tuple[float, float]
@@ -948,7 +965,7 @@ def profil_render_data(
     Aucune incidence sur le diagnostic : dessin seulement.
     """
     out: List[ProfilRenderSegment] = []
-    if scale <= 0:
+    if scale <= 0 or not _detail_profils:
         return out
     r_ext_of = getattr(section, "rayon_ext_a_grade", None) \
         or section.rayon_a_grade
@@ -977,6 +994,7 @@ def sondage_render_data(
     cx: float, cy: float, R: float, scale: float,
     inset_cm: float, couleur_classe: Dict[str, str],
     rotation_grades: float = 0.0,
+    decalage_pastille_px: float = 0.0,
 ) -> List[SondageRenderItem]:
     """Calcule les données de rendu de chaque sondage (position, couleur).
 
@@ -1019,13 +1037,22 @@ def sondage_render_data(
         else:
             x_ext, y_ext = polar_idx_to_xy(cx, cy, scale, r_loc - inset_cm, i)
             x_end, y_end = polar_idx_to_xy(cx, cy, scale, end_radius, i)
+        a_profil = _detail_profils and bool(getattr(s, "profil", None))
+        bullet = (x_ext, y_ext)
+        if a_profil and decalage_pastille_px:
+            # La bande du profil part de l'écorce : la pastille se range à
+            # côté (sens horaire), sans en masquer le début.
+            ux, uy = x_ext - cx, y_ext - cy
+            n = math.hypot(ux, uy) or 1.0
+            bullet = (x_ext - uy / n * decalage_pastille_px,
+                      y_ext + ux / n * decalage_pastille_px)
         items.append(SondageRenderItem(
             numero=s.numero,
             arrow_start=(x_ext, y_ext),
             arrow_end=(x_end, y_end),
-            bullet_center=(x_ext, y_ext),
+            bullet_center=bullet,
             classe_color=col,
-            a_profil=bool(getattr(s, "profil", None)),
+            a_profil=a_profil,
         ))
     return items
 

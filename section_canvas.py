@@ -849,7 +849,8 @@ class SectionCanvas(tk.Canvas):
         r_bul = self.BULLET_RADIUS_PX
         items = sondage_render_data(brin, port, meche, cx, cy, R, scale,
                                     inset_cm, COULEUR_CLASSE,
-                                    rotation_grades=brin.rotation_grades)
+                                    rotation_grades=brin.rotation_grades,
+                                    decalage_pastille_px=r_bul + 3 + 5)
         # Pour le tag click, on retrouve l'index du sondage dans la
         # liste métier via son numéro (numero = position+1 en pratique,
         # cf. `renumeroter_sondages`).

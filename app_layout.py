@@ -37,6 +37,7 @@ from app_arbres import (
 )
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT
 from chrome_icons import calendar_icon, save_icon
+from diagnostic import detail_profils, set_detail_profils
 from i18n import _
 from icons import ICON_CALENDAR, ICON_DELETE
 from palette import (
@@ -709,6 +710,21 @@ class LayoutMixin(_MixinBase):
             variable=self.var_show_sondages,
             style="Panel.TCheckbutton",
         ).pack(anchor="w", pady=(6, 0))
+        # Sondages importés (.rgp) : détail des tronçons ou simple flèche.
+        # Suivi aussi par les exports (état de `diagnostic`).
+        self.var_detail_profils = tk.BooleanVar(value=detail_profils())
+
+        def _bascule_detail(*_a: str) -> None:
+            set_detail_profils(self.var_detail_profils.get())
+            host._debounced_redraw()
+
+        self.var_detail_profils.trace_add("write", _bascule_detail)
+        ttk.Checkbutton(
+            frame,
+            text=_("Détail des sondages importés (écorce, sain, dégradé, cavité)"),
+            variable=self.var_detail_profils,
+            style="Panel.TCheckbutton",
+        ).pack(anchor="w", pady=(2, 0))
         self.var_show_cernes = tk.BooleanVar(value=True)
 
         def _bascule_cernes(*_a: str) -> None:

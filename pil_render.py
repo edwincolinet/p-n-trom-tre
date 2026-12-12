@@ -36,6 +36,7 @@ from campagnes import cals
 from diagnostic import (
     SondageRenderItem,
     compute_alteration_par_grade,
+    detail_profils,
     profil_render_data,
     sondage_render_data,
 )
@@ -745,11 +746,15 @@ def _pil_draw_sondages(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
                        R: float, scale: float,
                        bullet_radius: int = BULLET_RADIUS_PX) -> None:
     inset_cm = SONDAGE_INSET_PX / scale
-    items = sondage_render_data(brin, port, meche, cx, cy, R, scale, inset_cm,
-                                COULEUR_CLASSE,
-                                rotation_grades=brin.rotation_grades)
     r_b = bullet_radius
     ds_ratio = r_b / BULLET_RADIUS_PX
+    # Pastille d'un sondage à profil : rangée à côté de la bande (demi-bande
+    # + pastille + halo + jeu), pour n'en masquer aucun tronçon.
+    decalage = r_b + max(6, int(6 * ds_ratio)) + max(8, int(8 * ds_ratio))
+    items = sondage_render_data(brin, port, meche, cx, cy, R, scale, inset_cm,
+                                COULEUR_CLASSE,
+                                rotation_grades=brin.rotation_grades,
+                                decalage_pastille_px=decalage)
     _pil_draw_profils(d, brin, cx, cy, scale, ds_ratio)
     for item in items:
         x_ext, y_ext = item.arrow_start
@@ -878,7 +883,8 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
         # Profils importés (.rgp) : seules les natures sans équivalent
         # déjà légendé (cavité, tronçon non reconnu), et seulement si les
         # sondages sont dessinés (`show_profils`, défaut = `show_sondage_item`).
-        if show_sondage_item if show_profils is None else show_profils:
+        if (show_sondage_item if show_profils is None else show_profils) \
+                and detail_profils():
             natures = {sg.nature for s in arbre.sondages
                        for sg in getattr(s, "profil", ())}
             if "degrade" in natures and not has_decay:
