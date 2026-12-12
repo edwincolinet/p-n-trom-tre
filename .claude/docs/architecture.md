@@ -771,3 +771,18 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
 - `pane_evolution.py` : onglet Évolution (`EvolutionPane`) et sélecteur
   Actuel/Précédent/Évolution du dessin (`VueDessin`) ;
   `dialogs_campagne.py` : appariement à l'import.
+
+## `reconstruction.py` — zone dégradée reconstituée (pur, étape 5 de l'import .rgp)
+
+- `intervalles_par_direction` : grade → intervalles dégradés (rayons depuis
+  la moelle) ; profil importé (dégradé + cavité fusionnés), partie du forage
+  au-delà de la moelle pour la direction opposée sans sondage propre,
+  sondage saisi à la main = moelle → R − PRBS, direction saine = liste vide.
+- `zones_reconstituees(section, regle)` : polygones (grade, rayon) entre
+  directions voisines renseignées ; règles `lineaire` (défaut, appariement
+  par recouvrement, intervalle orphelin éteint à mi-chemin), `pire`,
+  `proche` ; aucun secteur > 200 gr.
+- Rendu : `pil_render._pil_draw_reconstitution` / `SectionCanvas._draw_reconstitution`
+  remplacent la cavité « étoile » quand `a_reconstituer` et
+  `diagnostic.detail_profils()` ; hachures par `geometry.hachures`.
+- Le diagnostic n'en lit rien (règles multi-tronçons = étape 6).

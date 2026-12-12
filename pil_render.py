@@ -50,6 +50,7 @@ from geometry import (
     cerne_radii_px,
     contour_polygon,
     degradation_externe_outline,
+    hachures,
     radial_ruler_data,
     radial_ruler_grade,
     ring_polygon_points,
@@ -65,6 +66,7 @@ from palette import (
     COLOR_MUTED,
     COLOR_PANEL,
     COLOR_PROFIL_INCONNU,
+    COLOR_RECONSTITUE,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_SOND,
@@ -72,6 +74,7 @@ from palette import (
     COULEUR_CLASSE,
     COULEUR_NATURE_PROFIL,
 )
+from reconstruction import a_reconstituer, polygones_px, zones_reconstituees
 
 try:
     from PIL import Image  # noqa: F401  (re-exporté implicitement via TYPE_CHECKING)
@@ -104,6 +107,8 @@ N_CERNES = 8
 SONDAGE_INSET_PX = 18         # début de flèche / centre pastille
 CARDINALES_OFFSET_PX = 45     # lettres N/NE/E/SE/S/SO/O/NO
 TICK_LEN_PX = 12              # tirets de graduation des 16 grades
+HACHURE_PAS_PX = 14           # dégradation reconstituée (étape 5)
+HACHURE_TRAIT_PX = 3
 BULLET_RADIUS_PX = 22         # rayon de la pastille numérotée
 
 # Échantillonnage du polygone d'altération (segments Catmull-Rom).
@@ -352,7 +357,10 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
     _pil_draw_bois_sain(d, brin, cx, cy, R, scale)
     if show_cernes:
         _pil_draw_cernes(d, brin, cx, cy, R, scale)
-    _pil_draw_cavite(d, brin, cx, cy, scale)
+    if detail_profils() and a_reconstituer(brin):
+        _pil_draw_reconstitution(d, brin, cx, cy, scale)
+    else:
+        _pil_draw_cavite(d, brin, cx, cy, scale)
     _pil_draw_ecorce(d, brin, cx, cy, R, ep, R_ext, scale)
     # Dégradations EN DERNIER des couches de surface (cf. CLAUDE.md).
     _pil_draw_degradations(d, brin, cx, cy, ep, scale, cals)
@@ -642,6 +650,19 @@ def _pil_draw_cavite(d: "ImageDraw.ImageDraw", brin: "Brin",
     d.polygon(smooth, fill=COLOR_ROT, outline=None)
 
 
+def _pil_draw_reconstitution(d: "ImageDraw.ImageDraw", brin: "Brin",
+                             cx: float, cy: float, scale: float) -> None:
+    """Bois dégradé reconstitué entre les sondages (étape 5) : fond clair
+    hachuré, à la place de la cavité calculée depuis les seules PRBS."""
+    polys = polygones_px(zones_reconstituees(brin), cx, cy, scale,
+                         rotation_grades=brin.rotation_grades)
+    for poly in polys:
+        d.polygon(poly, fill=COLOR_RECONSTITUE, outline=None)
+    for poly in polys:
+        for p, q in hachures(poly, HACHURE_PAS_PX):
+            d.line([p, q], fill=COLOR_ROT, width=HACHURE_TRAIT_PX)
+
+
 def _pil_draw_ecorce(d: "ImageDraw.ImageDraw", brin: "Brin",
                      cx: float, cy: float,
                      R: float, ep: float, R_ext: float,
@@ -899,6 +920,9 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
                        for sg in getattr(s, "profil", ())}
             if "degrade" in natures and not has_decay:
                 items.insert(1, ("rot", "Bois dégradé"))
+            if a_reconstituer(arbre) and zones_reconstituees(arbre):
+                items.append((f"hatch:{COLOR_RECONSTITUE}:{COLOR_ROT}",
+                              "Reconstitué"))
             if "cavite" in natures:
                 items.append((f"solid:{COLOR_CAVITE}", "Cavité"))
             if "non_reconnu" in natures:

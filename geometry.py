@@ -22,7 +22,7 @@ Le barème métier (`classer_prbs` + labels de classe + ports) vit dans
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Dict, List, NamedTuple, Tuple, Union
+from typing import Any, Callable, Dict, List, NamedTuple, Sequence, Tuple, Union
 
 # Un rayon peut être donné soit comme un scalaire (section circulaire,
 # `rayon_tronc_cm`), soit comme une fonction `grade -> rayon_cm` (rayon
@@ -554,3 +554,38 @@ def brins_layout(positions_extents: List[Tuple[float, float, float]],
     origin_x = width / 2.0 - bbox_center_x * scale
     origin_y = margin_top - y0 * scale
     return scale, origin_x, origin_y
+
+
+def hachures(polygone: Sequence[Tuple[float, float]], pas: float,
+             angle_deg: float = 45.0
+             ) -> List[Tuple[Tuple[float, float], Tuple[float, float]]]:
+    """Segments de hachures (lignes parallèles espacées de `pas` px)
+    découpés à l'intérieur d'un polygone simple (règle pair-impair).
+
+    Lignes calées sur une grille GLOBALE (indépendante du polygone) : deux
+    polygones accolés ont des hachures continues. Pur, pour Tk et PIL (ni
+    l'un ni l'autre ne sait découper un motif dans un polygone)."""
+    if len(polygone) < 3 or pas <= 0:
+        return []
+    a = math.radians(angle_deg)
+    ca, sa = math.cos(a), math.sin(a)
+    # Repère tourné : les hachures y deviennent horizontales (v constant).
+    pts = [(x * ca + y * sa, -x * sa + y * ca) for x, y in polygone]
+    vs = [v for _u, v in pts]
+    out: List[Tuple[Tuple[float, float], Tuple[float, float]]] = []
+    k = math.ceil(min(vs) / pas)
+    while k * pas <= max(vs):
+        v = k * pas
+        xs: List[float] = []
+        n = len(pts)
+        for i in range(n):
+            (u1, v1), (u2, v2) = pts[i], pts[(i + 1) % n]
+            if (v1 <= v < v2) or (v2 <= v < v1):
+                xs.append(u1 + (v - v1) * (u2 - u1) / (v2 - v1))
+        xs.sort()
+        for j in range(0, len(xs) - 1, 2):
+            p, q = (xs[j], v), (xs[j + 1], v)
+            out.append(((p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca),
+                        (q[0] * ca - q[1] * sa, q[0] * sa + q[1] * ca)))
+        k += 1
+    return out

@@ -25,6 +25,7 @@ from typing import Any, Optional, Protocol, Tuple
 from campagnes import cals
 from diagnostic import (
     compute_alteration_par_grade,
+    detail_profils,
     profil_render_data,
     sondage_render_data,
 )
@@ -38,6 +39,7 @@ from geometry import (
     cerne_radii_px,
     contour_polygon,
     degradation_externe_outline,
+    hachures,
     radial_ruler_data,
     radial_ruler_grade,
     ring_polygon_points,
@@ -53,6 +55,7 @@ from palette import (
     COLOR_MUTED,
     COLOR_PANEL,
     COLOR_PROFIL_INCONNU,
+    COLOR_RECONSTITUE,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_SIDE_PANEL,
@@ -61,6 +64,7 @@ from palette import (
     COULEUR_CLASSE,
     COULEUR_NATURE_PROFIL,
 )
+from reconstruction import a_reconstituer, polygones_px, zones_reconstituees
 from ui_fonts import family_body, family_title, font
 
 
@@ -520,7 +524,10 @@ class SectionCanvas(tk.Canvas):
         self._draw_bois_sain(brin, cx, cy, R, scale)
         if self.show_cernes:
             self._draw_cernes(brin, cx, cy, R, scale)
-        self._draw_cavite(brin, cx, cy, scale)
+        if detail_profils() and a_reconstituer(brin):
+            self._draw_reconstitution(brin, cx, cy, scale)
+        else:
+            self._draw_cavite(brin, cx, cy, scale)
         self._draw_ecorce(brin, cx, cy, R, ep, scale)
         # Dégradations externes EN DERNIER (cf. CLAUDE.md).
         cal_par_deg = cals(self.arbre, brin) if self.arbre else {}
@@ -773,6 +780,19 @@ class SectionCanvas(tk.Canvas):
         # elles se rejoignent.
         self.create_polygon(*flat, fill=COLOR_ROT,
                             outline="", smooth=False)
+
+    def _draw_reconstitution(self, brin: "Brin", cx: float, cy: float,
+                             scale: float) -> None:
+        """Pendant de `pil_render._pil_draw_reconstitution` : bois dégradé
+        reconstitué entre les sondages, fond clair hachuré."""
+        polys = polygones_px(zones_reconstituees(brin), cx, cy, scale,
+                             rotation_grades=brin.rotation_grades)
+        for poly in polys:
+            self.create_polygon(*[c for p in poly for c in p],
+                                fill=COLOR_RECONSTITUE, outline="")
+        for poly in polys:
+            for p, q in hachures(poly, 8):
+                self.create_line(*p, *q, fill=COLOR_ROT, width=1)
 
     def _draw_ecorce(self, brin: "Brin", cx: float, cy: float, R: float,
                      ep: float, scale: float) -> None:

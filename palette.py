@@ -108,6 +108,9 @@ COLOR_SOND       = "#1F3A8A"
 # 2026-12-12) ; un tronçon au libellé non reconnu reste gris neutre.
 COLOR_CAVITE     = "#6B3FA0"
 COLOR_PROFIL_INCONNU = "#9A9A9A"
+# Dégradation reconstituée entre les sondages (étape 5) : fond brun clair
+# hachuré de COLOR_ROT — jamais confondue avec la dégradation mesurée.
+COLOR_RECONSTITUE = "#D2B48C"
 # Nature d'un tronçon (`model.NATURES_PROFIL`, testé) → couleur de bande.
 COULEUR_NATURE_PROFIL = {
     "ecorce": COLOR_BARK,

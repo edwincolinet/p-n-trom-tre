@@ -43,6 +43,7 @@ photo_paths.py         ← résolution CONFINÉE des chemins de photos (jail mis
 angle_units.py         ← unité d'affichage des angles grades/degrés (pur ; le modèle reste en grades)
 import_rgp.py          ← lecture des mesures IML .rgp analysées dans PD-Tools Pro (segments, noms, tri REF/sans analyse/doublons, direction, hauteur ; pur, étape 1 de l'import)
 import_sondages.py     ← conversion profil .rgp → sondage/écorce/dégradation 1 direction, contrôles bloquants, écriture dans la mission (pur, étape 2)
+reconstruction.py      ← zone dégradée reconstituée entre sondages à partir des profils importés (dessin seulement, pur, étape 5)
 dialogs_import.py      ← dialogue de vérification de l'import .rgp (unité, directions, noms, hauteurs, Ø sur écorce par arbre)
 section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
@@ -138,7 +139,7 @@ geometry.py + bareme.py   (stdlib)
    ↑
 model.py + palette.py + ods_writer.py + angle_units.py + import_rgp.py + tooltip.py + aide_repliable.py + app_recent.py + app_settings.py + ui_fonts.py + icons.py + chrome_icons.py + photo_paths.py
    ↑
-diagnostic.py
+diagnostic.py + reconstruction.py (model + geometry)
    ↑
 evolution.py (dépend aussi de dialogs_shared.py pour les dates — sans Tk) ; campagnes.py au-dessus de lui
    ↑
@@ -249,6 +250,14 @@ penetrometre.py  (Tk + main) ← undo.py
   « Sondage » seulement s'il reste une flèche (`pil_render.a_des_fleches`,
   fiche, PNG et évolution). Sans
   profil ⟹ rien de dessiné (goldens intacts).
+  **Reconstitution** (étape 5, `reconstruction.py`) : section portant ≥ 1
+  profil + détail coché ⟹ la cavité « étoile » issue des PRBS est remplacée
+  par les zones reconstituées (fond `COLOR_RECONSTITUE` hachuré
+  `geometry.hachures`, légende « Reconstitué ») ; intervalles dégradés par
+  direction (profil, traversée de la moelle pour l'opposée sans sondage
+  propre, saisie manuelle = moelle → R − PRBS), règle `REGLE_DEFAUT`
+  (linéaire ; un intervalle vu d'un seul côté s'éteint à mi-chemin), aucun
+  secteur > 200 gr reconstitué. Dessin seulement : le diagnostic n'en lit rien.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.
@@ -382,7 +391,7 @@ venv/bin/python -m mypy bareme.py geometry.py palette.py model.py diagnostic.py 
   penetrometre.py photo_gallery.py \
   dialogs_settings.py dialogs_shared.py i18n.py bareme_store.py \
   template_store.py update_checker.py profil_cabinet.py photo_paths.py icons.py chrome_icons.py \
-  import_rgp.py import_sondages.py dialogs_import.py
+  import_rgp.py import_sondages.py dialogs_import.py reconstruction.py
 ```
 
 > NB mypy : la liste ci-dessus passe **proprement (exit 0)** sous mypy
