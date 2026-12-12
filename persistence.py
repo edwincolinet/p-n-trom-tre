@@ -145,12 +145,16 @@ _PROFIL_VIDE: Tuple[Tuple[str, Any], ...] = (("profil", []), ("profondeur_forage
 
 
 def _sans_profil_vide(obj: Any) -> Any:
-    """Retire récursivement des sondages les champs de profil vides."""
+    """Retire récursivement les champs d'import vides (profil des sondages,
+    `direction_unique` des dégradations)."""
     if isinstance(obj, dict):
         if "profil" in obj and "grade" in obj:
             for cle, vide in _PROFIL_VIDE:
                 if cle in obj and obj[cle] == vide:
                     del obj[cle]
+        # Dégradation « 1 direction » (import .rgp) : omise si fausse.
+        if obj.get("direction_unique") is False and "grade_debut" in obj:
+            del obj["direction_unique"]
         for v in obj.values():
             _sans_profil_vide(v)
     elif isinstance(obj, list):
