@@ -67,6 +67,7 @@ from model import (
     Brin,
     Chantier,
     DegradationExterne,
+    SegmentProfil,
     Sondage,
     degradations_chevauchements,
 )
@@ -403,6 +404,20 @@ def _commentaire(li: LigneImport, profil: ProfilConverti) -> str:
     return "\n".join(lignes)
 
 
+def profil_du_sondage(li: LigneImport) -> List[SegmentProfil]:
+    """Les tronçons analysés, tels que l'opérateur les a saisis (étape 3 :
+    conservés dans le sondage pour le dessin et le diagnostic à venir)."""
+    return [SegmentProfil(debut_cm=sg.debut_cm, fin_cm=sg.fin_cm,
+                          nature=sg.nature, libelle=sg.libelle)
+            for sg in li.triee.mesure.segments]
+
+
+def _source(li: LigneImport) -> str:
+    m = li.triee.mesure
+    return (f"PD-Tools Pro {li.nom} (mesure {m.numero_mesure}, "
+            f"{_date_txt(li)})")
+
+
 def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
                   params: ParametresArbre, rapport: RapportImport) -> None:
     brin: Brin = arbre.brins[0]
@@ -436,7 +451,10 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
         brin.sondages.append(Sondage(
             grade=g, bois_sain_cm=sain,
             bois_altere_cm=max(0.0, r_loc - sain),
-            commentaire=_commentaire(li, profil)))
+            commentaire=_commentaire(li, profil),
+            profil=profil_du_sondage(li),
+            profondeur_forage_cm=li.triee.mesure.profondeur_cm,
+            profil_source=_source(li)))
         rapport.nb_sondages += 1
         if profil.degradation_externe_cm > 0:
             brin.degradations_externes.append(

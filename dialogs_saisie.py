@@ -205,6 +205,8 @@ def edit_sondage(parent: tk.Misc, arbre: Optional[Section],
                 # l'altéré (dernière grandeur pertinente métier)
                 if abs(sain + alt - R) > 1e-6:
                     sain = R - alt
+            if abs(sain - sondage.bois_sain_cm) > 1e-6:
+                sondage.oublier_profil()
             sondage.bois_sain_cm = sain
             sondage.bois_altere_cm = alt
             sondage.compartimentation = compart_from_label(v_comp.get())

@@ -1032,6 +1032,38 @@ class TestSaisieGardeFous(unittest.TestCase):
         self.assertEqual(pane._rows[0]["sain"].get(), "20")  # affichage recalé
         self.assertIn("limité au rayon", self.app.lbl_status.cget("text"))
 
+    # --- Profil importé (.rgp) : oublié si la PRBS est retapée --------
+
+    def _sondage_importe(self):  # type: ignore[no-untyped-def]
+        from model import NATURE_ECORCE, NATURE_SAIN, SegmentProfil, Sondage
+        b = self.app._current_brin()
+        b.set_rayon(20.0)
+        s = Sondage(grade=0, bois_sain_cm=12.0, bois_altere_cm=8.0,
+                    profil=[SegmentProfil(0, 1, NATURE_ECORCE),
+                            SegmentProfil(1, 13, NATURE_SAIN)],
+                    profondeur_forage_cm=30.0, profil_source="PD-Tools Pro")
+        b.sondages = [s]
+        self.app.pane_s.refresh()
+        return s
+
+    def test_profil_garde_si_meme_valeur_retapee(self) -> None:
+        s = self._sondage_importe()
+        pane = self.app.pane_s
+        pane._on_focus_in(0)
+        pane._rows[0]["sain"].set("1")            # étape de frappe
+        pane._rows[0]["sain"].set("12")
+        pane._on_focus_out(0)
+        self.assertTrue(s.a_profil)
+
+    def test_profil_oublie_si_autre_valeur(self) -> None:
+        s = self._sondage_importe()
+        pane = self.app.pane_s
+        pane._on_focus_in(0)
+        pane._rows[0]["sain"].set("10")
+        pane._on_focus_out(0)
+        self.assertFalse(s.a_profil)
+        self.assertIsNone(s.profondeur_forage_cm)
+
     # --- Ø local ne peut jamais être < bois sain déjà saisi -----------
 
     def test_diametre_local_releve_au_minimum_valide_et_signale(self) -> None:

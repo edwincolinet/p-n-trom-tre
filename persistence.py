@@ -135,7 +135,28 @@ def chantier_to_dict(chantier: Chantier) -> Dict[str, Any]:
             "operateur": chantier.operateur,
             "date_releve": chantier.date_releve,
             "bareme_seuils": groupes_vers_brut(seuils),
-            "arbres": [asdict(a) for a in chantier.arbres]}
+            "arbres": [_sans_profil_vide(asdict(a)) for a in chantier.arbres]}
+
+
+# Champs du profil importé (`Sondage.profil*`, ajout 2026-12) : omis quand
+# ils sont vides, pour qu'une mission sans import s'écrive comme avant.
+_PROFIL_VIDE: Tuple[Tuple[str, Any], ...] = (("profil", []), ("profondeur_forage_cm", None),
+                ("profil_source", ""))
+
+
+def _sans_profil_vide(obj: Any) -> Any:
+    """Retire récursivement des sondages les champs de profil vides."""
+    if isinstance(obj, dict):
+        if "profil" in obj and "grade" in obj:
+            for cle, vide in _PROFIL_VIDE:
+                if cle in obj and obj[cle] == vide:
+                    del obj[cle]
+        for v in obj.values():
+            _sans_profil_vide(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            _sans_profil_vide(v)
+    return obj
 
 
 def save_chantier(chantier: Chantier, path: Union[str, Path]) -> None:
