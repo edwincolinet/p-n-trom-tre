@@ -1169,4 +1169,53 @@ TRANSLATIONS = {
             "grew, = unchanged, ≈ it seems to have receded — impossible, so a "
             "measurement gap, counted as unchanged."
         ),
+    # Import de sondages .rgp (étape 2)
+    "Analyse (cm le long du forage)": "Analysis (cm along the drill path)",
+    (
+        "Complétez la direction et la hauteur de chaque mesure, puis "
+        "le diamètre sur écorce de chaque arbre. Une direction qui ne"
+        " tombe pas sur une des 16 directions du logiciel doit être "
+        "rattachée à l'une d'elles. Seuls les arbres sans aucun "
+        "blocage sont importés."
+    ):
+        (
+            "Fill in the direction and height of each measurement, then "
+            "the over-bark diameter of each tree. A direction that does "
+            "not fall on one of the software's 16 directions must be "
+            "assigned to one of them. Only trees with no blocking issue "
+            "are imported."
+        ),
+    "Direction retenue": "Assigned direction",
+    "Direction saisie": "Entered direction",
+    "Fichiers illisibles, ignorés :": "Unreadable files, skipped:",
+    "Hauteur (cm)": "Height (cm)",
+    (
+        "Hauteur commune : remplit la hauteur de toutes les mesures "
+        "de cet arbre."
+    ):
+        (
+            "Common height: fills the height of every measurement of this"
+            " tree."
+        ),
+    "Importer des sondages (.rgp)": "Import drillings (.rgp)",
+    "Importer des sondages (.rgp)…": "Import drillings (.rgp)…",
+    "Les directions saisies sont en :": "Entered directions are in:",
+    "Mesure": "Measurement",
+    "Mesures": "Measurements",
+    "Mesures du pénétromètre IML": "IML drill measurements",
+    "Non importé": "Not imported",
+    "Non importée": "Not imported",
+    "Prête": "Ready",
+    "degrés": "degrees",
+    "grades": "grads",
+    "{n} arbre(s) prêt(s), {m} mesure(s) ; {b} arbre(s) bloqué(s)":
+        "{n} tree(s) ready, {m} measurement(s); {b} tree(s) blocked",
+    (
+        "{s} sondage(s) importé(s) : {c} arbre(s) créé(s), {m} "
+        "complété(s)."
+    ):
+        (
+            "{s} drilling(s) imported: {c} tree(s) created, {m} "
+            "completed."
+        ),
 }

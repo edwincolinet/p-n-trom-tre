@@ -160,8 +160,11 @@ def message_chevauchement(other: DegradationExterne,
     labels = ", ".join(angle_units.fmt(g) for g in shared[:4])
     if len(shared) > 4:
         labels += ", …"
-    return (f"La dégradation n°\u00a0{other.numero} ({angle_units.fmt(other.grade_debut)} → "
-            f"{angle_units.fmt(other.grade_fin)}) couvre déjà les directions "
+    arc = (angle_units.fmt(other.grade_debut) if other.direction_unique
+           else f"{angle_units.fmt(other.grade_debut)} → "
+                f"{angle_units.fmt(other.grade_fin)}")
+    return (f"La dégradation n°\u00a0{other.numero} ({arc}) couvre déjà "
+            f"les directions "
             f"{labels}.\n\nLes arcs ne doivent pas se chevaucher.")
 
 

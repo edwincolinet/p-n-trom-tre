@@ -383,12 +383,13 @@ class DegradationsPane(ttk.Frame):
         b = self._host._current_brin()
         if not b or self._index_de(b, deg) is None:
             return
-        new_debut = parse_grade(row["deb"].get())
-        new_fin = parse_grade(row["fin"].get())
-        if new_debut == deg.grade_debut and new_fin == deg.grade_fin:
+        new_debut, new_fin, unique = deg.arc_saisi(
+            parse_grade(row["deb"].get()), parse_grade(row["fin"].get()))
+        if (new_debut == deg.grade_debut and new_fin == deg.grade_fin
+                and unique == deg.direction_unique):
             return
         conflits = degradations_chevauchements(
-            b.degradations_externes, deg, new_debut, new_fin)
+            b.degradations_externes, deg, new_debut, new_fin, unique)
         if conflits:
             # Rétablit les valeurs du modèle avant d'avertir : la ligne
             # reste toujours cohérente avec l'état réel.
@@ -408,6 +409,15 @@ class DegradationsPane(ttk.Frame):
         self._host.push_undo()
         deg.grade_debut = new_debut
         deg.grade_fin = new_fin
+        deg.direction_unique = unique
+        if unique:
+            # La fin suit le début déplacé : resynchronise la case.
+            self._suspend = True
+            try:
+                row["fin"].set(find_grade_choice(self._grade_choices,
+                                                 new_fin))
+            finally:
+                self._suspend = False
         self._set_largeur_label(row, deg)
         self._host.on_section_changed()
 

@@ -998,8 +998,10 @@ def plaies_recouvertes(arbre: "Arbre",
             zone = ("écorce et bois" if d.comprend_ecorce else "bois seul")
             lignes.append(
                 f"{prefixe}Dégradation n° {d.numero} recouverte par un cal : "
-                f"{_angle_units.fmt(d.grade_debut)} → "
-                f"{_angle_units.fmt(d.grade_fin)}, profondeur "
+                + (_angle_units.fmt(d.grade_debut) if d.direction_unique
+                   else f"{_angle_units.fmt(d.grade_debut)} → "
+                        f"{_angle_units.fmt(d.grade_fin)}")
+                + f", profondeur "
                 f"{d.profondeur_cm:g} cm ({zone}).")
     return lignes
 

@@ -391,11 +391,12 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
 
     def ok() -> None:
         try:
-            new_debut = parse_grade(v_debut.get())
-            new_fin = parse_grade(v_fin.get())
+            new_debut, new_fin, unique = deg.arc_saisi(
+                parse_grade(v_debut.get()), parse_grade(v_fin.get()))
             if arbre is not None:
                 conflits = degradations_chevauchements(
-                    arbre.degradations_externes, deg, new_debut, new_fin)
+                    arbre.degradations_externes, deg, new_debut, new_fin,
+                    unique)
                 if conflits:
                     other, shared = conflits[0]
                     messagebox.showwarning(
@@ -405,6 +406,7 @@ def edit_degradation(parent: tk.Misc, arbre: Optional[Section],
                     return
             deg.grade_debut = new_debut
             deg.grade_fin = new_fin
+            deg.direction_unique = unique
             deg.profondeur_cm = max(0.0, to_float(v_prof.get()))
             deg.comprend_ecorce = zone_degradee_to_bool(v_ecorce.get())
             deg.recouverte = v_rec.get()

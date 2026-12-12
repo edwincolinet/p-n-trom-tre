@@ -1345,3 +1345,86 @@ class EcorceSurSousTests(unittest.TestCase):
         ch = chantier_from_dict(json.loads(json.dumps(d)))
         self.assertEqual(ch.arbres[0].brins[0].epaisseurs_ecorce_locales,
                          {100: 3.0})
+
+
+class DegradationDirectionUniqueTests(unittest.TestCase):
+    """Dégradation limitée à une direction (import d'un sondage dégradé dès
+    l'écorce) : ne touche pas le sondage voisin, dessin centré."""
+
+    def _deg(self, g: int = 100) -> "DegradationExterne":
+        from model import DegradationExterne
+        return DegradationExterne(grade_debut=g, grade_fin=g + 25,
+                                  profondeur_cm=5.0, direction_unique=True)
+
+    def test_ne_couvre_que_sa_direction(self) -> None:
+        d = self._deg()
+        self.assertEqual(d.grade_fin, 100)          # forcée sur le début
+        self.assertEqual([g for g in range(0, 400, 25) if d.couvre_grade(g)],
+                         [100])
+        self.assertEqual(d.debut_trace_grades, 87.5)
+        self.assertEqual(self._deg(0).debut_trace_grades, 387.5)
+        self.assertEqual(d.largeur_grades(), 25)
+
+    def test_arc_ordinaire_inchange(self) -> None:
+        from model import DegradationExterne
+        d = DegradationExterne(grade_debut=50, grade_fin=50)
+        self.assertFalse(d.direction_unique)
+        self.assertTrue(d.couvre_grade(75))
+        self.assertEqual(d.debut_trace_grades, 50.0)
+        self.assertEqual(d.arc_saisi(100, 50), (100, 50, False))
+
+    def test_arc_saisi(self) -> None:
+        d = self._deg()
+        self.assertEqual(d.arc_saisi(150, 100), (150, 150, True))  # déplacée
+        self.assertEqual(d.arc_saisi(100, 150), (100, 150, False))  # → arc
+        self.assertEqual(d.arc_saisi(100, 100), (100, 100, True))
+
+    def test_chevauchement_sans_mitoyennete(self) -> None:
+        from model import DegradationExterne, degradations_chevauchements
+        arc = [DegradationExterne(grade_debut=50, grade_fin=100)]
+        # Arc qui se termine sur la direction : chevauchement (dessin centré).
+        self.assertTrue(degradations_chevauchements(arc, None, 100, 100,
+                                                    True))
+        self.assertFalse(degradations_chevauchements(arc, None, 125, 125,
+                                                     True))
+        # Deux directions uniques voisines : autorisé.
+        self.assertFalse(degradations_chevauchements([self._deg(100)], None,
+                                                     125, 125, True))
+        # Arcs ordinaires mitoyens : toujours autorisés.
+        self.assertFalse(degradations_chevauchements(arc, None, 100, 150))
+
+    def test_diagnostic_ne_touche_pas_le_voisin(self) -> None:
+        from model import Arbre, Sondage
+        a = Arbre(rayon_tronc_cm=30.0)
+        a.sondages = [Sondage(grade=100, bois_sain_cm=20.0, bois_altere_cm=10.0),
+                      Sondage(grade=125, bois_sain_cm=20.0,
+                              bois_altere_cm=10.0)]
+        a.degradations_externes = [self._deg(100)]
+        p = prbs_par_grade(a)
+        self.assertAlmostEqual(p[4], 15.0)
+        self.assertAlmostEqual(p[5], 20.0)
+
+    def test_persistance(self) -> None:
+        import json
+
+        from model import Arbre, Chantier
+        from persistence import chantier_from_dict, chantier_to_dict
+        a = Arbre()
+        a.degradations_externes = [self._deg(100)]
+        d = chantier_to_dict(Chantier(arbres=[a]))
+        ch = chantier_from_dict(json.loads(json.dumps(d)))
+        self.assertTrue(ch.arbres[0].degradations_externes[0]
+                        .direction_unique)
+
+    def test_dessin_centre(self) -> None:
+        import math
+
+        from geometry import degradation_externe_outline
+        pts = degradation_externe_outline(self._deg(100), 30.0, 0.0,
+                                          0.0, 0.0, 1.0)
+        n = len(pts) // 2
+        ext = pts[:n]
+        angles = [math.degrees(math.atan2(x, -y)) % 360 for x, y in ext]
+        # 100 gr = 90° ; ± 12,5 gr = ± 11,25°.
+        self.assertAlmostEqual(min(angles), 78.75, places=1)
+        self.assertAlmostEqual(max(angles), 101.25, places=1)
