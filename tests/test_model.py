@@ -671,7 +671,7 @@ class RepartitionClassesTests(unittest.TestCase):
         self.assertAlmostEqual(total_pct, 100.0)
 
     def test_diagnostic_non_fiable_avec_deux_sondages(self):
-        # Seuil métier porté à 3 : 2 sondages ne suffisent plus à publier
+        # Seuil métier porté à 4 : 2 sondages ne suffisent plus à publier
         # un diagnostic global fiable (la cavité reste extrapolée, mais
         # t/R minimal + classe sont masqués).
         a = Arbre(rayon_tronc_cm=20.0, port_arbre="libre")
@@ -681,14 +681,23 @@ class RepartitionClassesTests(unittest.TestCase):
         self.assertEqual(snap.n_sondees, 2)
         self.assertFalse(snap.diagnostic_fiable)
 
-    def test_diagnostic_fiable_avec_trois_sondages(self):
-        # Dès n_sondees >= 3 → diagnostic_fiable = True.
+    def test_diagnostic_non_fiable_avec_trois_sondages(self):
+        # Seuil relevé à 4 (décision Edwin 2026-12) : 3 ne suffisent plus.
         a = Arbre(rayon_tronc_cm=20.0, port_arbre="libre")
         a.sondages.append(Sondage(grade=0, bois_altere_cm=5.0))
         a.sondages.append(Sondage(grade=100, bois_altere_cm=5.0))
         a.sondages.append(Sondage(grade=200, bois_altere_cm=5.0))
         snap = repartition_classes(a)
         self.assertEqual(snap.n_sondees, 3)
+        self.assertFalse(snap.diagnostic_fiable)
+
+    def test_diagnostic_fiable_avec_quatre_sondages(self):
+        # Dès n_sondees >= 4 → diagnostic_fiable = True.
+        a = Arbre(rayon_tronc_cm=20.0, port_arbre="libre")
+        for g in (0, 100, 200, 300):
+            a.sondages.append(Sondage(grade=g, bois_altere_cm=5.0))
+        snap = repartition_classes(a)
+        self.assertEqual(snap.n_sondees, 4)
         self.assertTrue(snap.diagnostic_fiable)
 
     def test_diagnostic_non_fiable_avec_un_seul_sondage(self):
@@ -708,7 +717,7 @@ class RepartitionClassesTests(unittest.TestCase):
         self.assertFalse(snap.diagnostic_fiable)
 
     def test_diagnostic_global_none_si_non_fiable(self):
-        # Verrouille la règle : tant que <3 directions sondées,
+        # Verrouille la règle : tant que <4 directions sondées,
         # diagnostic_global doit renvoyer None pour que les exports
         # (PDF, XLSX, HTML, Tk) n'aient qu'un seul point d'entrée à
         # respecter au lieu de tester diagnostic_fiable à la main.
@@ -723,6 +732,7 @@ class RepartitionClassesTests(unittest.TestCase):
         a.sondages.append(Sondage(grade=0, bois_altere_cm=2.0))
         a.sondages.append(Sondage(grade=100, bois_altere_cm=2.0))
         a.sondages.append(Sondage(grade=200, bois_altere_cm=2.0))
+        a.sondages.append(Sondage(grade=300, bois_altere_cm=2.0))
         snap = repartition_classes(a)
         diag = snap.diagnostic_global
         self.assertIsNotNone(diag)
@@ -823,9 +833,11 @@ class DiagnosticSummaryLinesTests(unittest.TestCase):
         self.assertNotIn("Répartition", joined)
 
     def test_avec_alteration_inclut_classe_globale_et_repartition(self):
-        # 3 sondages : seuil de fiabilité atteint → la répartition et la
+        # 4 sondages : seuil de fiabilité atteint → la répartition et la
         # classe globale sont publiées dans le résumé.
         a = Arbre(rayon_tronc_cm=20.0, port_arbre="libre")
+        a.sondages.append(Sondage(grade=300, bois_sain_cm=2.0,
+                                    bois_altere_cm=18.0))
         a.sondages.append(Sondage(grade=0, bois_sain_cm=2.0,
                                     bois_altere_cm=18.0))
         a.sondages.append(Sondage(grade=100, bois_sain_cm=2.0,
@@ -964,7 +976,7 @@ class GenetDiagnosticTests(unittest.TestCase):
 
     def test_mono_brin_coincide_avec_repartition_classes(self):
         a = Arbre(rayon_tronc_cm=20.0, port_arbre="libre")
-        for i, g in enumerate((0, 25, 50)):
+        for i, g in enumerate((0, 25, 50, 75)):
             a.sondages.append(Sondage(numero=i + 1, grade=g,
                                        bois_sain_cm=18.0, bois_altere_cm=2.0))
         gd = genet_diagnostic(a)
@@ -997,7 +1009,8 @@ class GenetDiagnosticTests(unittest.TestCase):
     def test_brin_non_fiable_exclu_de_la_classe_globale(self):
         # Un brin à 1 sondage très altéré ne doit PAS déclasser le genet.
         a = Arbre(port_arbre="libre", brins=[
-            self._brin(20.0, [(0, 18.0), (25, 18.0), (50, 18.0)]),
+            self._brin(20.0, [(0, 18.0), (25, 18.0), (50, 18.0),
+                              (75, 18.0)]),
             Brin(rayon_tronc_cm=20.0, sondages=[
                 Sondage(grade=0, bois_sain_cm=1.0, bois_altere_cm=19.0)]),
         ])
@@ -1025,8 +1038,9 @@ class GenetDiagnosticTests(unittest.TestCase):
 
     def test_genet_summary_cepee_a_un_bloc_par_brin(self):
         a = Arbre(port_arbre="libre", brins=[
-            self._brin(20.0, [(0, 18.0), (25, 18.0), (50, 18.0)]),
-            self._brin(20.0, [(0, 2.0), (25, 2.0), (50, 2.0)]),
+            self._brin(20.0, [(0, 18.0), (25, 18.0), (50, 18.0),
+                              (75, 18.0)]),
+            self._brin(20.0, [(0, 2.0), (25, 2.0), (50, 2.0), (75, 2.0)]),
         ])
         a._relabel_brins()
         txt = "\n".join(genet_summary_lines(a))
@@ -1188,12 +1202,12 @@ class GenetDiagnosticTests(unittest.TestCase):
 
     def test_arbre_compare_summary_mono(self):
         a = Arbre(numero_arbre="1", rayon_tronc_cm=20.0, port_arbre="libre")
-        for g in (0, 100, 200):
+        for g in (0, 100, 200, 300):
             a.sondages.append(Sondage(grade=g, bois_sain_cm=20.0,
                                        bois_altere_cm=0.0))
         s = arbre_compare_summary(a)
         self.assertEqual(s.classe, "Vert")
-        self.assertEqual(s.n_sondees, 3)
+        self.assertEqual(s.n_sondees, 4)
         self.assertEqual(s.rayon_cm, 20.0)
         self.assertTrue(s.fiable)
         self.assertIsNotNone(s.tR_min_pct)
@@ -1203,7 +1217,7 @@ class GenetDiagnosticTests(unittest.TestCase):
         a.sondages.append(Sondage(grade=0, bois_sain_cm=20.0,
                                    bois_altere_cm=0.0))
         s = arbre_compare_summary(a)
-        self.assertIsNone(s.classe)        # < 3 sondages → non publié
+        self.assertIsNone(s.classe)        # < 4 sondages → non publié
         self.assertFalse(s.fiable)
 
     def test_synthese_porte_la_preconisation_au_niveau_genet(self):

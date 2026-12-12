@@ -82,7 +82,7 @@ class DiagnosticSnapshot:
     - l'état de l'extrapolation (`n_sondees`, `diagnostic_fiable`,
       `extrapolation_text`).
 
-    `diagnostic_fiable` est True à partir de **3 directions sondées**
+    `diagnostic_fiable` est True à partir de **4 directions sondées**
     (seuil, aligné sur la pastille d'état verte de la
     liste d'arbres et le footer « X/N arbres fiables »). En-dessous,
     `classe_globale` et `tR_min` reposent sur trop peu de mesures
@@ -113,7 +113,7 @@ class DiagnosticSnapshot:
     n_sondees: int
     diagnostic_fiable: bool
     extrapolation_text: str
-    # ≥ 3 sondages mais un secteur > `COUVERTURE_ECART_MAX_GRADES` sans
+    # ≥ 4 sondages mais un secteur > `COUVERTURE_ECART_MAX_GRADES` sans
     # aucun sondage : la classe reste publiée, mais une altération pourrait
     # se cacher dans ce secteur (cf. `couverture_insuffisante`).
     couverture_insuffisante: bool = False
@@ -133,7 +133,7 @@ class DiagnosticSnapshot:
     def diagnostic_global(self) -> Optional[Tuple[float, str]]:
         """`(tR_min, classe_globale)` si publiable, `None` sinon.
 
-        Encapsule la règle « pas de diagnostic global si <3 sondages » :
+        Encapsule la règle « pas de diagnostic global si <4 sondages » :
         chaque consommateur (fiche PDF, XLSX, HTML, diagnostic Tk) doit
         appeler cette propriété plutôt que de lire `tR_min` /
         `classe_globale` puis tester `diagnostic_fiable` à la main —
@@ -388,7 +388,7 @@ def extrapolation_summary_text(arbre: "Section") -> str:
     """Phrase de couverture de sondage pour la fiche PDF : « N/16 directions
     sondées ». Chaîne vide si aucun sondage (le diagnostic affiche déjà
     « aucune altération »). L'écart angulaire entre voisins, peu parlant pour
-    la lecture du diagnostic, n'est plus affiché ; la fiabilité (< 3 sondages)
+    la lecture du diagnostic, n'est plus affiché ; la fiabilité (< 4 sondages)
     est signalée séparément par l'avertissement dédié."""
     n = extrapolation_summary(arbre)["n_sondees"]
     if n == 0:
@@ -401,18 +401,22 @@ def extrapolation_summary_text(arbre: "Section") -> str:
 # Plus grand secteur (gr) sans sondage au-delà duquel la couverture du
 # pourtour est jugée insuffisante : 200 gr = 180° (un demi-tour). Simple
 # **avertissement** (décision d'Edwin, 2026-10-28) : la classe reste publiée
-# dès 3 sondages, rien n'est masqué.
+# dès 4 sondages, rien n'est masqué.
+#: Nombre minimal de directions sondées pour un diagnostic fiable
+#: (décision Edwin 2026-12 : 4, auparavant 3).
+SONDAGES_MIN_FIABLE = 4
+
 COUVERTURE_ECART_MAX_GRADES = 200
 
 
 def couverture_insuffisante(arbre: "Section") -> bool:
-    """Vrai si le diagnostic est publiable (≥ 3 directions sondées) mais
-    qu'un secteur de plus de 180° n'a aucun sondage (3 sondages adjacents,
+    """Vrai si le diagnostic est publiable (≥ 4 directions sondées) mais
+    qu'un secteur de plus de 180° n'a aucun sondage (4 sondages adjacents,
     par exemple) : la cavité y est extrapolée, jamais mesurée, et une
-    altération pourrait y échapper. Sous 3 sondages, c'est déjà
+    altération pourrait y échapper. Sous 4 sondages, c'est déjà
     « non fiable » : pas d'avertissement supplémentaire."""
     info = extrapolation_summary(arbre)
-    return (info["n_sondees"] >= 3
+    return (info["n_sondees"] >= SONDAGES_MIN_FIABLE
             and info["ecart_max_grades"] > COUVERTURE_ECART_MAX_GRADES)
 
 
@@ -496,7 +500,7 @@ def repartition_classes_brin(section: "Section", port: str) -> DiagnosticSnapsho
     else:
         classe_pire = "Vert"
 
-    # Fiabilité : seuil fixé à 3 directions sondées
+    # Fiabilité : seuil fixé à 4 directions sondées
     # minimum (aligné sur la pastille verte et le footer de la liste
     # d'arbres). En-dessous, trop peu de mesures réelles sur le pourtour :
     # les directions non sondées sont extrapolées (≥2) ou supposées
@@ -514,7 +518,7 @@ def repartition_classes_brin(section: "Section", port: str) -> DiagnosticSnapsho
         classe_globale=classe_globale,
         classe_pire=classe_pire,
         n_sondees=n_sondees,
-        diagnostic_fiable=n_sondees >= 3,
+        diagnostic_fiable=n_sondees >= SONDAGES_MIN_FIABLE,
         extrapolation_text=extrapolation_summary_text(arbre),
         couverture_insuffisante=couverture_insuffisante(arbre),
     )
@@ -544,14 +548,14 @@ class BrinDiagnostic(NamedTuple):
     """Diagnostic d'un brin dans le contexte d'un genet."""
     label: str                      # « a », « b », … ("" si genet mono-caule)
     snapshot: DiagnosticSnapshot    # diagnostic complet du brin
-    fiable: bool                    # rayon défini ET ≥ 3 directions sondées
+    fiable: bool                    # rayon défini ET ≥ 4 directions sondées
 
 
 class GenetDiagnostic(NamedTuple):
     """Diagnostic agrégé d'un genet (cépée) : un snapshot par brin + la
     synthèse pire-brin.
 
-    `classe_globale` = pire classe parmi les brins **fiables** (≥ 3 sondages
+    `classe_globale` = pire classe parmi les brins **fiables** (≥ 4 sondages
     ET rayon défini) ; `None` si aucun brin n'est fiable. `fiable` = au moins
     un brin fiable (le genet a alors une classe publiable). Règle métier :
     un brin non fiable est **rapporté** (dans `brins`) mais n'entre PAS dans
@@ -640,7 +644,7 @@ def _section_summary_tagged(section: "Section", port: str, titre: str, *,
         return lignes
 
     # Direction critique = mesure réelle → montrée même en diagnostic non
-    # fiable (< 3 sondages) ; quand le diagnostic global est publiable, il
+    # fiable (< 4 sondages) ; quand le diagnostic global est publiable, il
     # est suivi de la classe qui en découle.
     tR_min_txt = (f"t/R minimal : {100*snap.tR_min:.1f} %  "
                   f"({_angle_units.fmt(snap.tR_min_grade)} — {snap.tR_min_dir})")
@@ -651,7 +655,7 @@ def _section_summary_tagged(section: "Section", port: str, titre: str, *,
         lignes.append(("", ""))
         lignes.append(
             ("⚠ Diagnostic global indisponible : il faut au moins "
-             "3 directions sondées pour un diagnostic fiable.", "warn"))
+             "4 directions sondées pour un diagnostic fiable.", "warn"))
         return lignes
     _tR_min, classe_globale = diag
 
@@ -701,7 +705,7 @@ def genet_summary_tagged(arbre: "Arbre") -> "List[Tuple[str, str]]":
     else:
         lignes.append(
             ("⚠ Classe indisponible : aucun brin avec au moins "
-             "3 directions sondées.", "warn"))
+             "4 directions sondées.", "warn"))
     lignes.append(("", ""))
     for b in arbre.brins:
         lbl = b.label or "?"
@@ -730,17 +734,17 @@ class MissionSynthesisRow(NamedTuple):
 
     Champs masqués (`None`) selon la règle métier de fiabilité :
     - `classe_globale` = `None` si le diagnostic global n'est pas publiable
-      (rayon nul, ou < 3 directions sondées — cf.
+      (rayon nul, ou < 4 directions sondées — cf.
       `DiagnosticSnapshot.diagnostic_global`).
     - `tR_min_pct` = t/R minimal (100 % si aucune altération) ; `None`
       seulement sans mesure exploitable (rayon nul ou aucun sondage). Mesure
-      réelle : renseigné même quand la classe est masquée (< 3 sondages).
+      réelle : renseigné même quand la classe est masquée (< 4 sondages).
     - `crit_grade` = `None` s'il n'y a aucune altération saisie : pas de
       « direction critique » pertinente.
 
-    `fiable` rappelle l'état de fiabilité (≥ 3 sondages) pour que les
+    `fiable` rappelle l'état de fiabilité (≥ 4 sondages) pour que les
     consommateurs puissent afficher « Non fiable » plutôt qu'un simple
-    tiret quand l'arbre a 1-2 sondages.
+    tiret quand l'arbre a 1 à 3 sondages.
     """
     numero: str
     essence: str
@@ -772,7 +776,7 @@ def _synthesis_row_for_section(numero: str, essence: str, port: str,
                                section: "Section", brin_label: str = ""
                                ) -> MissionSynthesisRow:
     """Ligne de synthèse pour une **section** (brin) : t/R minimal, classe,
-    direction critique, en respectant le masquage < 3 sondages."""
+    direction critique, en respectant le masquage < 4 sondages."""
     n = len([s for s in section.sondages if s.grade in GRADES])
     if section.rayon_tronc_cm <= 0 or n == 0:
         return MissionSynthesisRow(
@@ -853,7 +857,7 @@ def mission_synthesis_rows(chantier: "Chantier", *,
     Un genet **mono-caule** = une ligne (comportement historique). Une
     **cépée** = une ligne de tête (classe globale = pire brin) suivie d'une
     sous-ligne par brin (`brin_label` renseigné). Fonction pure ; respecte
-    la règle « pas de diagnostic global < 3 sondages ». Source unique des
+    la règle « pas de diagnostic global < 4 sondages ». Source unique des
     exports de synthèse (XLSX/CSV) et de tout récap à l'écran.
 
     Si `trier_par_urgence=True`, les lignes sont triées par urgence
@@ -1089,7 +1093,7 @@ def mission_completeness_warnings(chantier: "Chantier") -> list[str]:
     Catégories vérifiées :
     - Arbres sans rayon (Ø non saisi → diagnostic impossible)
     - Arbres sans aucun sondage
-    - Arbres avec 1-2 sondages (diagnostic non fiable, < 3)
+    - Arbres avec 1 à 3 sondages (diagnostic non fiable, < 4)
     - Arbres sans urgence renseignée (préconisation incomplète)
     """
     arbres = chantier.arbres
@@ -1117,11 +1121,11 @@ def mission_completeness_warnings(chantier: "Chantier") -> list[str]:
             f": {_nums(sans_sondage)}")
 
     non_fiable = [a for a in arbres
-                  if 0 < sum(len(b.sondages) for b in a.brins) < 3
+                  if 0 < sum(len(b.sondages) for b in a.brins) < SONDAGES_MIN_FIABLE
                   and a.rayon_tronc_cm > 0]
     if non_fiable:
         warnings.append(
-            f"{len(non_fiable)} arbre(s) avec moins de 3 sondages "
+            f"{len(non_fiable)} arbre(s) avec moins de 4 sondages "
             f"(diagnostic non fiable) : {_nums(non_fiable)}")
 
     sans_urgence = [a for a in arbres if not a.urgence]

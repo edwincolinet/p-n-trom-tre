@@ -288,7 +288,7 @@ class Campagne(NamedTuple):
 
 class Etat(NamedTuple):
     """État mécanique à une date. `classe`/`tR_min_pct` = `None` tant que le
-    diagnostic n'est pas publiable (< 3 sondages)."""
+    diagnostic n'est pas publiable (< 4 sondages)."""
     classe: Optional[str]
     tR_min_pct: Optional[float]
 

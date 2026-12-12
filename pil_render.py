@@ -50,11 +50,13 @@ from geometry import (
     cerne_radii_px,
     contour_polygon,
     degradation_externe_outline,
+    hachures,
     radial_ruler_data,
     radial_ruler_grade,
     ring_polygon_points,
     tick_endpoints,
 )
+from model import NATURE_CAVITE, NATURE_DEGRADE
 from palette import (
     COLOR_BARK,
     COLOR_BARK_LIGHT,
@@ -63,6 +65,8 @@ from palette import (
     COLOR_CERNE,
     COLOR_INK,
     COLOR_MUTED,
+    COLOR_NON_MESURE,
+    COLOR_NON_MESURE_TRAIT,
     COLOR_PANEL,
     COLOR_PROFIL_INCONNU,
     COLOR_RENDER_ACCENT,
@@ -71,6 +75,12 @@ from palette import (
     COLOR_WOOD,
     COULEUR_CLASSE,
     COULEUR_NATURE_PROFIL,
+)
+from reconstruction import (
+    NON_MESURE,
+    a_reconstituer,
+    polygones_px,
+    zones_par_categorie,
 )
 
 try:
@@ -104,6 +114,8 @@ N_CERNES = 8
 SONDAGE_INSET_PX = 18         # début de flèche / centre pastille
 CARDINALES_OFFSET_PX = 45     # lettres N/NE/E/SE/S/SO/O/NO
 TICK_LEN_PX = 12              # tirets de graduation des 16 grades
+HACHURE_PAS_PX = 14           # dégradation reconstituée (étape 5)
+HACHURE_TRAIT_PX = 3
 BULLET_RADIUS_PX = 22         # rayon de la pastille numérotée
 
 # Échantillonnage du polygone d'altération (segments Catmull-Rom).
@@ -352,7 +364,10 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
     _pil_draw_bois_sain(d, brin, cx, cy, R, scale)
     if show_cernes:
         _pil_draw_cernes(d, brin, cx, cy, R, scale)
-    _pil_draw_cavite(d, brin, cx, cy, scale)
+    if detail_profils() and a_reconstituer(brin):
+        _pil_draw_reconstitution(d, brin, cx, cy, scale)
+    else:
+        _pil_draw_cavite(d, brin, cx, cy, scale)
     _pil_draw_ecorce(d, brin, cx, cy, R, ep, R_ext, scale)
     # Dégradations EN DERNIER des couches de surface (cf. CLAUDE.md).
     _pil_draw_degradations(d, brin, cx, cy, ep, scale, cals)
@@ -642,6 +657,28 @@ def _pil_draw_cavite(d: "ImageDraw.ImageDraw", brin: "Brin",
     d.polygon(smooth, fill=COLOR_ROT, outline=None)
 
 
+def _pil_draw_reconstitution(d: "ImageDraw.ImageDraw", brin: "Brin",
+                             cx: float, cy: float, scale: float) -> None:
+    """Zones reconstituées entre les sondages (étape 5), à la place de la
+    cavité calculée depuis les seules PRBS : bois dégradé (COLOR_ROT) et
+    cavité (COLOR_CAVITE) pleins, partie non mesurée hachurée par-dessus."""
+    zones = zones_par_categorie(brin)
+    rot = brin.rotation_grades
+    for cat, couleur in ((NATURE_DEGRADE, COLOR_ROT),
+                         (NATURE_CAVITE, COLOR_CAVITE)):
+        for poly in polygones_px(zones[cat], cx, cy, scale,
+                                 rotation_grades=rot):
+            d.polygon(poly, fill=couleur, outline=None)
+    polys = polygones_px(zones[NON_MESURE], cx, cy, scale,
+                         rotation_grades=rot)
+    for poly in polys:
+        d.polygon(poly, fill=COLOR_NON_MESURE, outline=None)
+    for poly in polys:
+        for p, q in hachures(poly, HACHURE_PAS_PX):
+            d.line([p, q], fill=COLOR_NON_MESURE_TRAIT,
+                   width=HACHURE_TRAIT_PX)
+
+
 def _pil_draw_ecorce(d: "ImageDraw.ImageDraw", brin: "Brin",
                      cx: float, cy: float,
                      R: float, ep: float, R_ext: float,
@@ -891,16 +928,31 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
         if any(deg.recouverte for deg in arbre.degradations_externes):
             items.append((f"solid:{COLOR_CAL}", "Cal"))
         # Profils importés (.rgp) : seules les natures sans équivalent
-        # déjà légendé (cavité, tronçon non reconnu), et seulement si les
-        # sondages sont dessinés (`show_profils`, défaut = `show_sondage_item`).
-        if (show_sondage_item if show_profils is None else show_profils) \
-                and detail_profils():
+        # déjà légendé (cavité, tronçon non reconnu). Les bandes ne sont
+        # légendées que si les sondages sont dessinés (`show_profils`,
+        # défaut = `show_sondage_item`) ; les zones reconstituées (étape 5)
+        # le sont dès qu'elles sont dessinées, comme la cavité classique.
+        if detail_profils():
+            bandes = (show_sondage_item if show_profils is None
+                      else show_profils)
             natures = {sg.nature for s in arbre.sondages
-                       for sg in getattr(s, "profil", ())}
-            if "degrade" in natures and not has_decay:
+                       for sg in getattr(s, "profil", ())} if bandes else set()
+            brins = getattr(arbre, "brins", None) or [arbre]
+            zones = [zones_par_categorie(b) for b in brins
+                     if a_reconstituer(b)]
+            deg = "degrade" in natures or any(z[NATURE_DEGRADE]
+                                              for z in zones)
+            if zones and not deg and not arbre.degradations_externes:
+                # Reconstitution sans bois dégradé (cavité seule, par
+                # exemple) : pas de « Bois dégradé » hérité des PRBS.
+                items = [it for it in items if it[0] != "rot"]
+            elif deg and not has_decay:
                 items.insert(1, ("rot", "Bois dégradé"))
-            if "cavite" in natures:
+            if "cavite" in natures or any(z[NATURE_CAVITE] for z in zones):
                 items.append((f"solid:{COLOR_CAVITE}", "Cavité"))
+            if any(z[NON_MESURE] for z in zones):
+                items.append((f"hatch:{COLOR_NON_MESURE}:"
+                              f"{COLOR_NON_MESURE_TRAIT}", "Non mesuré"))
             if "non_reconnu" in natures:
                 items.append((f"solid:{COLOR_PROFIL_INCONNU}",
                               "Tronçon non reconnu"))
@@ -918,19 +970,31 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
         bbox = d.textbbox((0, 0), txt, font=font)
         return float(bbox[2] - bbox[0])
 
-    item_widths = [swatch_w + 8 + text_w(label, item_font)
-                   for _, label in items]
-    classes_w: float = 0.0
-    if classes:
-        classes_w = text_w(classes_prefix, bold_font) + 12
-        for label, _ in classes:
-            classes_w += 2 * r_p + 6 + text_w(label, item_font) + 14
-        classes_w -= 14  # pas de gap après le dernier
-
     gap = max(22, int(width * 0.018))
-    total_w = sum(item_widths) + gap * max(0, len(items) - 1)
-    if classes:
-        total_w += gap + classes_w
+    taille = item_size
+    while True:
+        item_widths = [swatch_w + 8 + text_w(label, item_font)
+                       for _, label in items]
+        classes_w: float = 0.0
+        if classes:
+            classes_w = text_w(classes_prefix, bold_font) + 12
+            for label, _ in classes:
+                classes_w += 2 * r_p + 6 + text_w(label, item_font) + 14
+            classes_w -= 14  # pas de gap après le dernier
+        total_w = sum(item_widths) + gap * max(0, len(items) - 1)
+        if classes:
+            total_w += gap + classes_w
+        # Trop d'éléments pour la largeur (profils importés : cavité, non
+        # mesuré…) : on resserre, puis on réduit le texte — jamais tronqué.
+        # Sans débordement, rien ne change (goldens intacts).
+        if total_w <= width - 40 or taille <= 10:
+            break
+        if gap > 12:
+            gap = 12
+        else:
+            taille -= 1
+            item_font = font_fn(taille, "sans")
+            bold_font = font_fn(taille, "sans_bold")
 
     x_cur = max(20, (width - total_w) // 2)
     sw_top = y_top + (item_size - swatch_h) // 2 + 2  # alignement vertical

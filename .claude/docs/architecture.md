@@ -162,12 +162,12 @@ genet-level étant passé explicitement quand il intervient.
   **délègue** au brin courant (compat mono-brin).
   - `snap.diagnostic_global` → `Optional[Tuple[float, str]]` — point
     d'entrée unique ; renvoie `None` (t/R minimal + classe masqués) tant
-    que `diagnostic_fiable` est faux, c.-à-d. **< 3 directions sondées**
+    que `diagnostic_fiable` est faux, c.-à-d. **< 4 directions sondées**
     (seuil métier, découplé du minimum d'extrapolation de la cavité = 2).
   - `snap.par_classe(cls)` — accès indexé par label.
 - **Agrégation cépée** : `genet_diagnostic(arbre)` → `GenetDiagnostic(brins:
   List[BrinDiagnostic], classe_globale, fiable)`. `classe_globale` = **pire
-  classe parmi les brins FIABLES** (rayon + ≥3 sondages) via `pire_classe()`
+  classe parmi les brins FIABLES** (rayon + ≥4 sondages) via `pire_classe()`
   (ordre Rouge > Orange > Vert) ; `None` si aucun brin fiable. `fiable` = au
   moins un brin fiable. Un brin non fiable est rapporté (`BrinDiagnostic`) mais
   n'entre PAS dans la classe globale (décision : **fiabilité par brin**).
@@ -510,7 +510,7 @@ est ignoré. Clic au-delà de l'anneau des cardinales → ignoré.
   (coloré par classe) · Classe (texte coloré) · Compart. (glyphe coloré),
   alternance de lignes, en-tête gelé. Sous le tableau : une ligne
   **Diagnostic** (t/R minimal + classe globale, alignée sur la fiche PDF,
-  masquée si < 3 sondées via `DiagnosticSnapshot.diagnostic_global`), une
+  masquée si < 4 sondées via `DiagnosticSnapshot.diagnostic_global`), une
   légende compartimentation ✓/✗/– puis une légende des classes colorée.
   Verrouillé par `test_diagnostic_et_legendes_du_tableau`.
 - `export_prbs_html(…)` — HTML autonome imprimable, même thème vert.
@@ -771,3 +771,24 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
 - `pane_evolution.py` : onglet Évolution (`EvolutionPane`) et sélecteur
   Actuel/Précédent/Évolution du dessin (`VueDessin`) ;
   `dialogs_campagne.py` : appariement à l'import.
+
+## `reconstruction.py` — zone dégradée reconstituée (pur, étape 5 de l'import .rgp)
+
+- `intervalles_par_direction` : grade → catégorie (`degrade`, `cavite`,
+  `non_mesure`) → intervalles (rayons depuis la moelle). Profil importé ;
+  fond du forage = R_ext − `profondeur_forage_cm` (à défaut, fin du dernier
+  tronçon). Partie du forage au-delà de la moelle → direction opposée sans
+  sondage, ou dont le forage n'atteint pas la moelle (rognée sous son fond) ;
+  le reste entre la couverture de cette traversée et le fond = `non_mesure`.
+  Sondage saisi à la main = dégradé moelle → R − PRBS ; direction saine =
+  listes vides.
+- `zones_par_categorie(section, regle)` : catégorie → polygones (grade,
+  rayon) entre directions voisines renseignées, chaque catégorie interpolée
+  à part ; règles `lineaire` (défaut, appariement par recouvrement,
+  intervalle orphelin éteint à mi-chemin), `pire`, `proche` ; aucun
+  secteur > 200 gr.
+- Rendu : `pil_render._pil_draw_reconstitution` / `SectionCanvas._draw_reconstitution`
+  remplacent la cavité « étoile » quand `a_reconstituer` et
+  `diagnostic.detail_profils()` : dégradé puis cavité pleins, non mesuré
+  hachuré par-dessus (`geometry.hachures`).
+- Le diagnostic n'en lit rien (règles multi-tronçons = étape 6).

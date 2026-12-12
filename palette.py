@@ -108,6 +108,11 @@ COLOR_SOND       = "#1F3A8A"
 # 2026-12-12) ; un tronçon au libellé non reconnu reste gris neutre.
 COLOR_CAVITE     = "#6B3FA0"
 COLOR_PROFIL_INCONNU = "#9A9A9A"
+# Partie non mesurée d'une section reconstituée (étape 5 : forage arrêté
+# avant la moelle, rien en face) : fond blanc hachuré d'encre — ni du bois
+# sain (beige), ni du bois dégradé (quasi-noir). Décision Edwin 2026-12.
+COLOR_NON_MESURE = "#FFFFFF"
+COLOR_NON_MESURE_TRAIT = COLOR_INK
 # Nature d'un tronçon (`model.NATURES_PROFIL`, testé) → couleur de bande.
 COULEUR_NATURE_PROFIL = {
     "ecorce": COLOR_BARK,

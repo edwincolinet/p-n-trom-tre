@@ -43,6 +43,7 @@ photo_paths.py         ← résolution CONFINÉE des chemins de photos (jail mis
 angle_units.py         ← unité d'affichage des angles grades/degrés (pur ; le modèle reste en grades)
 import_rgp.py          ← lecture des mesures IML .rgp analysées dans PD-Tools Pro (segments, noms, tri REF/sans analyse/doublons, direction, hauteur ; pur, étape 1 de l'import)
 import_sondages.py     ← conversion profil .rgp → sondage/écorce/dégradation 1 direction, contrôles bloquants, écriture dans la mission (pur, étape 2)
+reconstruction.py      ← bois dégradé / cavité / non mesuré reconstitués entre sondages à partir des profils importés (dessin seulement, pur, étape 5)
 dialogs_import.py      ← dialogue de vérification de l'import .rgp (unité, directions, noms, hauteurs, Ø sur écorce par arbre)
 section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
@@ -138,7 +139,7 @@ geometry.py + bareme.py   (stdlib)
    ↑
 model.py + palette.py + ods_writer.py + angle_units.py + import_rgp.py + tooltip.py + aide_repliable.py + app_recent.py + app_settings.py + ui_fonts.py + icons.py + chrome_icons.py + photo_paths.py
    ↑
-diagnostic.py
+diagnostic.py + reconstruction.py (model + geometry)
    ↑
 evolution.py (dépend aussi de dialogs_shared.py pour les dates — sans Tk) ; campagnes.py au-dessus de lui
    ↑
@@ -187,7 +188,7 @@ penetrometre.py  (Tk + main) ← undo.py
   Cépée : `ajouter_brin`/`supprimer_brin`, rendu par `geometry.brins_layout`
   (mono-brin = chemin verbatim → goldens intacts), **une échelle radiale par
   brin**, diagnostic `genet_diagnostic` = **pire classe parmi les brins fiables**
-  (rayon + ≥ 3 sondages). Brin courant : `App._current_brin()` ; les onglets
+  (rayon + ≥ 4 sondages). Brin courant : `App._current_brin()` ; les onglets
   Sondages/Dégradations et la géométrie d'Identification éditent le
   brin courant, l'identité reste genet. Rotation d'un brin = purement visuelle
   (le diagnostic ne change pas). Détail et plan : `.claude/docs/archives/cepees-plan.md`.
@@ -213,8 +214,8 @@ penetrometre.py  (Tk + main) ← undo.py
   la forme réelle de la section. Un fichier antérieur n'est pas migré en Ø
   local (ça changerait t/R et classe) : `persistence._contreforts_en_texte`
   recopie ses contreforts à la fin de `Arbre.commentaire`.
-- **Diagnostic non fiable si < 3 sondages** → exports masquent t/R minimal +
-  classe. **Couverture angulaire** : ≥ 3 sondages mais un secteur > 180° sans
+- **Diagnostic non fiable si < 4 sondages** → exports masquent t/R minimal +
+  classe. **Couverture angulaire** : ≥ 4 sondages mais un secteur > 180° sans
   sondage → classe publiée + **avertissement non bloquant**
   (`diagnostic.couverture_insuffisante`).
 - **Dégradations externes** consomment du bois sain : `PRBS_ajustée = sain −
@@ -249,6 +250,21 @@ penetrometre.py  (Tk + main) ← undo.py
   « Sondage » seulement s'il reste une flèche (`pil_render.a_des_fleches`,
   fiche, PNG et évolution). Sans
   profil ⟹ rien de dessiné (goldens intacts).
+  **Reconstitution** (étape 5, `reconstruction.py`) : section portant ≥ 1
+  profil + détail coché ⟹ la cavité « étoile » issue des PRBS est remplacée
+  par les zones reconstituées, **par catégorie** (`reconstruction.CATEGORIES`) :
+  bois dégradé (`COLOR_ROT`) et cavité (`COLOR_CAVITE`) pleins, jamais
+  fusionnés ; « Non mesuré » (`COLOR_NON_MESURE` hachuré d'encre,
+  `geometry.hachures`, dessiné par-dessus) entre le fond d'un forage arrêté
+  avant la moelle et ce qu'en dit le sondage opposé. Traversée de la moelle :
+  la partie d'un forage passée au-delà renseigne la direction opposée si elle
+  n'a pas de sondage OU si le sien n'atteint pas la moelle (alors seulement
+  sous son fond). Saisie manuelle = moelle → R − PRBS. Règle `REGLE_DEFAUT`
+  (linéaire, choix Edwin ; un intervalle vu d'un seul côté s'éteint à
+  mi-chemin), aucun secteur > 200 gr reconstitué. Légende : « Cavité » et
+  « Non mesuré » dès qu'ils sont dessinés (même sondages masqués), jamais de
+  « Bois dégradé » hérité des PRBS si la reconstitution n'en contient pas ;
+  légende PIL resserrée puis réduite si elle déborde (jamais tronquée). Dessin seulement : le diagnostic n'en lit rien.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.
@@ -325,7 +341,7 @@ penetrometre.py  (Tk + main) ← undo.py
   `<Escape>` annule, focus initial sur le 1er champ.
 - **ttk** : workaround bpo-36468 (`app_style._fixed_map`) pour que les tags
   `Treeview` colorent les lignes ; contraste des cases à cocher via `s.map`.
-- **Liste d'arbres** : État `○ ◐ ●` (≥ 3 sondages), Risque Vert/Orange/Rouge
+- **Liste d'arbres** : État `○ ◐ ●` (≥ 4 sondages), Risque Vert/Orange/Rouge
   (`—` si non fiable), couleur de ligne = classe de risque seule. Filtres cumulés
   (ET) qui ne font que **masquer** (`iid = a{index}` stable, footer sur toute la
   mission). Vert/Orange/Rouge et niveaux d'urgence restent en français partout.
@@ -344,7 +360,7 @@ penetrometre.py  (Tk + main) ← undo.py
   dessin de section et légende en raster collé ; unité = 1 px @150 DPI ; **ni ⚠
   ni emoji** (▲). Pas de golden pixel (smoke tests).
 - **Exports XLSX ↔ HTML ↔ ODS** : garder les trois **alignés** (même contenu, 9 colonnes,
-  ligne Diagnostic masquée si < 3 sondées) ; colonne **PRBS = mesure brute**,
+  ligne Diagnostic masquée si < 4 sondées) ; colonne **PRBS = mesure brute**,
   **t/R = ajusté** de la dégradation externe. Parité testée dans
   `tests/test_export.py` (XLSX↔HTML) et `tests/test_export_ods.py` (XLSX↔ODS).
 - **Autres** : comparaison inter-missions (calcul `diagnostic_comparaison`, rendu
@@ -382,7 +398,7 @@ venv/bin/python -m mypy bareme.py geometry.py palette.py model.py diagnostic.py 
   penetrometre.py photo_gallery.py \
   dialogs_settings.py dialogs_shared.py i18n.py bareme_store.py \
   template_store.py update_checker.py profil_cabinet.py photo_paths.py icons.py chrome_icons.py \
-  import_rgp.py import_sondages.py dialogs_import.py
+  import_rgp.py import_sondages.py dialogs_import.py reconstruction.py
 ```
 
 > NB mypy : la liste ci-dessus passe **proprement (exit 0)** sous mypy

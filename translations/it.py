@@ -845,7 +845,7 @@ TRANSLATIONS = {
     "Dans 30 jours":                      "Entro 30 giorni",
     "Dans 90 jours":                      "Entro 90 giorni",
     "Sans échéance":                      "Senza scadenza",
-    "Complets (≥3 sondages)":             "Completi (≥3 sondaggi)",
+    "Complets (≥4 sondages)":             "Completi (≥4 sondaggi)",
     "Incomplets":                         "Incompleti",
 
     "Photos":                             "Foto",
@@ -1011,10 +1011,10 @@ TRANSLATIONS = {
         "diametri e sondaggi invece di reinserire tutto, e funge "
         "da riferimento.",
     "Sélectionne le prochain arbre au diagnostic "
-    "non fiable (rayon manquant ou < 3 sondages), "
+    "non fiable (rayon manquant ou < 4 sondages), "
     "en bouclant. Vide les filtres si besoin.":
         "Seleziona il prossimo albero con diagnosi non affidabile "
-        "(raggio mancante o < 3 sondaggi), in modo ciclico. "
+        "(raggio mancante o < 4 sondaggi), in modo ciclico. "
         "Svuota i filtri se necessario.",
     'Diamètre sur écorce (cm)':
         'Diametro sopra la corteccia (cm)',

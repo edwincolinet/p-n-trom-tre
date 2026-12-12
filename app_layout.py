@@ -455,7 +455,7 @@ class LayoutMixin(_MixinBase):
         self.tree_arbres.tag_configure("etat_partiel", foreground=COLOR_MUTED)
         self.tree_arbres.tag_configure("etat_ok",
                                         foreground="#1A5A2A")
-        # Arbre au diagnostic fiable (≥3 sondages) : ligne colorée selon la
+        # Arbre au diagnostic fiable (≥4 sondages) : ligne colorée selon la
         # CLASSE DE RISQUE globale (cf. _arbre_etat) — repérage du risque
         # dans la liste sans ouvrir l'onglet Diagnostic, doublé du mot.
         self.tree_arbres.tag_configure("etat_ok_vert",
@@ -528,7 +528,7 @@ class LayoutMixin(_MixinBase):
             command=self.action_next_a_finir)
         btn_afinir.pack(side="bottom", anchor="w", pady=(4, 0))
         Tooltip(btn_afinir, _("Sélectionne le prochain arbre au diagnostic "
-                            "non fiable (rayon manquant ou < 3 sondages), "
+                            "non fiable (rayon manquant ou < 4 sondages), "
                             "en bouclant. Vide les filtres si besoin."))
 
         # Footer = vue de triage macro (répartition rouge/orange/vert/à

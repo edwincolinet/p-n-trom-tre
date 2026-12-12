@@ -25,6 +25,7 @@ from typing import Any, Optional, Protocol, Tuple
 from campagnes import cals
 from diagnostic import (
     compute_alteration_par_grade,
+    detail_profils,
     profil_render_data,
     sondage_render_data,
 )
@@ -38,19 +39,30 @@ from geometry import (
     cerne_radii_px,
     contour_polygon,
     degradation_externe_outline,
+    hachures,
     radial_ruler_data,
     radial_ruler_grade,
     ring_polygon_points,
     tick_endpoints,
 )
-from model import Arbre, Brin, DegradationExterne, Sondage
+from model import (
+    NATURE_CAVITE,
+    NATURE_DEGRADE,
+    Arbre,
+    Brin,
+    DegradationExterne,
+    Sondage,
+)
 from palette import (
     COLOR_BARK,
     COLOR_BARK_LIGHT,
     COLOR_CAL,
+    COLOR_CAVITE,
     COLOR_CERNE,
     COLOR_INK,
     COLOR_MUTED,
+    COLOR_NON_MESURE,
+    COLOR_NON_MESURE_TRAIT,
     COLOR_PANEL,
     COLOR_PROFIL_INCONNU,
     COLOR_RENDER_ACCENT,
@@ -60,6 +72,12 @@ from palette import (
     COLOR_WOOD,
     COULEUR_CLASSE,
     COULEUR_NATURE_PROFIL,
+)
+from reconstruction import (
+    NON_MESURE,
+    a_reconstituer,
+    polygones_px,
+    zones_par_categorie,
 )
 from ui_fonts import family_body, family_title, font
 
@@ -520,7 +538,10 @@ class SectionCanvas(tk.Canvas):
         self._draw_bois_sain(brin, cx, cy, R, scale)
         if self.show_cernes:
             self._draw_cernes(brin, cx, cy, R, scale)
-        self._draw_cavite(brin, cx, cy, scale)
+        if detail_profils() and a_reconstituer(brin):
+            self._draw_reconstitution(brin, cx, cy, scale)
+        else:
+            self._draw_cavite(brin, cx, cy, scale)
         self._draw_ecorce(brin, cx, cy, R, ep, scale)
         # Dégradations externes EN DERNIER (cf. CLAUDE.md).
         cal_par_deg = cals(self.arbre, brin) if self.arbre else {}
@@ -773,6 +794,28 @@ class SectionCanvas(tk.Canvas):
         # elles se rejoignent.
         self.create_polygon(*flat, fill=COLOR_ROT,
                             outline="", smooth=False)
+
+    def _draw_reconstitution(self, brin: "Brin", cx: float, cy: float,
+                             scale: float) -> None:
+        """Pendant de `pil_render._pil_draw_reconstitution` : bois dégradé
+        et cavité pleins, partie non mesurée hachurée par-dessus."""
+        zones = zones_par_categorie(brin)
+        rot = brin.rotation_grades
+        for cat, couleur in ((NATURE_DEGRADE, COLOR_ROT),
+                             (NATURE_CAVITE, COLOR_CAVITE)):
+            for poly in polygones_px(zones[cat], cx, cy, scale,
+                                     rotation_grades=rot):
+                self.create_polygon(*[c for p in poly for c in p],
+                                    fill=couleur, outline="")
+        polys = polygones_px(zones[NON_MESURE], cx, cy, scale,
+                             rotation_grades=rot)
+        for poly in polys:
+            self.create_polygon(*[c for p in poly for c in p],
+                                fill=COLOR_NON_MESURE, outline="")
+        for poly in polys:
+            for p, q in hachures(poly, 8):
+                self.create_line(*p, *q, fill=COLOR_NON_MESURE_TRAIT,
+                                 width=1)
 
     def _draw_ecorce(self, brin: "Brin", cx: float, cy: float, R: float,
                      ep: float, scale: float) -> None:
