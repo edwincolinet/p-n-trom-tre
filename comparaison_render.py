@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any, List, Optional, Tuple
 
 import angle_units
 from campagnes import cal_depuis
+from diagnostic import detail_profils
 from diagnostic_comparaison import (
     comparaison_par_brin,
     evolution_degradation,
@@ -33,6 +34,7 @@ from geometry import (
 from i18n import _
 from palette import (
     COLOR_BARK,
+    COLOR_CAVITE,
     COLOR_MUTED,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
@@ -49,6 +51,7 @@ from pil_render import (
     _pil_draw_ticks,
     _pil_load_fonts,
     _titre_y,
+    a_des_fleches,
     render_arbre_to_pil_image,
 )
 
@@ -410,7 +413,12 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     if show_sondages and cur_b.sondages:
         bullet_r = max(BULLET_RADIUS_PX, int(BULLET_RADIUS_PX * ds))
         _pil_draw_sondages(d, f, cur_b, port, meche, cx, cy, R, scale, bullet_r)
-        presents.add("sondage")
+        if a_des_fleches(cur_b):
+            presents.add("sondage")
+        if detail_profils() and any(sg.nature == "cavite"
+                                    for s in cur_b.sondages
+                                    for sg in getattr(s, "profil", ())):
+            presents.add("cavite")
 
     # Échelle radiale (premier plan, comme la section réelle) : esquive une
     # flèche de sondage seulement si `show_sondages` (sinon plein Est).
@@ -426,6 +434,7 @@ _LEGENDE_EVO = (
     ("degrade", "rot", "Bois dégradé"),
     ("ecorce", "bark", "Écorce"),
     ("sondage", "arrow", "Sondage"),
+    ("cavite", f"solid:{COLOR_CAVITE}", "Cavité"),
     ("progression", f"solid:{_ORANGE_HEX}", "Progression"),
     ("recouvrement", f"solid:{_VERT_HEX}", "Recouvrement"),
     ("ecart", "hatch:{}:#{:02X}{:02X}{:02X}".format(_ECART_HEX, *_ECART_TRAIT),

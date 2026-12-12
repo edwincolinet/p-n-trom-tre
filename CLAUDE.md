@@ -245,7 +245,9 @@ penetrometre.py  (Tk + main) ← undo.py
   (`diagnostic.set_detail_profils`, état de module comme `angle_units`,
   suivi par écran et exports ; décoché ⟹ flèche classique) ; pastille rangée
   à côté de la bande (`decalage_pastille_px`) pour n'en rien masquer ;
-  légende « Cavité »/« Tronçon non reconnu » seulement si présents. Sans
+  légende « Cavité »/« Tronçon non reconnu » seulement si présents, flèche
+  « Sondage » seulement s'il reste une flèche (`pil_render.a_des_fleches`,
+  fiche, PNG et évolution). Sans
   profil ⟹ rien de dessiné (goldens intacts).
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.

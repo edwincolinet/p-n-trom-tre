@@ -100,6 +100,15 @@ class RenduPilTests(unittest.TestCase):
     def tearDown(self) -> None:
         set_detail_profils(True)
 
+    def test_fleche_legendee_seulement_si_dessinee(self) -> None:
+        from pil_render import a_des_fleches
+        a = _arbre()
+        self.assertTrue(a_des_fleches(a))           # n° 2 sans profil
+        a.brins[0].sondages = a.brins[0].sondages[:1]
+        self.assertFalse(a_des_fleches(a))          # que des bandes
+        set_detail_profils(False)
+        self.assertTrue(a_des_fleches(a))           # retour aux flèches
+
     def test_fleche_seule_si_detail_desactive(self) -> None:
         from pil_render import render_arbre_to_pil_image
         set_detail_profils(False)

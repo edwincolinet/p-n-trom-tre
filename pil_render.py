@@ -776,6 +776,13 @@ def _pil_draw_sondages(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
         _pil_draw_pastille(d, f, item, r_b, ds_ratio)
 
 
+def a_des_fleches(section: "Arbre | Brin") -> bool:
+    """Au moins un sondage dessiné en flèche (et non en bande de profil) :
+    la flèche ne se légende que s'il en reste une sur la section."""
+    return any(not (detail_profils() and getattr(s, "profil", None))
+               for s in section.sondages)
+
+
 def _pil_draw_pastille(d: "ImageDraw.ImageDraw", f: FontFn,
                        item: "SondageRenderItem", r_b: int,
                        ds_ratio: float) -> None:
@@ -876,7 +883,10 @@ def _draw_horizontal_legend_pil(d: "ImageDraw.ImageDraw", arbre: "Arbre | Brin",
             items.append(("rot", "Bois dégradé"))
         if has_bark:
             items.append(("bark", "Écorce"))
-        if has_sondages and show_sondage_item:
+        # Flèche légendée seulement s'il en reste une sur le dessin : avec
+        # le détail des sondages importés, un sondage à profil est une
+        # bande, pas une flèche.
+        if a_des_fleches(arbre) and show_sondage_item:
             items.append(("arrow", "Sondage"))
         if any(deg.recouverte for deg in arbre.degradations_externes):
             items.append((f"solid:{COLOR_CAL}", "Cal"))
