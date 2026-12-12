@@ -922,6 +922,54 @@ class SondageRenderItem(NamedTuple):
     arrow_end: Tuple[float, float]
     bullet_center: Tuple[float, float]
     classe_color: str
+    # Le sondage porte un profil importé : la bande du profil remplace la
+    # flèche (cf. `profil_render_data`), seule la pastille reste.
+    a_profil: bool = False
+
+
+class ProfilRenderSegment(NamedTuple):
+    """Un tronçon du profil importé, en pixels, le long de la direction."""
+    p0: Tuple[float, float]
+    p1: Tuple[float, float]
+    nature: str
+
+
+def profil_render_data(
+    section: "Section", cx: float, cy: float, scale: float,
+    rotation_grades: float = 0.0,
+) -> List[ProfilRenderSegment]:
+    """Tronçons des profils importés (étape 4 de l'import .rgp), partagés
+    par les renderers Tk et PIL.
+
+    La profondeur d se lit depuis la surface de l'écorce : rayon dessiné =
+    R_ext(direction) − d. Passé la moelle, le rayon devient négatif, ce qui
+    place naturellement le tronçon de l'autre côté (le forage traverse) ;
+    il est arrêté à l'écorce opposée. Inclinaison du forage non corrigée.
+    Aucune incidence sur le diagnostic : dessin seulement.
+    """
+    out: List[ProfilRenderSegment] = []
+    if scale <= 0:
+        return out
+    r_ext_of = getattr(section, "rayon_ext_a_grade", None) \
+        or section.rayon_a_grade
+    for s in section.sondages:
+        profil = getattr(s, "profil", None)
+        if not profil or s.grade not in GRADES:
+            continue
+        r_ext = r_ext_of(s.grade)
+        if r_ext <= 0:
+            continue
+        r_min = -r_ext_of((s.grade + 200) % 400)
+        g = s.grade + rotation_grades
+        for seg in profil:
+            r0 = max(r_min, r_ext - seg.debut_cm)
+            r1 = max(r_min, r_ext - seg.fin_cm)
+            if r0 - r1 <= 1e-9:
+                continue
+            out.append(ProfilRenderSegment(
+                polar_to_xy(cx, cy, scale, r0, g),
+                polar_to_xy(cx, cy, scale, r1, g), seg.nature))
+    return out
 
 
 def sondage_render_data(
@@ -977,6 +1025,7 @@ def sondage_render_data(
             arrow_end=(x_end, y_end),
             bullet_center=(x_ext, y_ext),
             classe_color=col,
+            a_profil=bool(getattr(s, "profil", None)),
         ))
     return items
 

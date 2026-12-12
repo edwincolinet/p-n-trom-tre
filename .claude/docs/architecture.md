@@ -240,6 +240,13 @@ rejoue le lecteur sur une vraie campagne, hors dépôt).
 (`Sondage.profil`, `profondeur_forage_cm`, `profil_source`, cf. `model.py`) ;
 le commentaire « Profil : … » reste pour la lecture humaine.
 
+Étape 4 : `diagnostic.profil_render_data` donne les tronçons en pixels
+(`ProfilRenderSegment`), dessinés par `pil_render._pil_draw_profils` et
+`SectionCanvas._draw_profils` avant les pastilles ; `SondageRenderItem.a_profil`
+supprime la flèche du sondage concerné. Le dessin de la cavité (polygone
+issu des PRBS) n'est pas modifié : la reconstruction depuis les profils est
+l'étape 5.
+
 `dialogs_import.ask_import_rgp` (Tk) n'est qu'une vue éditable de ces objets :
 unité degrés/grades sans défaut, grille des mesures, section Arbres (Ø sur
 écorce, hauteur commune), bouton Importer actif seulement sans blocage parmi
