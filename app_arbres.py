@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Optional
 
 from bareme import CLASSE_ORANGE, CLASSE_ROUGE, CLASSE_VERT
 from campagnes import en_progression
-from diagnostic import genet_diagnostic
+from diagnostic import SONDAGES_MIN_FIABLE, genet_diagnostic
 from dialogs import ask_string
 from i18n import _, untranslate_value
 from model import URGENCE_NIVEAUX, Arbre
@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 else:
     _MixinBase = object
 
-# Tags de classe de risque pour un arbre au diagnostic fiable (≥3
+# Tags de classe de risque pour un arbre au diagnostic fiable (≥4
 # sondages) : la couleur du `●` plein encode alors la classe globale
 # Pénétromètre Silvavenir. Les couleurs hexa associées sont posées dans `App`
 # (`tag_configure`, cf. penetrometre.py) — ici on ne nomme que les tags.
@@ -83,7 +83,7 @@ def _echeance_filter_choices() -> "tuple[str, ...]":
 
 # Filtre par complétude des sondages. Purement UI.
 _COMPLET_FILTER_ALL        = "Tous"
-_COMPLET_FILTER_COMPLETS   = "Complets (≥3 sondages)"
+_COMPLET_FILTER_COMPLETS   = "Complets (≥4 sondages)"
 _COMPLET_FILTER_INCOMPLETS = "Incomplets"
 
 
@@ -227,7 +227,7 @@ class ArbreListMixin(_MixinBase):
             choice = cf.get()
             if choice and choice != _(_COMPLET_FILTER_ALL):
                 n_sond = sum(len(b.sondages) for b in a.brins)
-                complet = (a.rayon_tronc_cm > 0 and n_sond >= 3)
+                complet = (a.rayon_tronc_cm > 0 and n_sond >= SONDAGES_MIN_FIABLE)
                 if choice == _(_COMPLET_FILTER_COMPLETS) and not complet:
                     return False
                 if choice == _(_COMPLET_FILTER_INCOMPLETS) and complet:
@@ -345,10 +345,10 @@ class ArbreListMixin(_MixinBase):
     @staticmethod
     def _arbre_diag_fiable(a: Arbre) -> bool:
         """Diagnostic global publiable : **au moins un brin** avec rayon
-        défini ET ≥3 directions sondées (fiabilité par brin — cf. décision
+        défini ET ≥4 directions sondées (fiabilité par brin — cf. décision
         cépées). Pour un genet mono-caule, c'est le critère historique sur
         le brin unique. Calcul léger (pas de snapshot) pour le footer."""
-        return any(b.rayon_tronc_cm > 0 and len(b.sondages) >= 3
+        return any(b.rayon_tronc_cm > 0 and len(b.sondages) >= SONDAGES_MIN_FIABLE
                    for b in a.brins)
 
     @staticmethod
@@ -362,8 +362,8 @@ class ArbreListMixin(_MixinBase):
         - **Colonne État** = la FORME du glyphe porte la **complétude**,
           lisible même en daltonisme rouge-vert (fréquent en terrain) :
             - `○` (cercle vide)  : pas de rayon OU aucun sondage
-            - `◐` (demi-cercle)  : 1-2 sondages (diagnostic non fiable)
-            - `●` (cercle plein) : ≥3 sondages (diagnostic fiable)
+            - `◐` (demi-cercle)  : 1 à 3 sondages (diagnostic non fiable)
+            - `●` (cercle plein) : ≥4 sondages (diagnostic fiable)
         - **Colonne Risque** = le **mot** « Vert / Orange / Rouge » dès que
           le diagnostic est fiable, `—` sinon. Lisible sans dépendre de la
           couleur (daltonisme).
@@ -381,7 +381,7 @@ class ArbreListMixin(_MixinBase):
 
         **Cépée** : l'état agrège les brins (`genet_diagnostic`) — `●`
         coloré par la **classe globale = pire brin fiable**, `◐` si des
-        sondages existent mais aucun brin n'atteint 3 directions, `○` si
+        sondages existent mais aucun brin n'atteint 4 directions, `○` si
         aucun brin n'a de rayon ni de sondage. Mono-caule = inchangé.
         """
         has_data = any(b.rayon_tronc_cm > 0 and b.sondages for b in a.brins)
@@ -525,7 +525,7 @@ class ArbreListMixin(_MixinBase):
 
     def action_next_a_finir(self) -> None:
         """Saute au prochain arbre « à finir » (diagnostic non fiable :
-        rayon manquant ou < 3 sondages), en **bouclant** depuis l'arbre
+        rayon manquant ou < 4 sondages), en **bouclant** depuis l'arbre
         courant — outil de triage de fin de mission, pendant du compteur
         « N à finir » du footer. Ignore les filtres (et les **vide** si
         besoin pour rendre la cible visible)."""

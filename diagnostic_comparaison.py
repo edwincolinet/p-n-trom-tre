@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 class ArbreCompareSummary(NamedTuple):
     """Résumé court d'un arbre pour la comparaison d'inspections
     (campagnes successives) — agrégat genet, règle de fiabilité respectée
-    (`classe`/`tR_min_pct` = `None` si < 3 sondages ; pour une cépée,
+    (`classe`/`tR_min_pct` = `None` si < 4 sondages ; pour une cépée,
     `tR_min_pct` est celui du pire brin)."""
     classe: Optional[str]
     tR_min_pct: Optional[float]
@@ -64,7 +64,7 @@ class ArbreCompareSummary(NamedTuple):
 
 def _tR_min_publie(row: MissionSynthesisRow) -> Optional[float]:
     """t/R minimal de la ligne de synthèse, masqué comme la classe quand le
-    diagnostic n'est pas publiable (< 3 sondages)."""
+    diagnostic n'est pas publiable (< 4 sondages)."""
     return row.tR_min_pct if row.classe_globale is not None else None
 
 

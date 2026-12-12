@@ -871,7 +871,7 @@ def render_fiche_arbre(pdf: FPDF,
 
 def _draw_couverture_warning(pg: _Page, snap: Any, x_left: int,
                              x_right: int, y: float) -> float:
-    """Avertissement de couverture angulaire (≥ 3 sondages mais un secteur
+    """Avertissement de couverture angulaire (≥ 4 sondages mais un secteur
     > 180° sans sondage), en ambre sous le diagnostic. Sans effet si la
     couverture est suffisante. Renvoie l'ordonnée suivante."""
     if not snap.couverture_insuffisante:
@@ -1017,7 +1017,7 @@ def _draw_cepee_diagnostic(pg: _Page, arbre: "Arbre",
     else:
         pg.text(x_left, y,
                 "▲ Classe indisponible : aucun brin avec au moins "
-                "3 directions sondées.",
+                "4 directions sondées.",
                 18, "sans_bold", (176, 0, 32))
         y += 36
     pg.text(x_left, y, "Détail par brin :", 18, "sans_bold", COLOR_INK)

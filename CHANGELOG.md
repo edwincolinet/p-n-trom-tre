@@ -3,6 +3,14 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Diagnostic
+
+- **Diagnostic fiable à partir de 4 directions sondées** (au lieu de 3) :
+  sous ce seuil, t/R minimal et classe restent masqués dans l'app et les
+  livrables, l'arbre est « ◐ en cours » dans la liste.
+
 ## 4.0.0 — 2026-12-06 (suivi dans le temps, onglet Contreforts retiré)
 
 ### Évolution entre deux relevés

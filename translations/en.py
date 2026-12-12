@@ -875,7 +875,7 @@ TRANSLATIONS = {
     "Dans 30 jours":                      "Within 30 days",
     "Dans 90 jours":                      "Within 90 days",
     "Sans échéance":                      "No deadline",
-    "Complets (≥3 sondages)":             "Complete (≥3 soundings)",
+    "Complets (≥4 sondages)":             "Complete (≥4 soundings)",
     "Incomplets":                         "Incomplete",
 
     "Photos":                             "Photos",
@@ -1031,10 +1031,10 @@ TRANSLATIONS = {
         "diameters and soundings instead of re-entering everything, "
         "and it serves as the reference.",
     "Sélectionne le prochain arbre au diagnostic "
-    "non fiable (rayon manquant ou < 3 sondages), "
+    "non fiable (rayon manquant ou < 4 sondages), "
     "en bouclant. Vide les filtres si besoin.":
         "Selects the next tree with an unreliable diagnosis "
-        "(missing radius or < 3 soundings), looping around. "
+        "(missing radius or < 4 soundings), looping around. "
         "Clears the filters if needed.",
     'Diamètre sur écorce (cm)':
         'Diameter over bark (cm)',

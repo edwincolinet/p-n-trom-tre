@@ -204,7 +204,7 @@ class XlsxSmokeTests(unittest.TestCase):
 
         a = Arbre(numero_arbre="1", essence="Platane", port_arbre="libre",
                   rayon_tronc_cm=40.0)
-        for n, g in enumerate((0, 100, 200), start=1):
+        for n, g in enumerate((0, 100, 200, 300), start=1):
             a.sondages.append(Sondage(numero=n, grade=g,
                                       bois_sain_cm=20.0, bois_altere_cm=20.0))
         c = Chantier(nom="test", arbres=[a])
@@ -223,7 +223,7 @@ class XlsxSmokeTests(unittest.TestCase):
             col_a = {r: ws.cell(row=r, column=1).value
                      for r in range(1, ws.max_row + 1)}
 
-            # Ligne Diagnostic (3 sondages → diagnostic fiable publié).
+            # Ligne Diagnostic (4 sondages → diagnostic fiable publié).
             diag_row = next(r for r, v in col_a.items()
                             if isinstance(v, str) and v.startswith("Diagnostic —"))
             self.assertIn("t/R minimal", col_a[diag_row])
@@ -279,7 +279,7 @@ class HtmlExportAlignementTests(unittest.TestCase):
 
         a = Arbre(numero_arbre="1", essence="Platane", port_arbre="libre",
                   rayon_tronc_cm=40.0)
-        for n, g in enumerate((0, 100, 200), start=1):
+        for n, g in enumerate((0, 100, 200, 300), start=1):
             a.sondages.append(Sondage(numero=n, grade=g,
                                       bois_sain_cm=20.0, bois_altere_cm=20.0))
         c = Chantier(nom="test", arbres=[a])
@@ -413,7 +413,7 @@ class FichePdfSmokeTests(unittest.TestCase):
 
 class MissionSynthesisRowsTests(unittest.TestCase):
     """Synthèse mission : une ligne par arbre + masquage des champs non
-    fiables (< 3 sondages, ou rayon nul)."""
+    fiables (< 4 sondages, ou rayon nul)."""
 
     @staticmethod
     def _arbre(numero, rayon, grades, sain, port="libre", essence="Platane"):

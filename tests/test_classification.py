@@ -132,7 +132,7 @@ if __name__ == "__main__":
 
 
 class CouvertureAngulaireTests(unittest.TestCase):
-    """Avertissement (et non masquage) quand ≥ 3 sondages laissent un
+    """Avertissement (et non masquage) quand ≥ 4 sondages laissent un
     secteur de plus de 180° sans mesure."""
 
     def _brin(self, grades):
@@ -144,9 +144,9 @@ class CouvertureAngulaireTests(unittest.TestCase):
                 Sondage(grade=g, bois_sain_cm=15.0, bois_altere_cm=5.0))
         return a
 
-    def test_trois_sondages_adjacents_avertissent_sans_masquer(self):
+    def test_quatre_sondages_adjacents_avertissent_sans_masquer(self):
         from diagnostic import repartition_classes
-        snap = repartition_classes(self._brin([0, 25, 50]))
+        snap = repartition_classes(self._brin([0, 25, 50, 75]))
         self.assertTrue(snap.diagnostic_fiable)
         self.assertTrue(snap.couverture_insuffisante)
         self.assertIsNotNone(snap.diagnostic_global)   # classe toujours publiée
@@ -162,16 +162,16 @@ class CouvertureAngulaireTests(unittest.TestCase):
         snap = repartition_classes(self._brin([0, 25, 50, 250]))
         self.assertFalse(snap.couverture_insuffisante)
 
-    def test_sous_trois_sondages_pas_d_avertissement_supplementaire(self):
+    def test_sous_quatre_sondages_pas_d_avertissement_supplementaire(self):
         from diagnostic import repartition_classes
-        snap = repartition_classes(self._brin([0, 25]))
+        snap = repartition_classes(self._brin([0, 25, 50]))
         self.assertFalse(snap.diagnostic_fiable)
         self.assertFalse(snap.couverture_insuffisante)
 
     def test_avertissement_dans_le_resume_et_la_synthese(self):
         from diagnostic import _section_summary_lines, mission_synthesis_rows
         from model import Chantier
-        a = self._brin([0, 25, 50])
+        a = self._brin([0, 25, 50, 75])
         self.assertTrue(any("Couverture angulaire insuffisante" in t
                             for t in _section_summary_lines(
                                 a.brins[0], a.port_arbre, "x")))

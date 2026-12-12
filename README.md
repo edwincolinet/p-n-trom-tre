@@ -201,11 +201,11 @@ ne pas mélanger « où en est la saisie » et « quel est le risque » :
   (lisible même en cas de daltonisme) :
   - ○ : aucun sondage (ou rayon non renseigné)
   - ◐ : 1 ou 2 sondages (diagnostic non fiable)
-  - ● : 3 sondages ou plus (diagnostic fiable)
+  - ● : 4 sondages ou plus (diagnostic fiable)
 - colonne **Risque** = classe globale **Vert / Orange / Rouge** (le mot)
   dès que le diagnostic est fiable, « — » sinon.
 
-Le seuil fiable (● = ≥ 3 sondages) est **aligné** sur la règle de
+Le seuil fiable (● = ≥ 4 sondages) est **aligné** sur la règle de
 publication du diagnostic global. La **couleur de la ligne** ne code plus
 qu'une seule chose — la **classe de risque** (les arbres encore
 incomplets restent en gris neutre) — pour repérer les arbres dangereux
@@ -311,13 +311,13 @@ ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
   robustesse du diagnostic. Les exports XLSX/HTML ne reprennent pas ce
   bloc — il reste consultable dans l'onglet Diagnostic et sur la fiche
   PDF.
-- **Diagnostic non publié si n_sondages < 3** : en-dessous de 3
+- **Diagnostic non publié si n_sondages < 4** : en-dessous de 4
   directions sondées, trop peu de mesures réelles sur le pourtour (les
   directions non sondées sont extrapolées ou supposées saines) pour
   publier un diagnostic global honnête. Le t/R minimal et la classe
   sont alors **supprimés** de la fiche PDF (et des exports
   XLSX/HTML/CSV), remplacés par un avertissement explicite ; saisir au
-  moins 3 sondages dans des directions différentes pour obtenir un
+  moins 4 sondages dans des directions différentes pour obtenir un
   diagnostic global. Ce seuil de fiabilité est volontairement découplé
   du minimum mathématique de l'extrapolation de la cavité (2 points,
   cf. ci-dessus) : le dessin reste tracé dès 2 sondages.

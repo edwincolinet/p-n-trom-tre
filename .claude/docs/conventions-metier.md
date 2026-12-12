@@ -62,7 +62,7 @@
   échelle par brin est la seule lecture fiable).
   **Diagnostic cépée** : `diagnostic.genet_diagnostic(arbre)` agrège un
   `repartition_classes_brin(section, port)` par brin → classe globale = **pire
-  classe parmi les brins fiables** (rayon + ≥3 sondages) ; un brin non fiable
+  classe parmi les brins fiables** (rayon + ≥4 sondages) ; un brin non fiable
   est rapporté mais ne bloque pas (fiabilité par brin). Propagé partout
   (pastille de liste, onglet, fiche PDF, synthèse mission, exports PRBS) avec
   un détail par brin. **Chantier cépées/formes : Étapes 0-4 FAITES** (brin +
@@ -136,8 +136,8 @@
   silencieusement ignorées) ; un diamètre local qui vivait encore sur le
   `Sondage` (version transitoire du 2026-08-19) est migré vers
   `Brin.diametres_locaux` au chargement (`persistence._brin_from_dict`).
-- **Diagnostic non fiable si < 3 sondages** → exports masquent t/R minimal + classe.
-  **Couverture angulaire (2026-10-28)** : avec ≥ 3 sondages mais un secteur > 180° (200 gr) sans aucun sondage, la classe reste publiée et un **avertissement non bloquant** s'affiche (`diagnostic.couverture_insuffisante` / `couverture_avertissement` ; onglet Diagnostic, fiche PDF, tableau PRBS, colonne « Couverture sondages » de la synthèse).
+- **Diagnostic non fiable si < 4 sondages** → exports masquent t/R minimal + classe.
+  **Couverture angulaire (2026-10-28)** : avec ≥ 4 sondages mais un secteur > 180° (200 gr) sans aucun sondage, la classe reste publiée et un **avertissement non bloquant** s'affiche (`diagnostic.couverture_insuffisante` / `couverture_avertissement` ; onglet Diagnostic, fiche PDF, tableau PRBS, colonne « Couverture sondages » de la synthèse).
 - **Dégradations externes** consomment du bois sain : `PRBS_ajustée = sain −
   profondeur_bois_deg`. **L'écorce n'est jamais du bois sain** (le rayon est
   déjà sous écorce) — invariant. Le champ `DegradationExterne.comprend_ecorce:

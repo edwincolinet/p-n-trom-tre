@@ -306,14 +306,20 @@ class TestArbreEtat(unittest.TestCase):
         self.assertEqual(self.etat(self._arbre(20.0, 2)),
                          ("◐", "—", "etat_partiel"))
 
-    def test_trois_sondages_fiable_colore_par_classe(self) -> None:
-        # Seuil métier : >= 3 directions => diagnostic fiable. La ligne est
+    def test_trois_sondages_reste_partiel(self) -> None:
+        # Seuil métier relevé à 4 (décision Edwin 2026-12) : 3 sondages
+        # ne suffisent plus.
+        self.assertEqual(self.etat(self._arbre(20.0, 3)),
+                         ("◐", "—", "etat_partiel"))
+
+    def test_quatre_sondages_fiable_colore_par_classe(self) -> None:
+        # Seuil métier : >= 4 directions => diagnostic fiable. La ligne est
         # colorée par la classe de risque ET le mot est posé en colonne
         # Risque. Tronc sain (PRBS = rayon → t/R = 1.0) => classe Vert.
-        glyph, risque, tag = self.etat(self._arbre(20.0, 3))
+        glyph, risque, tag = self.etat(self._arbre(20.0, 4))
         self.assertEqual((glyph, risque, tag), ("●", "Vert", "etat_ok_vert"))
         # Tronc très dégradé (PRBS = 1 cm sur 20 → t/R ≈ 5 %) => Rouge.
-        glyph, risque, tag = self.etat(self._arbre(20.0, 3, sain=1.0))
+        glyph, risque, tag = self.etat(self._arbre(20.0, 4, sain=1.0))
         self.assertEqual((glyph, risque, tag), ("●", "Rouge", "etat_ok_rouge"))
 
     def test_glyphes_distincts_par_completude(self) -> None:
@@ -321,13 +327,13 @@ class TestArbreEtat(unittest.TestCase):
         # accessible en cas de daltonisme rouge-vert.
         self.assertEqual(self.etat(self._arbre(0.0, 0))[0], "○")
         self.assertEqual(self.etat(self._arbre(20.0, 1))[0], "◐")
-        self.assertEqual(self.etat(self._arbre(20.0, 3))[0], "●")
+        self.assertEqual(self.etat(self._arbre(20.0, 4))[0], "●")
 
     def test_cepee_etat_colore_par_le_pire_brin(self) -> None:
         # Genet à 2 brins : un sain (Vert), un très dégradé (Rouge). La
         # pastille du genet prend la classe du PIRE brin fiable.
-        a = self._arbre(20.0, 3)              # brin a : sain → Vert
-        rouge = self._arbre(20.0, 3, sain=1.0).brins[0]  # brin b : Rouge
+        a = self._arbre(20.0, 4)              # brin a : sain → Vert
+        rouge = self._arbre(20.0, 4, sain=1.0).brins[0]  # brin b : Rouge
         a.brins.append(rouge)
         a._relabel_brins()
         glyph, risque, tag = self.etat(a)
@@ -336,7 +342,7 @@ class TestArbreEtat(unittest.TestCase):
         self.assertEqual(tag, "etat_ok_rouge")
 
     def test_cepee_partiel_si_aucun_brin_fiable(self) -> None:
-        # 2 brins à 2 sondages chacun : aucun n'atteint 3 → genet « en cours ».
+        # 2 brins à 2 sondages chacun : aucun n'atteint 4 → genet « en cours ».
         a = self._arbre(20.0, 2)
         a.brins.append(self._arbre(20.0, 2).brins[0])
         a._relabel_brins()
@@ -634,7 +640,7 @@ class TestAppMixins(unittest.TestCase):
         a = self.app.chantier.arbres[0]
         a.essence = "Platane"
         a.rayon_tronc_cm = 20.0
-        for i in range(3):
+        for i in range(4):
             a.sondages.append(Sondage(numero=i + 1, grade=i * 25,
                                       bois_sain_cm=20.0, bois_altere_cm=0.0))
         self.app._refresh_tab_progress()
@@ -686,7 +692,7 @@ class TestAppMixins(unittest.TestCase):
         # Arbre fiable sain → Vert.
         vert = self.app.chantier.arbres[0]
         vert.rayon_tronc_cm = 20.0
-        for i in range(3):
+        for i in range(4):
             vert.sondages.append(Sondage(numero=i + 1, grade=i * 25,
                                          bois_sain_cm=20.0, bois_altere_cm=0.0))
         # Arbre incomplet (0 sondage) → « Non fiable ».
@@ -706,7 +712,7 @@ class TestAppMixins(unittest.TestCase):
         a = self.app.chantier.arbres[0]
         a.essence = "Platane"
         a.rayon_tronc_cm = 20.0
-        for i in range(3):
+        for i in range(4):
             a.sondages.append(Sondage(numero=i + 1, grade=i * 25,
                                       bois_sain_cm=20.0, bois_altere_cm=0.0))
         self.app.var_risk_filter.set("Vert")

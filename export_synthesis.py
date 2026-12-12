@@ -10,7 +10,7 @@ texte libre de mission, pas seulement le tableau PRBS).
 Source des données : `diagnostic.mission_synthesis_rows(chantier)` —
 calculé par l'appelant et passé en paramètre (`Sequence[MissionSynthesisRow]`),
 pour garder ce module purement « formatage » et testable avec des
-stubs. Le masquage des champs non fiables (< 3 sondages) est déjà
+stubs. Le masquage des champs non fiables (< 4 sondages) est déjà
 appliqué en amont (champs `None`) ; ici on ne fait que présenter.
 """
 
@@ -52,7 +52,7 @@ _URGENCE_NEUTRE = ("F4F2EC", "404040")
 def _synth_classe_text(row: "MissionSynthesisRow") -> str:
     """Texte de la colonne « Classe (t/R minimal) ». Distingue les 3 cas :
     classe publiée (Vert/Orange/Rouge), arbre sondé mais non fiable
-    (1-2 sondages → « Non fiable »), ou non renseigné (« — »)."""
+    (1 à 3 sondages → « Non fiable »), ou non renseigné (« — »)."""
     if row.classe_globale is not None:
         return row.classe_globale
     if row.n_sondees > 0 and row.rayon_cm > 0:

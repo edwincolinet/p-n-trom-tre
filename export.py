@@ -19,7 +19,7 @@ Mise en page (propre au Pénétromètre Silvavenir, terminologie interne) :
   PRBS bois sain · Bois altéré · t/R coloré · Classe (en toutes
   lettres) · Compartimentation ✓/✗/–.
 - Une ligne « Diagnostic » (t/R minimal + classe), alignée sur la fiche
-  PDF (classe publiée = celle du t/R minimal, masquée si < 3 directions
+  PDF (classe publiée = celle du t/R minimal, masquée si < 4 directions
   sondées).
 - Une légende compartimentation (✓ active / ✗ absente / – neutre) et
   une légende des classes (Vert/Orange/Rouge).
@@ -302,7 +302,7 @@ def _diagnostic_summary(arbre: ArbreLike) -> Tuple[str, str]:
     """(texte, classe|"") de la ligne « Diagnostic » sous le tableau.
 
     Aligne l'export sur la fiche PDF : la classe publiée est celle du
-    **t/R minimal** et elle est masquée si < 3 directions sondées
+    **t/R minimal** et elle est masquée si < 4 directions sondées
     (`DiagnosticSnapshot.diagnostic_global`). Une cépée reporte la pire
     classe parmi les brins fiables (`genet_diagnostic`). La 2ᵉ valeur du
     tuple = label de classe (ou "") pour coloriser la ligne."""
@@ -312,7 +312,7 @@ def _diagnostic_summary(arbre: ArbreLike) -> Tuple[str, str]:
         gd = _diag_genet_diagnostic(a)
         if gd.classe_globale is None:
             return ("⚠ Diagnostic global indisponible : aucun brin avec au "
-                    "moins 3 directions sondées.", "")
+                    "moins 4 directions sondées.", "")
         txt = f"Classe (pire brin fiable) : {gd.classe_globale}"
         if gd.couverture_insuffisante:
             txt += f"   ·   ⚠ {_diag_couverture_avertissement()}"
@@ -320,7 +320,7 @@ def _diagnostic_summary(arbre: ArbreLike) -> Tuple[str, str]:
     snap = _diag_repartition_classes(a)
     diag = snap.diagnostic_global
     if diag is None:
-        return ("⚠ Diagnostic non fiable : au moins 3 directions sondées "
+        return ("⚠ Diagnostic non fiable : au moins 4 directions sondées "
                 "sont requises pour publier une classe.", "")
     tR_min, classe = diag
     _ang = angle_units.fmt(snap.tR_min_grade)

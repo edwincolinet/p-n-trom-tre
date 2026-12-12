@@ -188,7 +188,7 @@ penetrometre.py  (Tk + main) ← undo.py
   Cépée : `ajouter_brin`/`supprimer_brin`, rendu par `geometry.brins_layout`
   (mono-brin = chemin verbatim → goldens intacts), **une échelle radiale par
   brin**, diagnostic `genet_diagnostic` = **pire classe parmi les brins fiables**
-  (rayon + ≥ 3 sondages). Brin courant : `App._current_brin()` ; les onglets
+  (rayon + ≥ 4 sondages). Brin courant : `App._current_brin()` ; les onglets
   Sondages/Dégradations et la géométrie d'Identification éditent le
   brin courant, l'identité reste genet. Rotation d'un brin = purement visuelle
   (le diagnostic ne change pas). Détail et plan : `.claude/docs/archives/cepees-plan.md`.
@@ -214,8 +214,8 @@ penetrometre.py  (Tk + main) ← undo.py
   la forme réelle de la section. Un fichier antérieur n'est pas migré en Ø
   local (ça changerait t/R et classe) : `persistence._contreforts_en_texte`
   recopie ses contreforts à la fin de `Arbre.commentaire`.
-- **Diagnostic non fiable si < 3 sondages** → exports masquent t/R minimal +
-  classe. **Couverture angulaire** : ≥ 3 sondages mais un secteur > 180° sans
+- **Diagnostic non fiable si < 4 sondages** → exports masquent t/R minimal +
+  classe. **Couverture angulaire** : ≥ 4 sondages mais un secteur > 180° sans
   sondage → classe publiée + **avertissement non bloquant**
   (`diagnostic.couverture_insuffisante`).
 - **Dégradations externes** consomment du bois sain : `PRBS_ajustée = sain −
@@ -334,7 +334,7 @@ penetrometre.py  (Tk + main) ← undo.py
   `<Escape>` annule, focus initial sur le 1er champ.
 - **ttk** : workaround bpo-36468 (`app_style._fixed_map`) pour que les tags
   `Treeview` colorent les lignes ; contraste des cases à cocher via `s.map`.
-- **Liste d'arbres** : État `○ ◐ ●` (≥ 3 sondages), Risque Vert/Orange/Rouge
+- **Liste d'arbres** : État `○ ◐ ●` (≥ 4 sondages), Risque Vert/Orange/Rouge
   (`—` si non fiable), couleur de ligne = classe de risque seule. Filtres cumulés
   (ET) qui ne font que **masquer** (`iid = a{index}` stable, footer sur toute la
   mission). Vert/Orange/Rouge et niveaux d'urgence restent en français partout.
@@ -353,7 +353,7 @@ penetrometre.py  (Tk + main) ← undo.py
   dessin de section et légende en raster collé ; unité = 1 px @150 DPI ; **ni ⚠
   ni emoji** (▲). Pas de golden pixel (smoke tests).
 - **Exports XLSX ↔ HTML ↔ ODS** : garder les trois **alignés** (même contenu, 9 colonnes,
-  ligne Diagnostic masquée si < 3 sondées) ; colonne **PRBS = mesure brute**,
+  ligne Diagnostic masquée si < 4 sondées) ; colonne **PRBS = mesure brute**,
   **t/R = ajusté** de la dégradation externe. Parité testée dans
   `tests/test_export.py` (XLSX↔HTML) et `tests/test_export_ods.py` (XLSX↔ODS).
 - **Autres** : comparaison inter-missions (calcul `diagnostic_comparaison`, rendu
