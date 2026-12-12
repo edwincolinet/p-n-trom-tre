@@ -13,13 +13,37 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 
 ### Import des mesures IML (.rgp)
 
-- Lecture des mesures analysées dans PD-Tools Pro, dialogue de vérification,
-  profil complet conservé et dessiné le long du sondage (écorce, bois sain,
-  bois dégradé, cavité).
-- **Section reconstituée entre les sondages** (avec « Détail des sondages
-  importés ») : bois dégradé et cavité distincts, partie non mesurée hachurée
+- **Fichier → Importer des sondages (.rgp)** : lecture des mesures analysées
+  dans PD-Tools Pro (pénétromètre IML) ; mesures de référence, sans analyse
+  ou en double écartées.
+- **Dialogue de vérification avant écriture**, par arbre : unité des
+  directions (grades ou degrés, toujours demandée), direction ramenée sur
+  l'une des 16, nom suspect à corriger, diamètre **sur écorce**. Un arbre
+  dont les sondages ne sont pas dans un même plan (écart de hauteur ≥ 5 cm)
+  n'est pas importé.
+- **Règles de conversion** : écorce lue dans le profil ; PRBS = paroi saine
+  externe jusqu'à la première altération (les îlots sains intérieurs sont
+  dessinés mais pas comptés) ; bois dégradé dès l'écorce = dégradation
+  externe limitée à cette direction.
+- **Profil conservé** dans le sondage (oublié si la PRBS est retapée) et
+  dessiné le long de la direction, en couleur par tronçon (écorce, bois
+  sain, bois dégradé, cavité), avec la case « Détail des sondages
+  importés » pour revenir à la flèche classique.
+- **Section reconstituée entre les sondages** (détail coché) : bois dégradé
+  et cavité distincts, interpolés linéairement ; partie non mesurée hachurée
   quand un forage n'atteint pas le cœur ; un forage qui traverse la moelle
-  renseigne la direction opposée.
+  renseigne la direction opposée. Dessin seulement : le diagnostic n'en
+  dépend pas.
+- **Sondage non concluant** : un forage arrêté dans le bois sain avant le
+  centre n'est classé Vert que si la paroi forée atteint déjà le seuil vert ;
+  sinon il n'est ni classé ni compté dans les 4 sondages, et c'est signalé
+  dans l'onglet Diagnostic, la fiche et les exports.
+- Les missions sans import s'enregistrent et se dessinent comme avant.
+
+### Corrections
+
+- Fiche PDF : le message « diagnostic indisponible » citait encore
+  « 2 directions sondées » au lieu du seuil de fiabilité.
 
 ## 4.0.0 — 2026-12-06 (suivi dans le temps, onglet Contreforts retiré)
 

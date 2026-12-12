@@ -130,3 +130,23 @@ class ImportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DirectionUniqueJsonTests(unittest.TestCase):
+    """`direction_unique` n'est écrit que s'il est vrai : une mission sans
+    import s'enregistre comme avant."""
+
+    def test_omis_si_faux_conserve_si_vrai(self) -> None:
+        from model import Chantier, DegradationExterne
+        a = Arbre(numero_arbre="1", rayon_tronc_cm=20.0)
+        a.degradations_externes.append(DegradationExterne(numero=1))
+        a.degradations_externes.append(DegradationExterne(
+            numero=2, grade_debut=200, grade_fin=200, direction_unique=True))
+        d = chantier_to_dict(Chantier(nom="t", arbres=[a]))
+        degs = d["arbres"][0]["brins"][0]["degradations_externes"]
+        self.assertNotIn("direction_unique", degs[0])
+        self.assertTrue(degs[1]["direction_unique"])
+        relu = chantier_from_dict(json.loads(json.dumps(d)))
+        self.assertEqual([g.direction_unique
+                          for g in relu.arbres[0].degradations_externes],
+                         [False, True])

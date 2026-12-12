@@ -515,6 +515,10 @@ TRANSLATIONS = {
             "Insufficient angular coverage: a sector wider than {a} has no "
             "sounding, so an alteration could be missed."
         ),
+    ("Sondage(s) non concluant(s) : {n} (forage arrêté dans le bois "
+     "sain avant le centre, paroi forée sous le seuil vert)."):
+        ("Inconclusive sounding(s): {n} (drilling stopped in sound wood "
+         "before the centre, drilled wall below the green threshold)."),
     "Aucun sondage enregistré.":          "No sounding recorded.",
     "Intervention":                       "Action",
     "Suivi":                              "Follow-up",

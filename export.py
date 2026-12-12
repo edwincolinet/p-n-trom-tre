@@ -44,6 +44,7 @@ from typing import (
     Dict,
     List,
     Mapping,
+    Optional,
     Protocol,
     Sequence,
     Tuple,
@@ -51,11 +52,14 @@ from typing import (
 )
 
 import angle_units
+from diagnostic import CLASSE_NON_CONCLUANT as _DIAG_NON_CONCLUANT
 from diagnostic import couverture_avertissement as _diag_couverture_avertissement
 from diagnostic import genet_diagnostic as _diag_genet_diagnostic
+from diagnostic import non_concluant_avertissement as _diag_non_concluant_avertissement
 from diagnostic import plaies_recouvertes as _diag_plaies_recouvertes
 from diagnostic import ratio_tR_par_grade as _diag_ratio_tR_par_grade
 from diagnostic import repartition_classes as _diag_repartition_classes
+from diagnostic import sondage_non_concluant as _diag_sondage_non_concluant
 from dialogs_shared import compart_glyph, compart_visual
 from geometry import GRADES, WIND_LABELS
 from i18n import _
@@ -167,8 +171,9 @@ def prbs_table_rows_par_sondage(arbre: ArbreLike,
     - `bois_altere_cm` (float)
     - `compartimentation` (str: "active" | "absente" | "non renseignée")
     - `ratio_tR` (float, 0..1, ajusté de la dégradation externe →
-      cohérent avec la pastille colorée sur le dessin)
-    - `classe` (str: Vert/Orange/Rouge)
+      cohérent avec la pastille colorée sur le dessin ; `None` pour un
+      sondage non concluant)
+    - `classe` (str: Vert/Orange/Rouge, ou « Non concluant »)
     - `commentaire` (str)
     """
     # Itère les brins (ramets) : une cépée a un tableau combiné où le N° de
@@ -209,6 +214,7 @@ def _brin_table_rows(section: Any, R: float, port: str, label: str,
             ratio = ratios_par_grade[idx]
         except ValueError:
             ratio = 0.0
+        nc = _diag_sondage_non_concluant(cast("Arbre", section), s, port)
         rows.append({
             "numero": s.numero,
             # Mono : entier (cellule XLSX numérique, inchangé). Cépée :
@@ -220,8 +226,10 @@ def _brin_table_rows(section: Any, R: float, port: str, label: str,
             "prbs_cm": s.prbs_cm,
             "bois_altere_cm": s.bois_altere_cm,
             "compartimentation": s.compartimentation or "non renseignée",
-            "ratio_tR": ratio,
-            "classe": classer_prbs(ratio, port),
+            # Non concluant (étape 6) : ni t/R ni classe publiés.
+            "ratio_tR": None if nc else ratio,
+            "classe": (_DIAG_NON_CONCLUANT if nc
+                       else classer_prbs(ratio, port)),
             "commentaire": s.commentaire,
             "incertain": getattr(s, "incertain", False),
         })
@@ -231,6 +239,15 @@ def _brin_table_rows(section: Any, R: float, port: str, label: str,
 # ----------------------------------------------------------------------
 # Helpers présentation
 # ----------------------------------------------------------------------
+
+def _pct(ratio: Optional[float]) -> "float | str":
+    """t/R en % arrondi, « — » pour un sondage non concluant."""
+    return "—" if ratio is None else round(100 * ratio, 1)
+
+
+def _pct_txt(ratio: Optional[float]) -> str:
+    return "—" if ratio is None else f"{100 * ratio:.1f}"
+
 
 def _compart_visual(value: str) -> Tuple[str, str]:
     """(glyphe, couleur_hex_SANS_dièse) pour openpyxl. Symbole & couleur =
@@ -320,8 +337,12 @@ def _diagnostic_summary(arbre: ArbreLike) -> Tuple[str, str]:
     snap = _diag_repartition_classes(a)
     diag = snap.diagnostic_global
     if diag is None:
-        return ("⚠ Diagnostic non fiable : au moins 4 directions sondées "
-                "sont requises pour publier une classe.", "")
+        txt = ("⚠ Diagnostic non fiable : au moins 4 directions sondées "
+               "sont requises pour publier une classe.")
+        if snap.non_concluants:
+            txt += ("   ·   ⚠ "
+                    + _diag_non_concluant_avertissement(snap.non_concluants))
+        return (txt, "")
     tR_min, classe = diag
     _ang = angle_units.fmt(snap.tR_min_grade)
     crit = (f"{snap.tR_min_dir} ({_ang})" if snap.tR_min_dir else _ang)
@@ -329,6 +350,9 @@ def _diagnostic_summary(arbre: ArbreLike) -> Tuple[str, str]:
            f"Classe {classe}")
     if snap.couverture_insuffisante:
         txt += f"   ·   ⚠ {_diag_couverture_avertissement()}"
+    if snap.non_concluants:
+        txt += ("   ·   ⚠ "
+                + _diag_non_concluant_avertissement(snap.non_concluants))
     return (txt, classe)
 
 
@@ -465,7 +489,7 @@ def _fill_prbs_sheet(ws: Any, arbre: ArbreLike, chantier: ChantierLike,
             round(r["rayon_cm"], 2),
             round(r["prbs_cm"], 2),
             round(r["bois_altere_cm"], 2),
-            round(100 * r["ratio_tR"], 1),
+            _pct(r["ratio_tR"]),
             r["classe"],                   # colonne texte
             None,                          # Compart. rempli ci-dessous
         ]
@@ -646,7 +670,7 @@ def prbs_sheet(arbre: ArbreLike, chantier: ChantierLike,
             Cell(round(r["rayon_cm"], 2), **base),
             Cell(round(r["prbs_cm"], 2), **base),
             Cell(round(r["bois_altere_cm"], 2), **base),
-            Cell(round(100 * r["ratio_tR"], 1), border=True, size=11,
+            Cell(_pct(r["ratio_tR"]), border=True, size=11,
                  bold=True, fg="FFFFFF", bg=classe_hex),
             Cell(r["classe"], border=True, size=11, bold=True, bg=alt,
                  fg=classe_hex),
@@ -822,7 +846,7 @@ def _html_arbre_section(arbre: ArbreLike, couleur_classe: Mapping[str, str],
                 f'<td>{round(r["prbs_cm"], 2):g}</td>'
                 f'<td>{round(r["bois_altere_cm"], 2):g}</td>'
                 f'<td class="tR" style="background:{classe_color}">'
-                f'{100*r["ratio_tR"]:.1f}</td>'
+                f'{_pct_txt(r["ratio_tR"])}</td>'
                 f'<td class="classe" style="color:{classe_color}">'
                 f'{_h(r["classe"])}</td>'
                 f'{comp_html}'

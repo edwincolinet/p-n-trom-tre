@@ -108,6 +108,9 @@ COLOR_SOND       = "#1F3A8A"
 # 2026-12-12) ; un tronçon au libellé non reconnu reste gris neutre.
 COLOR_CAVITE     = "#6B3FA0"
 COLOR_PROFIL_INCONNU = "#9A9A9A"
+# Sondage « non concluant » (étape 6 : forage arrêté dans le bois sain avant
+# le centre, paroi forée sous le seuil vert) : pastille grise, non classée.
+COLOR_NON_CONCLUANT = "#8A8A8A"
 # Partie non mesurée d'une section reconstituée (étape 5 : forage arrêté
 # avant la moelle, rien en face) : fond blanc hachuré d'encre — ni du bois
 # sain (beige), ni du bois dégradé (quasi-noir). Décision Edwin 2026-12.
