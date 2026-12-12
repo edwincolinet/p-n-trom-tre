@@ -184,6 +184,39 @@ globale d'un **brin** = classe du t/R **minimal** (décision Edwin Colinet
 2026-10-18, remplace la règle « moyen » de mai 2026) ; classe globale d'un **genet** = **pire classe** parmi ses
 brins fiables (jamais une moyenne inter-brins — repères polaires distincts).
 
+## `import_rgp.py` — lecture des mesures IML `.rgp` (pur, stdlib + `geometry.GRADES`)
+
+Étape 1 de l'import de sondages analysés : lecture seule, aucun effet sur
+une mission (le dialogue et l'écriture dans le modèle viendront ensuite).
+
+- `lire_rgp(chemin) -> MesureRgp` : `.rgp` JSON (firmware récent) ; texte
+  décodé UTF-8 → CP1252 → Latin-1 (PD-Tools Pro écrit « Bois degradé » en
+  0xE9). Un `.rgp` binaire d'ancien firmware ou un JSON sans `header` lève
+  `RgpError`. Profondeurs **toujours en cm** ; `header.diameter` = Ø **sur
+  écorce** (0 → `None`).
+- **Analyse de l'opérateur** = `app.assessment` (6 emplacements
+  `start`/`stop`/`text`/`color`) → `Segment(debut_cm, fin_cm, nature,
+  libelle)`. `nature_du_libelle` : liste courte FR + DE (« Rinde »,
+  « Intakt ») ; inconnu → `NON_RECONNU`, signalé, jamais deviné.
+- `decouper_nom("732P3REF")` → arbre « 732 », sondage 3, REF. **Jamais de
+  direction lue dans la remarque** : « 59P1190 » → sondage 1190 + anomalie
+  « suspect » (le technicien corrige). `app.object` (5 textes : Meßhöhe,
+  Meßrichtung… ordre **non confirmé**) est conservé brut dans
+  `champs_objet`, non interprété.
+- `trier_lot` : exclusions réversibles — REF, aucune analyse (aiguille
+  éjectée), doublon de nom (garde l'analysée la plus récente) ;
+  avertissements non bloquants (nom suspect, libellé inconnu, trou ou
+  chevauchement de segments, début non analysé). `regrouper_par_arbre`.
+- `direction_en_grades(valeur, unite)` (le dialogue demande **toujours**
+  degrés ou grades) + `direction_la_plus_proche` (mappage sur les 16
+  directions, écart rendu pour l'afficher).
+- `controler_hauteurs` : un arbre n'est importable que si ses sondages sont
+  dans un même plan — écart max − min **< 5 cm** (`TOLERANCE_HAUTEUR_CM`),
+  hauteur retenue = médiane ; hauteur manquante ⟹ à saisir.
+
+Tests : `tests/test_import_rgp.py` (fichiers synthétiques ; `RGP_DIR=<dossier>`
+rejoue le lecteur sur une vraie campagne, hors dépôt).
+
 ## `persistence.py` — I/O JSON des missions
 
 - `FORMAT_VERSION = 3` — versionne le format. v3 = introduction des **brins** :

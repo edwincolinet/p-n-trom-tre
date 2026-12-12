@@ -41,6 +41,7 @@ icons.py               ← glyphes d'icônes du chrome Tk, monochromes (design s
 chrome_icons.py        ← icônes bitmap (PIL→PhotoImage) de secours Windows pour calendrier/Enregistrer
 photo_paths.py         ← résolution CONFINÉE des chemins de photos (jail mission + whitelist, pur)
 angle_units.py         ← unité d'affichage des angles grades/degrés (pur ; le modèle reste en grades)
+import_rgp.py          ← lecture des mesures IML .rgp analysées dans PD-Tools Pro (segments, noms, tri REF/sans analyse/doublons, direction, hauteur ; pur, étape 1 de l'import)
 section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
 pane_sondages.py       ← onglet Sondages
@@ -133,7 +134,7 @@ arité). **Ajouter une dépendance à un mixin = la déclarer dans son bloc.**
 ```text
 geometry.py + bareme.py   (stdlib)
    ↑
-model.py + palette.py + ods_writer.py + angle_units.py + tooltip.py + aide_repliable.py + app_recent.py + app_settings.py + ui_fonts.py + icons.py + chrome_icons.py + photo_paths.py
+model.py + palette.py + ods_writer.py + angle_units.py + import_rgp.py + tooltip.py + aide_repliable.py + app_recent.py + app_settings.py + ui_fonts.py + icons.py + chrome_icons.py + photo_paths.py
    ↑
 diagnostic.py
    ↑
@@ -354,7 +355,8 @@ venv/bin/python -m mypy bareme.py geometry.py palette.py model.py diagnostic.py 
   comparaison_render.py fiche_evolution.py pane_evolution.py undo.py tooltip.py aide_repliable.py \
   penetrometre.py photo_gallery.py \
   dialogs_settings.py dialogs_shared.py i18n.py bareme_store.py \
-  template_store.py update_checker.py profil_cabinet.py photo_paths.py icons.py chrome_icons.py
+  template_store.py update_checker.py profil_cabinet.py photo_paths.py icons.py chrome_icons.py \
+  import_rgp.py
 ```
 
 > NB mypy : la liste ci-dessus passe **proprement (exit 0)** sous mypy
