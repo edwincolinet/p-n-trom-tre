@@ -3,7 +3,7 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## À venir
+## 4.1.0 — 2026-12-12 (import des mesures du pénétromètre IML)
 
 ### Diagnostic
 
