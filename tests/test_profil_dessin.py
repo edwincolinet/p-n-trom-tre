@@ -129,7 +129,10 @@ class RenduPilTests(unittest.TestCase):
         cache = render_arbre_to_pil_image(_arbre(), 600, 600,
                                           show_title=False,
                                           show_sondages=False)
-        self.assertNotIn(cav, _couleurs(cache))
+        # Sondages masqués : la bande disparaît ; la cavité reconstituée
+        # (étape 5) reste dessinée dans la section, comme la cavité classique.
+        self.assertIn(cav, _couleurs(cache))
+        self.assertNotEqual(cache.tobytes(), avec.tobytes())
 
 
 if __name__ == "__main__":

@@ -1,22 +1,30 @@
 """Reconstitution de la zone dégradée ENTRE les sondages (étape 5 de
 l'import .rgp) — dessin seulement, jamais lu par le diagnostic.
 
-Chaque direction sondée donne des intervalles radiaux de bois dégradé
+Chaque direction sondée donne, par catégorie, des intervalles radiaux
 (cm depuis la moelle) :
 
-- sondage à profil importé : tronçons « dégradé » et « cavité » (fusionnés :
-  la cavité ne se distingue qu'au dessin de la bande), rayon = R_ext −
-  profondeur ; la partie du forage passée au-delà de la moelle renseigne la
-  direction opposée, utilisée seulement si celle-ci n'a pas son propre
-  sondage ;
+- `NATURE_DEGRADE` (bois dégradé) et `NATURE_CAVITE` (cavité), gardés
+  séparés jusqu'au dessin ;
+- `NON_MESURE` : partie entre le fond d'un forage qui n'atteint pas la
+  moelle et ce que renseigne le sondage opposé (rien → jusqu'à la moelle).
+
+Sources :
+
+- sondage à profil importé : rayon = R_ext − profondeur le long du forage ;
+  la partie passée au-delà de la moelle renseigne la direction opposée
+  quand celle-ci n'a pas de sondage, ou quand le sien n'atteint pas la
+  moelle (décision Edwin 2026-12) : elle compte alors de la moelle jusqu'au
+  fond du forage opposé, le forage propre restant seul juge au-dessus ;
 - sondage saisi à la main : hypothèse historique de l'app, bois dégradé de
   la moelle jusqu'à R_local − PRBS ;
 - direction sondée sans bois dégradé = intervalle vide (c'est une donnée).
 
-Entre deux directions voisines renseignées, les intervalles sont
-reconstitués selon la règle choisie (`REGLES`). Aucun secteur de plus de
-200 gr (180°) sans sondage n'est reconstitué : on n'invente rien là où la
-couverture est déjà jugée insuffisante (`diagnostic.couverture_insuffisante`).
+Entre deux directions voisines renseignées, chaque catégorie est
+reconstituée selon la règle choisie (`REGLES`, linéaire par défaut —
+décision Edwin 2026-12). Aucun secteur de plus de 200 gr (180°) sans
+sondage n'est reconstitué : on n'invente rien là où la couverture est déjà
+jugée insuffisante (`diagnostic.couverture_insuffisante`).
 
 Pur : géométrie en (grade, rayon cm) ; les renderers convertissent en
 pixels (`polygones_px`).
@@ -28,12 +36,14 @@ import math
 from typing import TYPE_CHECKING, Callable, Dict, List, Optional, Tuple, Union
 
 from geometry import GRADES, polar_to_xy
+from model import NATURE_CAVITE, NATURE_DEGRADE
 
 if TYPE_CHECKING:
     from model import Arbre, Brin
 
 Intervalle = Tuple[float, float]          # (rayon intérieur, rayon extérieur)
 PointPolaire = Tuple[float, float]        # (grade, rayon cm)
+Polygone = List[PointPolaire]
 
 REGLE_LINEAIRE = "lineaire"   # limites interpolées d'un sondage à l'autre
 REGLE_PIRE = "pire"           # chaque secteur prend les deux voisins (union)
@@ -41,13 +51,18 @@ REGLE_PROCHE = "proche"       # chaque sondage jusqu'à mi-chemin du voisin
 REGLES = (REGLE_LINEAIRE, REGLE_PIRE, REGLE_PROCHE)
 REGLE_DEFAUT = REGLE_LINEAIRE
 
+NON_MESURE = "non_mesure"
+#: Catégories reconstituées, dans l'ordre de dessin (la dernière par-dessus :
+#: une partie non mesurée n'est jamais recouverte par une extrapolation).
+CATEGORIES = (NATURE_DEGRADE, NATURE_CAVITE, NON_MESURE)
+
 ECART_MAX_GRADES = 200.0      # au-delà : secteur non reconstitué
 _PAS_GRADES = 2.0             # finesse des contours interpolés
-_NATURES_DEGRADEES = ("degrade", "cavite")
 
 
 # Un `Brin`, ou un `Arbre` mono-brin via ses propriétés-relais.
 SectionLike = Union["Arbre", "Brin"]
+Donnees = Dict[str, List[Intervalle]]
 
 
 def _fusion(intervalles: List[Intervalle]) -> List[Intervalle]:
@@ -63,19 +78,33 @@ def _fusion(intervalles: List[Intervalle]) -> List[Intervalle]:
     return sorted(out, key=lambda x: -x[1])
 
 
+def _vide() -> Donnees:
+    return {c: [] for c in CATEGORIES}
+
+
 def a_reconstituer(section: SectionLike) -> bool:
     """La reconstitution ne remplace le dessin classique de la cavité que
     pour une section qui porte au moins un profil importé."""
     return any(getattr(s, "profil", None) for s in section.sondages)
 
 
+def _profondeur_forage(s: object) -> float:
+    prof = getattr(s, "profondeur_forage_cm", None)
+    if prof is not None and prof > 0:
+        return float(prof)
+    return max((seg.fin_cm for seg in getattr(s, "profil", [])),
+               default=0.0)
+
+
 def intervalles_par_direction(section: SectionLike
-                              ) -> Dict[int, List[Intervalle]]:
-    """Grade → intervalles dégradés (rayons depuis la moelle, cm)."""
+                              ) -> Dict[int, Donnees]:
+    """Grade → catégorie → intervalles (rayons depuis la moelle, cm)."""
     r_ext_of: Callable[[float], float] = (
         getattr(section, "rayon_ext_a_grade", None) or section.rayon_a_grade)
-    propres: Dict[int, List[Intervalle]] = {}
-    traversees: Dict[int, List[Intervalle]] = {}
+    propres: Dict[int, Donnees] = {}
+    fond: Dict[int, float] = {}          # rayon du fond du forage propre
+    traversees: Dict[int, Donnees] = {}
+    couverture: Dict[int, float] = {}    # jusqu'où la traversée renseigne
     for s in section.sondages:
         g = s.grade
         if g not in GRADES:
@@ -84,29 +113,49 @@ def intervalles_par_direction(section: SectionLike
         if not profil:
             r_loc = section.rayon_a_grade(g)
             alt = max(0.0, min(r_loc, r_loc - s.bois_sain_cm))
-            propres[g] = [(0.0, alt)] if alt > 0 else []
+            d = _vide()
+            if alt > 0:
+                d[NATURE_DEGRADE] = [(0.0, alt)]
+            propres[g] = d
+            fond[g] = 0.0
             continue
         r_ext = r_ext_of(g)
         opp = int((g + 200) % 400)
         r_opp = r_ext_of(opp)
-        ici: List[Intervalle] = []
-        la_bas: List[Intervalle] = []
+        ici, la_bas = _vide(), _vide()
         for seg in profil:
-            if seg.nature not in _NATURES_DEGRADEES:
+            if seg.nature not in (NATURE_DEGRADE, NATURE_CAVITE):
                 continue
             r0 = r_ext - seg.debut_cm      # côté surface
             r1 = r_ext - seg.fin_cm        # côté fond du forage
             if r0 > 0:
-                ici.append((max(0.0, r1), r0))
+                ici[seg.nature].append((max(0.0, r1), r0))
             if r1 < 0:
-                la_bas.append((max(0.0, -r0), min(r_opp, -r1)))
-        propres[g] = _fusion(ici)
-        if la_bas:
-            traversees.setdefault(opp, []).extend(la_bas)
-    for g, iv in traversees.items():
-        if g not in propres:
-            propres[g] = _fusion(iv)
-    return propres
+                la_bas[seg.nature].append((max(0.0, -r0), min(r_opp, -r1)))
+        propres[g] = {c: _fusion(v) for c, v in ici.items()}
+        r_fond = r_ext - _profondeur_forage(s)
+        fond[g] = max(0.0, r_fond)
+        if r_fond < 0:
+            couverture[opp] = max(couverture.get(opp, 0.0),
+                                  min(r_opp, -r_fond))
+            t = traversees.setdefault(opp, _vide())
+            for c, v in la_bas.items():
+                t[c].extend(v)
+    out: Dict[int, Donnees] = {}
+    for g in set(propres) | set(traversees):
+        if g not in propres:                  # direction sans sondage
+            out[g] = {c: _fusion(v) for c, v in traversees[g].items()}
+            continue
+        d = {c: list(v) for c, v in propres[g].items()}
+        r_f = fond[g]
+        if r_f > 0:                           # forage arrêté avant la moelle
+            c_tr = min(couverture.get(g, 0.0), r_f)
+            for c, v in traversees.get(g, _vide()).items():
+                d[c].extend((a, min(b, r_f)) for a, b in v if a < r_f)
+            if r_f > c_tr:
+                d[NON_MESURE].append((c_tr, r_f))
+        out[g] = {c: _fusion(v) for c, v in d.items()}
+    return out
 
 
 def _apparier(a: List[Intervalle], b: List[Intervalle]
@@ -151,16 +200,12 @@ def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle
     return ext + inte[::-1]
 
 
-def zones_reconstituees(section: SectionLike,
-                        regle: str = REGLE_DEFAUT
-                        ) -> List[List[PointPolaire]]:
-    """Polygones (grade, rayon) de bois dégradé reconstitué entre les
-    directions renseignées voisines. Vide si moins de deux directions."""
-    data = intervalles_par_direction(section)
+def _zones(data: Dict[int, List[Intervalle]], regle: str
+           ) -> List[Polygone]:
     grades = sorted(data)
     if len(grades) < 2:
         return []
-    polys: List[List[PointPolaire]] = []
+    polys: List[Polygone] = []
     for k, ga in enumerate(grades):
         gb = grades[(k + 1) % len(grades)]
         g1 = gb if gb > ga else gb + 400.0
@@ -187,6 +232,17 @@ def zones_reconstituees(section: SectionLike,
                     polys.append(_secteur(ga, g1, ia, ib))
     return [p for p in polys
             if any(r > 1e-9 for _g, r in p)]
+
+
+def zones_par_categorie(section: SectionLike,
+                        regle: str = REGLE_DEFAUT
+                        ) -> Dict[str, List[Polygone]]:
+    """Catégorie (`CATEGORIES`) → polygones (grade, rayon) reconstitués
+    entre les directions renseignées voisines. Chaque catégorie est
+    interpolée à part ; listes vides si moins de deux directions."""
+    data = intervalles_par_direction(section)
+    return {c: _zones({g: d[c] for g, d in data.items()}, regle)
+            for c in CATEGORIES}
 
 
 def polygones_px(polys: List[List[PointPolaire]], cx: float, cy: float,

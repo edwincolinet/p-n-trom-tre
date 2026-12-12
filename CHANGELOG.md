@@ -11,6 +11,16 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   sous ce seuil, t/R minimal et classe restent masqués dans l'app et les
   livrables, l'arbre est « ◐ en cours » dans la liste.
 
+### Import des mesures IML (.rgp)
+
+- Lecture des mesures analysées dans PD-Tools Pro, dialogue de vérification,
+  profil complet conservé et dessiné le long du sondage (écorce, bois sain,
+  bois dégradé, cavité).
+- **Section reconstituée entre les sondages** (avec « Détail des sondages
+  importés ») : bois dégradé et cavité distincts, partie non mesurée hachurée
+  quand un forage n'atteint pas le cœur ; un forage qui traverse la moelle
+  renseigne la direction opposée.
+
 ## 4.0.0 — 2026-12-06 (suivi dans le temps, onglet Contreforts retiré)
 
 ### Évolution entre deux relevés

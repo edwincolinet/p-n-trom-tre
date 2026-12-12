@@ -43,7 +43,7 @@ photo_paths.py         ← résolution CONFINÉE des chemins de photos (jail mis
 angle_units.py         ← unité d'affichage des angles grades/degrés (pur ; le modèle reste en grades)
 import_rgp.py          ← lecture des mesures IML .rgp analysées dans PD-Tools Pro (segments, noms, tri REF/sans analyse/doublons, direction, hauteur ; pur, étape 1 de l'import)
 import_sondages.py     ← conversion profil .rgp → sondage/écorce/dégradation 1 direction, contrôles bloquants, écriture dans la mission (pur, étape 2)
-reconstruction.py      ← zone dégradée reconstituée entre sondages à partir des profils importés (dessin seulement, pur, étape 5)
+reconstruction.py      ← bois dégradé / cavité / non mesuré reconstitués entre sondages à partir des profils importés (dessin seulement, pur, étape 5)
 dialogs_import.py      ← dialogue de vérification de l'import .rgp (unité, directions, noms, hauteurs, Ø sur écorce par arbre)
 section_canvas.py      ← SectionCanvas (rendu Tk section)
 pane_identification.py ← onglet Identification
@@ -252,12 +252,19 @@ penetrometre.py  (Tk + main) ← undo.py
   profil ⟹ rien de dessiné (goldens intacts).
   **Reconstitution** (étape 5, `reconstruction.py`) : section portant ≥ 1
   profil + détail coché ⟹ la cavité « étoile » issue des PRBS est remplacée
-  par les zones reconstituées (fond `COLOR_RECONSTITUE` hachuré
-  `geometry.hachures`, légende « Reconstitué ») ; intervalles dégradés par
-  direction (profil, traversée de la moelle pour l'opposée sans sondage
-  propre, saisie manuelle = moelle → R − PRBS), règle `REGLE_DEFAUT`
-  (linéaire ; un intervalle vu d'un seul côté s'éteint à mi-chemin), aucun
-  secteur > 200 gr reconstitué. Dessin seulement : le diagnostic n'en lit rien.
+  par les zones reconstituées, **par catégorie** (`reconstruction.CATEGORIES`) :
+  bois dégradé (`COLOR_ROT`) et cavité (`COLOR_CAVITE`) pleins, jamais
+  fusionnés ; « Non mesuré » (`COLOR_NON_MESURE` hachuré d'encre,
+  `geometry.hachures`, dessiné par-dessus) entre le fond d'un forage arrêté
+  avant la moelle et ce qu'en dit le sondage opposé. Traversée de la moelle :
+  la partie d'un forage passée au-delà renseigne la direction opposée si elle
+  n'a pas de sondage OU si le sien n'atteint pas la moelle (alors seulement
+  sous son fond). Saisie manuelle = moelle → R − PRBS. Règle `REGLE_DEFAUT`
+  (linéaire, choix Edwin ; un intervalle vu d'un seul côté s'éteint à
+  mi-chemin), aucun secteur > 200 gr reconstitué. Légende : « Cavité » et
+  « Non mesuré » dès qu'ils sont dessinés (même sondages masqués), jamais de
+  « Bois dégradé » hérité des PRBS si la reconstitution n'en contient pas ;
+  légende PIL resserrée puis réduite si elle déborde (jamais tronquée). Dessin seulement : le diagnostic n'en lit rien.
 - **Pastille sondage = PRBS ajustée** (jamais brute). **Écorce** : R_ext =
   R + ep, seule incidence diagnostic = déduction ci-dessus.
 - **COLOR_BARK ≠ COLOR_ROT** : ne jamais unifier.

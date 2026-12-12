@@ -774,15 +774,21 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
 
 ## `reconstruction.py` — zone dégradée reconstituée (pur, étape 5 de l'import .rgp)
 
-- `intervalles_par_direction` : grade → intervalles dégradés (rayons depuis
-  la moelle) ; profil importé (dégradé + cavité fusionnés), partie du forage
-  au-delà de la moelle pour la direction opposée sans sondage propre,
-  sondage saisi à la main = moelle → R − PRBS, direction saine = liste vide.
-- `zones_reconstituees(section, regle)` : polygones (grade, rayon) entre
-  directions voisines renseignées ; règles `lineaire` (défaut, appariement
-  par recouvrement, intervalle orphelin éteint à mi-chemin), `pire`,
-  `proche` ; aucun secteur > 200 gr.
+- `intervalles_par_direction` : grade → catégorie (`degrade`, `cavite`,
+  `non_mesure`) → intervalles (rayons depuis la moelle). Profil importé ;
+  fond du forage = R_ext − `profondeur_forage_cm` (à défaut, fin du dernier
+  tronçon). Partie du forage au-delà de la moelle → direction opposée sans
+  sondage, ou dont le forage n'atteint pas la moelle (rognée sous son fond) ;
+  le reste entre la couverture de cette traversée et le fond = `non_mesure`.
+  Sondage saisi à la main = dégradé moelle → R − PRBS ; direction saine =
+  listes vides.
+- `zones_par_categorie(section, regle)` : catégorie → polygones (grade,
+  rayon) entre directions voisines renseignées, chaque catégorie interpolée
+  à part ; règles `lineaire` (défaut, appariement par recouvrement,
+  intervalle orphelin éteint à mi-chemin), `pire`, `proche` ; aucun
+  secteur > 200 gr.
 - Rendu : `pil_render._pil_draw_reconstitution` / `SectionCanvas._draw_reconstitution`
   remplacent la cavité « étoile » quand `a_reconstituer` et
-  `diagnostic.detail_profils()` ; hachures par `geometry.hachures`.
+  `diagnostic.detail_profils()` : dégradé puis cavité pleins, non mesuré
+  hachuré par-dessus (`geometry.hachures`).
 - Le diagnostic n'en lit rien (règles multi-tronçons = étape 6).
