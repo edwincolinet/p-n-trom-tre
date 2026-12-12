@@ -39,6 +39,8 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   sinon il n'est ni classé ni compté dans les 4 sondages, et c'est signalé
   dans l'onglet Diagnostic, la fiche et les exports.
 - Les missions sans import s'enregistrent et se dessinent comme avant.
+- **Guide de démarrage** : nouvelle page 3 sur l'import des mesures IML
+  (dialogue, blocages, dessin, sondage non concluant).
 
 ### Corrections
 

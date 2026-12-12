@@ -235,7 +235,7 @@
 
   <div class="header">
     <span class="header-title">Pénétromètre Silvavenir — Guide de démarrage rapide</span>
-    <span class="header-sub">Page 1 / 2 — Première mission</span>
+    <span class="header-sub">Page 1 / 3 — Première mission</span>
   </div>
 
   <!-- ----- Créer une mission ----- -->
@@ -373,7 +373,7 @@
 
   <div class="header">
     <span class="header-title">Pénétromètre Silvavenir — Guide de démarrage rapide</span>
-    <span class="header-sub">Page 2 / 2 — Diagnostic, exports et référence</span>
+    <span class="header-sub">Page 2 / 3 — Diagnostic, exports et référence</span>
   </div>
 
   <!-- ----- Diagnostic ----- -->
@@ -571,6 +571,133 @@
   </div>
 
 </div><!-- /page 2 -->
+
+
+<!-- ================================================================== -->
+<!-- PAGE 3 — Import des mesures IML (.rgp)                              -->
+<!-- ================================================================== -->
+<div class="page">
+
+  <div class="header">
+    <span class="header-title">Pénétromètre Silvavenir — Guide de démarrage rapide</span>
+    <span class="header-sub">Page 3 / 3 — Import des mesures du pénétromètre IML</span>
+  </div>
+
+  <!-- ----- Importer ----- -->
+  <h2>11 · Importer des sondages (.rgp)</h2>
+  <div class="steps">
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        Analysez d'abord chaque mesure dans <strong>PD-Tools Pro</strong> (tronçons <em>Écorce</em>,
+        <em>Bois sain</em>, <em>Bois dégradé</em>, <em>Cavité</em>), puis dans l'application :
+        <strong>Fichier → Importer des sondages (.rgp)…</strong> et sélectionnez les fichiers.
+        Un arbre déjà présent dans la mission est complété, sinon il est créé.
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        Dans le dialogue de vérification, indiquez si les directions sont en <strong>degrés</strong>
+        ou en <strong>grades</strong> (toujours demandé), puis complétez pour chaque mesure la
+        <strong>direction</strong> (ramenée sur l'une des 16) et la <strong>hauteur</strong>,
+        et pour chaque arbre le <strong>Ø sur écorce</strong>. Un nom de mesure suspect est à corriger.
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num"></div>
+      <div class="step-body">
+        Cliquez <strong>Importer</strong>. Seuls les arbres marqués <strong>✓ Prête</strong> sont écrits ;
+        <kbd>Ctrl+Z</kbd> annule l'import en entier.
+      </div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="box box-warn" style="font-size:11.5px; margin-top:0;">
+        <div class="box-title">⚠ Ce qui bloque ou écarte une mesure</div>
+        <strong>Hauteurs</strong> : les sondages d'un arbre doivent être dans un même plan ;
+        dès <strong>5 cm d'écart</strong>, l'arbre n'est pas importé.<br>
+        <strong>Écartées d'office</strong> : mesures de référence (REF), aiguille éjectée,
+        mesures sans analyse PD-Tools Pro, doublons.
+      </div>
+    </div>
+    <div>
+      <div class="box box-info" style="font-size:11.5px; margin-top:0;">
+        <div class="box-title">📏 Ce que l'import retient</div>
+        <strong>PRBS</strong> = bois sain depuis l'écorce jusqu'à la première altération ;
+        le bois sain plus profond est dessiné mais pas compté.<br>
+        <strong>Bois dégradé dès l'écorce</strong> = dégradation externe sur cette seule direction.<br>
+        Retaper une PRBS efface le profil importé de ce sondage.
+      </div>
+    </div>
+  </div>
+
+  <!-- ----- Dessin ----- -->
+  <h2>12 · Dessin des sondages importés</h2>
+  <p style="font-size:12px; margin-bottom:5px;">
+    La case <strong>Détail des sondages importés</strong> sous le dessin remplace la flèche par le profil
+    du forage, en couleur par tronçon, et reconstitue la section entre les sondages
+    (transition linéaire ; un forage qui traverse la moelle renseigne aussi la direction opposée).
+    Décochée, le dessin redevient classique. Elle s'applique aussi aux exports.
+  </p>
+  <table>
+    <tr>
+      <th>Légende</th>
+      <th>Signification</th>
+    </tr>
+    <tr>
+      <td><strong>Bois dégradé</strong> (noir)</td>
+      <td>Tronçons dégradés mesurés, reconstitués entre les sondages</td>
+    </tr>
+    <tr>
+      <td><strong>Cavité</strong> (violet)</td>
+      <td>Vide mesuré, distinct du bois dégradé</td>
+    </tr>
+    <tr>
+      <td><strong>Non mesuré</strong> (hachuré)</td>
+      <td>Au-delà du fond d'un forage qui n'atteint pas le centre</td>
+    </tr>
+  </table>
+  <p style="font-size:11.5px; margin-top:4px;">
+    Le dessin reconstitué n'entre pas dans le calcul : le diagnostic reste fondé sur les PRBS.
+  </p>
+
+  <!-- ----- Diagnostic ----- -->
+  <h2>13 · Diagnostic avec des mesures importées</h2>
+  <table>
+    <tr>
+      <th>Cas</th>
+      <th>Traitement</th>
+    </tr>
+    <tr>
+      <td>Moins de 4 sondages</td>
+      <td>Diagnostic non fiable : t/R minimal et classe masqués</td>
+    </tr>
+    <tr>
+      <td>Forage arrêté dans le bois sain avant le centre, paroi forée ≥ seuil vert</td>
+      <td><span class="badge badge-vert">Vert</span></td>
+    </tr>
+    <tr>
+      <td>Forage arrêté dans le bois sain avant le centre, paroi forée &lt; seuil vert</td>
+      <td><span class="badge badge-gris">Non concluant</span> pastille grise, t/R « — »,
+        non compté dans les 4 sondages</td>
+    </tr>
+  </table>
+
+  <div class="box box-tip" style="margin-top:8px; font-size:11.5px;">
+    <div class="box-title">💡 Sondage non concluant</div>
+    Le forage ne prouve rien au-delà de sa profondeur : refaites la mesure plus profond, ou ajoutez
+    un sondage dans une autre direction pour atteindre les 4 sondages.
+  </div>
+
+  <div class="footer">
+    <span>Pénétromètre Silvavenir — Logiciel d'expertise arboricole au pénétromètre</span>
+    <span>e.colinet@silvavenir.fr</span>
+  </div>
+
+</div><!-- /page 3 -->
 
 </body>
 </html>
