@@ -338,24 +338,16 @@ format du menu Export — réorganisation du 2026-09-05) :
   Petit/Normal/Grand/Très grand, radiobuttons —, Contraste élevé,
   checkbutton), section *Préférences* (Logo et nom du cabinet, Barème
   de classification, Langue).
-- **Export** (2026-09-05, entre Affichage et Aide) : point d'entrée
-  unique des exports — avant, dispersés entre ce menu (exports mission)
-  et l'onglet Diagnostic (exports arbre). Organisé **par format de
-  fichier** plutôt que par portée : un bloc PDF, un PNG, un XLSX, un
-  CSV, un HTML, séparés par des séparateurs et ouverts par un en-tête
-  désactivé nommant le format ; chaque libellé précise lui-même s'il
-  porte sur l'arbre courant ou sur la mission — choix produit d'Edwin.
-  Les blocs PDF et PNG contiennent aussi une entrée d'export de la
-  **comparaison en cours** (« Comparaison — fiche PDF… » / « — évolution
-  (PNG)… »), grisée tant qu'aucune comparaison n'est active
-  (`comparaison.is_comparison_active()`, relu par un `postcommand` sur
-  le menu) — les mêmes actions vivent aussi dans le bandeau propre à la
-  fenêtre de comparaison (cf. § Ré-inspection ci-dessous), cette entrée
-  du menu principal servant de secours si elle ne couvre pas l'écran.
-  Le bouton « Imprimer » (impression directe,
-  `app_exports.print_pdf_arbre`) a été supprimé avec ce rangement
-  (doublon avec l'export PDF), avec son ancienne entrée du menu Fichier
-  et son raccourci Ctrl+P.
+- **Export** (entre Affichage et Aide) : point d'entrée unique des
+  exports. Une entrée par **type d'export** (`export_registry.py` :
+  Fiche d'expertise, Dessin de la section, Tableau PRBS, Sondages de la
+  mission, Synthèse de la mission, Évolution), jamais par format : un
+  dialogue (`dialogs_export.py`) demande la portée (arbre / mission) et le
+  format, et n'apparaît pas s'il n'y a rien à choisir. L'entrée
+  « Évolution (ré-inspection) » est grisée tant qu'aucun arbre de la
+  mission n'a de relevé antérieur (`postcommand` du menu). L'impression
+  directe (« Imprimer », `print_pdf_arbre`, Ctrl+P) a été supprimée : doublon
+  avec l'export PDF.
 - **Aide** : section *Aide* (Guide de démarrage, Raccourcis clavier),
   section *Support* (Contacter le support, Ouvrir le fichier de log),
   section *Mises à jour* (Vérifier les mises à jour, Vérification

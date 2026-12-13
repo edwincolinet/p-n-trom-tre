@@ -337,7 +337,10 @@ penetrometre.py  (Tk + main) ← undo.py
   `~/.penetrometre/backups/`) : best-effort, n'interrompent jamais l'enregistrement.
   **Autosave** (`~/.penetrometre/recovery/autosave.json`, 60 s, si `_dirty`) :
   effacé à tout état propre et à la fermeture normale ⟹ sa présence au démarrage
-  = crash avec travail non enregistré.
+  = crash avec travail non enregistré, **sauf** s'il porte un marqueur
+  `redemarrage` (écrit par `action_restart` après un changement de langue,
+  de taille du texte ou de contraste) : il est alors rechargé sans question
+  (même fichier, même arbre, même état enregistré/modifié).
 - **Champs numériques** : `dialogs.validate_numeric` à la frappe, `dialogs.to_float`
   (`2,5` et `2.5`), `_parse_float("")` → `None`. `set_rayon` seulement au
   focus-out. **N° d'arbre** : au moins un chiffre.
@@ -355,7 +358,7 @@ penetrometre.py  (Tk + main) ← undo.py
 - **Liste d'arbres** : État `○ ◐ ●` (≥ 4 sondages), Risque Vert/Orange/Rouge
   (`—` si non fiable), couleur de ligne = classe de risque seule. Filtres cumulés
   (ET) qui ne font que **masquer** (`iid = a{index}` stable, footer sur toute la
-  mission). Vert/Orange/Rouge et niveaux d'urgence restent en français partout.
+  mission). Vert/Orange/Rouge et les valeurs de délai de préconisation restent en français partout.
 - **Menu Export** : une entrée par **type d'export** (`export_registry`), jamais
   par format ; portée (arbre/mission) + format se choisissent dans un dialogue
   unique (`dialogs_export`), omis s'il n'y a rien à choisir. Le registre est

@@ -896,6 +896,12 @@ TRANSLATIONS = {
     "Enregistrer la mission":               "Salva il progetto",
     "Gérer les durées de suivi personnalisées":
         "Gestisci le durate di monitoraggio personalizzate",
+    "Délais personnalisés":               "Tempistiche personalizzate",
+    "Ces délais s'ajoutent aux délais standard dans le combobox.":
+        "Queste tempistiche si aggiungono a quelle standard nel menu a tendina.",
+    "Durées de suivi personnalisées":     "Durate di monitoraggio personalizzate",
+    "Ces durées s'ajoutent aux durées standard dans le combobox.":
+        "Queste durate si aggiungono a quelle standard nel menu a tendina.",
     "Gérer les délais personnalisés":
         "Gestisci le tempistiche personalizzate",
     "Place les brins de la cépée à la souris (glisser-"
