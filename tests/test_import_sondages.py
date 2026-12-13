@@ -364,6 +364,40 @@ class PreRemplissageTests(unittest.TestCase):
         self.assertEqual((p.diametre_sur_ecorce_cm, p.essence), (None, ""))
 
 
+class DiametreMesureOutilTests(unittest.TestCase):
+    TRAV = segs((0.05, 0.69, "E"), (0.69, 25.7, "S"), (25.7, 26.43, "E"))
+
+    def test_la_mesure_de_l_outil_l_emporte_sur_le_diametre_saisi(
+            self) -> None:
+        li = _ligne_objet("52 P4", ["1 m", "250 grade", "", "", ""], 30.0,
+                          self.TRAV)
+        self.assertEqual(li.diametre_sur_ecorce_cm, 26.43)
+        self.assertEqual(li.diametre_saisi_cm, 30.0)
+        self.assertIn("26,4", li.note_diametre())
+        self.assertIn("30", li.note_diametre())
+
+    def test_petit_ecart_non_signale(self) -> None:
+        li = _ligne_objet("52 P1", ["1 m", "250 grade", "", "", ""], 27.0,
+                          self.TRAV)
+        self.assertEqual(li.diametre_sur_ecorce_cm, 26.43)
+        self.assertEqual(li.note_diametre(), "")
+
+    def test_ecrit_comme_diametre_local(self) -> None:
+        ch = Chantier()
+        ch.arbres = []
+        li = _ligne_objet("52 P4", ["1 m", "250 grade", "", "", ""], 30.0,
+                          self.TRAV)
+        appliquer_import(ch, [li], {"52": ParametresArbre(26.43)}, None)
+        b = ch.arbres[0].brins[0]
+        self.assertAlmostEqual(b.diametre_local_sur_ecorce(250), 26.43)
+
+    def test_sans_traversee_diametre_saisi_conserve(self) -> None:
+        li = _ligne_objet("52 P4", ["1 m", "250 grade", "", "", ""], 30.0,
+                          segs((0, 1, "E"), (1, 20, "S")))
+        self.assertEqual(li.diametre_sur_ecorce_cm, 30.0)
+        self.assertEqual(li.note_diametre(), "")
+
+
 class DiametreLocalTests(unittest.TestCase):
     SEG = segs((0, 1, "E"), (1, 20, "S"), (20, 30, "D"))
 

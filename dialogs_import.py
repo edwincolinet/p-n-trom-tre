@@ -346,6 +346,9 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
                 txt, col = "▲ " + probs[0], COLOR_WARN
             else:
                 txt, col = "✓ " + _("Prête"), COLOR_ACCENT
+                note = li.note_diametre()
+                if note:
+                    txt += " · " + _("Ø mesuré par l'outil")
                 ecart = li.ecart_arrondi(u)
                 if ecart > 0:
                     txt += " · " + _("arrondi de {e} gr").format(
@@ -353,7 +356,9 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
             w["etat"].configure(text=txt if len(txt) <= 60
                                 else txt[:58] + "…", foreground=col)
             w["tip"].text = "\n".join(
-                probs + li.triee.avertissements) or txt
+                probs + li.triee.avertissements
+                + ([li.note_diametre()] if li.note_diametre() else [])
+            ) or txt
         _construire_arbres()
         groupes = grouper(lignes)
         for num, wa in w_arbres.items():

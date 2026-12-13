@@ -19,6 +19,14 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   médiane de ceux des sondages. La PRBS n'est jamais retouchée.
 - **Essence** reprise du fichier pour un arbre créé ; l'essence d'un arbre
   déjà présent dans la mission est conservée (écart signalé).
+- **La mesure de l'outil fait foi** : un forage traversant (profil terminé
+  par « Écorce ») mesure lui-même le diamètre le long de son axe ; si le Ø
+  saisi dans PD-Tools Pro diffère, la mesure de l'outil est retenue
+  (52 P4 : 26,4 cm au lieu de 30) et l'écart de 1 cm ou plus est signalé
+  dans la ligne (« Ø mesuré par l'outil »).
+- **Zones reconstituées bornées au contour** : le bois dégradé extrapolé
+  entre deux sondages ne sort plus de l'arbre quand les rayons locaux
+  diffèrent (arbre 57).
 - **Sondages de référence « PREF » / « PREF2 »** (ex. « 57 PREF ») reconnus
   et écartés comme les « REF », au lieu d'un nom non conforme.
 

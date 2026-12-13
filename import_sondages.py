@@ -26,7 +26,10 @@ toutes les règles vivent ici, testées sans affichage :
   (`sur − 2 × écorce`). Le diamètre de chaque sondage (`header.diameter`)
   est mesuré dans l'axe de ce sondage : c'est le **Ø local** de sa
   direction (`Brin.diametres_locaux`). Le Ø général de l'arbre, proposé
-  par défaut, est la médiane de ceux de ses sondages.
+  par défaut, est la médiane de ceux de ses sondages. Un forage
+  **traversant** (profil terminé par « Écorce ») mesure lui-même le
+  diamètre : si le Ø saisi dans PD-Tools Pro diffère, la mesure de l'outil
+  fait foi et l'écart est signalé.
 - Hauteurs : un arbre n'est importable que si ses sondages sont dans un
   même plan (écart < 5 cm, cf. `import_rgp.controler_hauteurs`).
 - PRBS en cas d'alternance : **paroi externe jusqu'au premier dégradé** ;
@@ -102,6 +105,10 @@ class LigneImport:
     diametre_sur_ecorce_cm: Optional[float] = None
     # Unité de la direction si le fichier la porte (« 345 grade »).
     unite_propre: Optional[str] = None
+    # Ø saisi dans PD-Tools Pro quand il diffère de la mesure de l'outil
+    # (forage traversant) : seule la mesure de l'outil fait foi, l'écart
+    # est signalé (`note_diametre`).
+    diametre_saisi_cm: Optional[float] = None
 
     @classmethod
     def depuis(cls, triee: MesureTriee) -> "LigneImport":
@@ -113,6 +120,11 @@ class LigneImport:
                  direction_saisie=obj.direction, hauteur_cm=obj.hauteur_cm,
                  diametre_sur_ecorce_cm=m.diametre_sur_ecorce_cm,
                  unite_propre=obj.unite_direction)
+        mesure = m.diametre_mesure_outil_cm
+        if mesure is not None:
+            if m.diametre_sur_ecorce_cm is not None:
+                li.diametre_saisi_cm = m.diametre_sur_ecorce_cm
+            li.diametre_sur_ecorce_cm = mesure
         li.preselectionner_direction(None)
         return li
 
@@ -135,6 +147,19 @@ class LigneImport:
         g = direction_en_grades(self.direction_saisie, u)
         d = abs(g - self.grade) % 400.0
         return round(min(d, 400.0 - d), 4)
+
+    def note_diametre(self) -> str:
+        """Signalement discret d'un écart ≥ 1 cm entre le Ø saisi dans
+        PD-Tools Pro et la mesure de l'outil retenue (vide sinon)."""
+        mesure = self.triee.mesure.diametre_mesure_outil_cm
+        if (mesure is None or self.diametre_saisi_cm is None
+                or self.diametre_sur_ecorce_cm != mesure
+                or abs(self.diametre_saisi_cm - mesure) < 1.0):
+            return ""
+        def f(x: float) -> str:
+            return f"{x:.1f}".replace(".", ",").replace(",0", "")
+        return (f"Ø mesuré par l'outil {f(mesure)} cm "
+                f"(saisi : {f(self.diametre_saisi_cm)} cm)")
 
     def unite_effective(self, unite: Optional[str]) -> Optional[str]:
         """Unité propre à la mesure, sinon celle choisie pour le lot."""

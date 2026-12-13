@@ -141,6 +141,19 @@ class ChampsObjet:
     numero_arbre: str = ""                  # « 57 » (sans « N° »)
 
 
+def diametre_traverse_cm(segments: List["Segment"]) -> Optional[float]:
+    """Diamètre **sur écorce** réellement mesuré par un forage traversant.
+
+    Un forage qui ressort de l'autre côté se termine par un segment
+    « Écorce » (après du bois) : sa fin est alors la mesure de l'outil, le
+    long de l'axe du sondage. `None` si le forage ne traverse pas."""
+    if len(segments) < 2 or segments[-1].nature != ECORCE:
+        return None
+    if all(s.nature == ECORCE for s in segments):
+        return None
+    return segments[-1].fin_cm if segments[-1].fin_cm > 0 else None
+
+
 @dataclass
 class MesureRgp:
     """Une mesure lue dans un ``.rgp`` (aucune interprétation métier)."""
@@ -162,6 +175,11 @@ class MesureRgp:
     def objet(self) -> ChampsObjet:
         """Champs objet interprétés (vides si le fichier n'en porte pas)."""
         return interpreter_champs_objet(self.champs_objet)
+
+    @property
+    def diametre_mesure_outil_cm(self) -> Optional[float]:
+        """Ø sur écorce mesuré par l'outil (forage traversant), sinon None."""
+        return diametre_traverse_cm(self.segments)
 
     @property
     def analysee(self) -> bool:

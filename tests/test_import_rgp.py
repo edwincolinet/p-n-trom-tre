@@ -313,6 +313,28 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class DiametreTraversantTests(unittest.TestCase):
+    def _mesure(self, segs: Sequence[Seg], diametre: float) -> Any:
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.rgp"
+            p.write_text(json.dumps(_rgp("52 P4", segs, diametre=diametre)),
+                         encoding="utf-8")
+            return lire_rgp(p)
+
+    def test_forage_traversant_mesure_le_diametre(self) -> None:
+        m = self._mesure([(0.05, 0.69, "Ecorce"), (0.69, 25.7, "Bois sain"),
+                          (25.7, 26.43, "Ecorce")], 30.0)
+        self.assertEqual(m.diametre_mesure_outil_cm, 26.43)
+        self.assertEqual(m.diametre_sur_ecorce_cm, 30.0)   # valeur saisie
+
+    def test_forage_non_traversant(self) -> None:
+        m = self._mesure([(0.05, 0.69, "Ecorce"),
+                          (0.69, 25.7, "Bois sain")], 30.0)
+        self.assertIsNone(m.diametre_mesure_outil_cm)
+        m = self._mesure([(0.0, 1.0, "Ecorce")], 30.0)
+        self.assertIsNone(m.diametre_mesure_outil_cm)
+
+
 class ChampsObjetTests(unittest.TestCase):
     """`app.object` = [hauteur, direction, essence, lieu, N°] (confirmé)."""
 

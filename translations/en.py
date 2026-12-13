@@ -1219,6 +1219,7 @@ TRANSLATIONS = {
     ),
     "Unité des directions écrites sans unité :": "Unit of directions written without a unit:",
     "gr": "gr",
+    "Ø mesuré par l'outil": "Ø measured by the tool",
     "arrondi de {e} gr": "rounded by {e} gr",
     (
         "Diamètre mesuré dans l'axe de ce sondage : devient le Ø local de sa "

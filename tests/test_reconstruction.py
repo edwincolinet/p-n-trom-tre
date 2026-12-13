@@ -120,6 +120,18 @@ class ZonesTests(unittest.TestCase):
         self.assertEqual(min(p[0] for p in z[NATURE_DEGRADE][0]), 25.0)
         self.assertEqual(z[NON_MESURE], [])
 
+    def test_zones_bornees_par_le_contour(self) -> None:
+        """Rayons locaux différents : l'interpolation linéaire de la zone
+        dépasserait le contour lissé par cosinus (arbre 57)."""
+        a = _arbre(_prof(0, (2, 25, NATURE_DEGRADE)),
+                   _prof(100, (2, 15, NATURE_DEGRADE)))
+        b = a.brins[0]
+        b.diametres_locaux = {0: 50.0, 100: 30.0}      # R 25 puis 15
+        for poly in _deg(a):
+            for g, r in poly:
+                self.assertLessEqual(r, b.rayon_a_grade(g) + 1e-9,
+                                     (g, r))
+
     def test_ecart_trop_grand(self) -> None:
         a = _arbre(_prof(0, (7, 12, NATURE_DEGRADE), (12, 22, NATURE_SAIN)),
                    _prof(250, (7, 12, NATURE_DEGRADE), (12, 22, NATURE_SAIN)))
