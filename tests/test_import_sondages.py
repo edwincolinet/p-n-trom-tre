@@ -295,3 +295,118 @@ class ResumeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _ligne_objet(nom: str, objets: List[str], diam: Optional[float],
+                 segments: Sequence[Segment]) -> LigneImport:
+    m = mesure(nom, segments)
+    m.champs_objet = tuple(objets)
+    m.diametre_sur_ecorce_cm = diam
+    return LigneImport.depuis(trier_lot([m])[0])
+
+
+class PreRemplissageTests(unittest.TestCase):
+    SEG = segs((0, 1, "E"), (1, 20, "S"), (20, 30, "D"))
+    OBJ = ["5 cm", "345 grade", "Populus nigra", "Ville", "N°57"]
+
+    def test_ligne_prerempie_depuis_le_fichier(self) -> None:
+        li = _ligne_objet("57 P1", self.OBJ, 101.0, self.SEG)
+        self.assertEqual((li.hauteur_cm, li.direction_saisie,
+                          li.unite_propre, li.diametre_sur_ecorce_cm),
+                         (5.0, 345.0, UNITE_GRADE, 101.0))
+        self.assertEqual(proposer_direction(345.0, UNITE_GRADE)[1], 350)
+
+    def test_direction_hors_des_16_a_mapper(self) -> None:
+        li = _ligne_objet("57 P1", self.OBJ, 101.0, self.SEG)
+        # 345 n'est pas un multiple de 25 : retenue à choisir par l'expert.
+        self.assertIsNone(li.grade)
+        self.assertTrue(any("Direction hors des 16" in p
+                            for p in problemes_ligne(li, None)))
+
+    def test_unite_propre_dispense_du_choix_global(self) -> None:
+        obj = ["5 cm", "350 grade", "", "", ""]
+        li = _ligne_objet("57 P1", obj, 80.0, self.SEG)
+        self.assertEqual(li.grade, 350)
+        self.assertEqual(problemes_ligne(li, None), [])
+
+    def test_direction_sans_unite_demande_l_unite(self) -> None:
+        obj = ["5 cm", "250", "", "", ""]
+        li = _ligne_objet("57 P1", obj, 80.0, self.SEG)
+        self.assertIsNone(li.grade)
+        self.assertTrue(any("Unité" in p for p in problemes_ligne(li, None)))
+        # Unité choisie : la direction (pile sur une des 16) est retenue.
+        li.grade = proposer_direction(li.direction_saisie, UNITE_GRADE)[0]
+        self.assertEqual(problemes_ligne(li, UNITE_GRADE), [])
+        self.assertEqual(li.unite_effective(UNITE_DEGRE), UNITE_DEGRE)
+
+    def test_parametres_arbre_mediane_et_essence(self) -> None:
+        ls = [_ligne_objet(f"57 P{i}", self.OBJ, d, self.SEG)
+              for i, d in enumerate((101.0, 82.0, 80.0), 1)]
+        p = ParametresArbre.depuis_lignes(ls)
+        self.assertEqual((p.diametre_sur_ecorce_cm, p.essence),
+                         (82.0, "Populus nigra"))
+        sans = [_ligne_objet("42 P1", ["", "", "", "", ""], None, self.SEG)]
+        p = ParametresArbre.depuis_lignes(sans)
+        self.assertEqual((p.diametre_sur_ecorce_cm, p.essence), (None, ""))
+
+
+class DiametreLocalTests(unittest.TestCase):
+    SEG = segs((0, 1, "E"), (1, 20, "S"), (20, 30, "D"))
+
+    def _lignes(self) -> List[LigneImport]:
+        out = []
+        for i, (g, d) in enumerate(((0, 101.0), (100, 82.0), (200, 80.0)), 1):
+            li = _ligne_objet(f"57 P{i}", ["5 cm", f"{g} grade",
+                                          "Populus nigra", "", "N°57"],
+                              d, self.SEG)
+            out.append(li)
+        return out
+
+    def test_chaque_sondage_fixe_le_diametre_local_de_sa_direction(
+            self) -> None:
+        ch = Chantier()
+        ch.arbres = []
+        ls = self._lignes()
+        p = {"57": ParametresArbre.depuis_lignes(ls)}
+        appliquer_import(ch, ls, p, None)
+        a = ch.arbres[0]
+        b = a.brins[0]
+        self.assertEqual(a.essence, "Populus nigra")
+        self.assertEqual(a.hauteur_sondage_cm, 5.0)
+        # Ø sur écorce stocké en sous-écorce : sur − 2 × écorce locale (1 cm).
+        self.assertEqual(b.diametres_locaux, {0: 99.0, 100: 80.0, 200: 78.0})
+        self.assertEqual(b.diametre_local_sur_ecorce(0), 101.0)
+        self.assertAlmostEqual(b.diametre_local_sur_ecorce(200), 80.0)
+        # Ø général = médiane (82) ; la PRBS n'est jamais retouchée.
+        self.assertAlmostEqual(b.diametre_sous_ecorce_cm, 80.0)
+        self.assertTrue(b.a_rayon_variable)
+        s = {x.grade: x for x in b.sondages}
+        self.assertAlmostEqual(s[0].bois_sain_cm + s[0].bois_altere_cm, 49.5)
+        self.assertAlmostEqual(s[200].bois_sain_cm + s[200].bois_altere_cm,
+                               39.0)
+
+    def test_sans_diametre_de_sondage_pas_de_diametre_local(self) -> None:
+        ch = Chantier()
+        ch.arbres = []
+        li = _ligne_objet("42 P1", ["", "", "", "", ""], None, self.SEG)
+        li.grade, li.hauteur_cm = 0, 130.0
+        appliquer_import(ch, [li], {"42": ParametresArbre(80.0)}, UNITE_GRADE)
+        self.assertEqual(ch.arbres[0].brins[0].diametres_locaux, {})
+
+    def test_diametre_local_trop_petit_pour_l_ecorce_bloque(self) -> None:
+        ls = self._lignes()
+        ls[0].diametre_sur_ecorce_cm = 1.5     # écorce 1 cm de chaque côté
+        bloq, _a = problemes_arbre("57", ls, ParametresArbre(82.0), None,
+                                   Chantier())
+        self.assertTrue(any("trop petit" in x for x in bloq))
+
+    def test_essence_de_la_mission_conservee(self) -> None:
+        ch = Chantier()
+        a = Arbre(numero_arbre="57", essence="Tilleul")
+        ch.arbres = [a]
+        ls = self._lignes()
+        p = {"57": ParametresArbre.depuis_lignes(ls)}
+        _b, avert = problemes_arbre("57", ls, p["57"], None, ch)
+        self.assertTrue(any("Tilleul" in x for x in avert))
+        appliquer_import(ch, ls, p, None)
+        self.assertEqual(a.essence, "Tilleul")

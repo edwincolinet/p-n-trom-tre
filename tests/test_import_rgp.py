@@ -29,6 +29,7 @@ from import_rgp import (
     decouper_nom,
     direction_en_grades,
     direction_la_plus_proche,
+    interpreter_champs_objet,
     lire_rgp,
     nature_du_libelle,
     regrouper_par_arbre,
@@ -163,6 +164,31 @@ class NomTests(unittest.TestCase):
                          ("345", 1, False, ""))
         self.assertTrue(decouper_nom("672p4ref").est_ref)
 
+    def test_references_sans_numero(self) -> None:
+        for nom, suffixe in (("57 PREF", "REF"), ("57 PREF2", "REF2"),
+                             ("57 pref", "REF")):
+            with self.subTest(nom=nom):
+                n = decouper_nom(nom)
+                self.assertEqual((n.arbre, n.numero, n.est_ref, n.suffixe,
+                                  n.anomalie), ("57", None, True, suffixe, ""))
+        # Un vrai sondage « 57 P1 » n'est pas une référence.
+        n = decouper_nom("57 P1")
+        self.assertEqual((n.arbre, n.numero, n.est_ref), ("57", 1, False))
+
+    def test_reference_sans_numero_ecartee_du_lot(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            ms = []
+            for i, nom in enumerate(("57 P1", "57 PREF", "57 PREF2")):
+                p = Path(d) / f"m{i}.rgp"
+                p.write_text(json.dumps(_rgp(
+                    nom, [(0, 1, "Ecorce"), (1, 9, "Bois sain")]
+                    if i == 0 else [], numero=i + 1)), encoding="utf-8")
+                ms.append(lire_rgp(p))
+        t = trier_lot(ms)
+        self.assertEqual([x.importee for x in t], [True, False, False])
+        self.assertEqual(t[1].motif_exclusion, "Sondage de référence (REF)")
+        self.assertEqual(t[1].avertissements, [])
+
     def test_direction_dans_la_remarque_signalee(self) -> None:
         n = decouper_nom("59P1190")
         self.assertEqual(n.numero, 1190)  # jamais interprété en direction
@@ -285,3 +311,45 @@ class DossierReelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChampsObjetTests(unittest.TestCase):
+    """`app.object` = [hauteur, direction, essence, lieu, N°] (confirmé)."""
+
+    def test_fichier_rempli(self) -> None:
+        o = interpreter_champs_objet(
+            ("5 cm", "345 grade", "Populus nigra", "Ville-d'Avray", "N°57"))
+        self.assertEqual((o.hauteur_cm, o.direction, o.unite_direction),
+                         (5.0, 345.0, UNITE_GRADE))
+        self.assertEqual((o.essence, o.lieu, o.numero_arbre),
+                         ("Populus nigra", "Ville-d'Avray", "57"))
+
+    def test_hauteur_en_metres_convertie_en_cm(self) -> None:
+        self.assertEqual(interpreter_champs_objet(
+            ("1 m", "", "", "", "")).hauteur_cm, 100.0)
+        self.assertEqual(interpreter_champs_objet(
+            ("1,5 m", "", "", "", "")).hauteur_cm, 150.0)
+
+    def test_direction_sans_unite_ou_en_degres(self) -> None:
+        o = interpreter_champs_objet(("5 cm", "10", "", "", ""))
+        self.assertEqual((o.direction, o.unite_direction), (10.0, None))
+        o = interpreter_champs_objet(("5 cm", "270°", "", "", ""))
+        self.assertEqual((o.direction, o.unite_direction),
+                         (270.0, UNITE_DEGRE))
+
+    def test_valeurs_ambigues_laissees_vides(self) -> None:
+        o = interpreter_champs_objet(("12", "nord", "", "", ""))
+        self.assertEqual((o.hauteur_cm, o.direction), (None, None))
+        self.assertEqual(interpreter_champs_objet(("", "", "", "", "")),
+                         interpreter_champs_objet(()))
+
+    def test_depuis_un_fichier(self) -> None:
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "m.rgp"
+            p.write_text(json.dumps(_rgp(
+                "57 P1", diametre=101.0,
+                objets=["5 cm", "345 grade", "Populus nigra", "X", "N°57"])),
+                encoding="utf-8")
+            m = lire_rgp(p)
+        self.assertEqual(m.objet.hauteur_cm, 5.0)
+        self.assertEqual(m.diametre_sur_ecorce_cm, 101.0)

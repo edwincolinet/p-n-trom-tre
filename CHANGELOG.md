@@ -3,6 +3,23 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Import des mesures IML (.rgp)
+
+- **Dialogue pré-rempli** : hauteur de mesure (« 5 cm », « 1 m » convertie en
+  cm), direction (« 345 grade »), essence et Ø sont lus dans les champs de
+  PD-Tools Pro et restent modifiables. Une direction écrite sans unité fait
+  demander l'unité ; une direction écrite avec son unité ne la redemande pas.
+- **Ø local par sondage** : le diamètre de chaque sondage, mesuré dans son
+  axe (sur écorce), devient le Ø local de sa direction au lieu de
+  retomber sur le premier diamètre de l'arbre. Le Ø général proposé est la
+  médiane de ceux des sondages. La PRBS n'est jamais retouchée.
+- **Essence** reprise du fichier pour un arbre créé ; l'essence d'un arbre
+  déjà présent dans la mission est conservée (écart signalé).
+- **Sondages de référence « PREF » / « PREF2 »** (ex. « 57 PREF ») reconnus
+  et écartés comme les « REF », au lieu d'un nom non conforme.
+
 ## 4.1.0 — 2026-12-12 (import des mesures du pénétromètre IML)
 
 ### Diagnostic

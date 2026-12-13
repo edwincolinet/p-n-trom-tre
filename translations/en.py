@@ -1202,6 +1202,31 @@ TRANSLATIONS = {
             " tree."
         ),
     "Importer des sondages (.rgp)": "Import drillings (.rgp)",
+    (
+        "Les champs lus dans les fichiers sont pré-remplis ; vérifiez-les et "
+        "complétez les cases vides. Seuls les arbres sans aucun blocage sont "
+        "importés."
+    ): (
+        "Fields read from the files are pre-filled; check them and fill in any "
+        "empty cells. Only trees with no blocking issue are imported."
+    ),
+    (
+        "Médiane des Ø des sondages par défaut. Chaque direction sondée garde "
+        "son propre Ø local."
+    ): (
+        "Median of the drilling diameters by default. Each drilled direction "
+        "keeps its own local diameter."
+    ),
+    "Unité des directions écrites sans unité :": "Unit of directions written without a unit:",
+    "gr": "gr",
+    (
+        "Diamètre mesuré dans l'axe de ce sondage : devient le Ø local de sa "
+        "direction."
+    ): (
+        "Diameter measured along the axis of this drilling: becomes the local Ø"
+        " of its direction."
+    ),
+    "Ø général sur écorce (cm)": "Overall Ø over bark (cm)",
     "Importer des sondages (.rgp)…": "Import drillings (.rgp)…",
     "Les directions saisies sont en :": "Entered directions are in:",
     "Mesure": "Measurement",

@@ -27,10 +27,12 @@ d'écran). Le diamètre (``header.diameter``) est le diamètre **sur
 
 **Direction et hauteur NE SONT JAMAIS lues dans la remarque** (décision
 Edwin, 2026-12-12) : elles viennent des champs dédiés de PD-Tools Pro
-(« Meßrichtung », « Meßhöhe »), sinon de la saisie du technicien dans le
-dialogue. Les champs objet du fichier (``app.object``, 5 textes) sont
-conservés bruts dans `MesureRgp.champs_objet` : leur ordre n'est pas
-encore confirmé sur un fichier rempli, on ne les interprète donc pas.
+(« Meßhöhe », « Meßrichtung »), sinon de la saisie du technicien dans le
+dialogue. Ces champs sont ``app.object`` (5 textes) ; leur ordre est
+**confirmé** sur un fichier rempli (2026-12-13) : hauteur (« 5 cm »,
+« 1 m »), direction (« 345 grade », ou un nombre sans unité), essence,
+lieu, « N°57 ». `interpreter_champs_objet` les lit en `ChampsObjet` ;
+toute valeur illisible ou ambiguë reste vide (le technicien la saisit).
 Une remarque dont le n° de sondage semble porter autre chose (« 59P1190 »)
 est **signalée** pour correction.
 """
@@ -128,6 +130,17 @@ class NomMesure:
     anomalie: str = ""   # vide si le nom est conforme
 
 
+@dataclass(frozen=True)
+class ChampsObjet:
+    """Champs « objet » de PD-Tools Pro, interprétés (tous facultatifs)."""
+    hauteur_cm: Optional[float] = None
+    direction: Optional[float] = None       # nombre tel que saisi
+    unite_direction: Optional[str] = None   # `UNITE_*` ; None = non précisée
+    essence: str = ""
+    lieu: str = ""
+    numero_arbre: str = ""                  # « 57 » (sans « N° »)
+
+
 @dataclass
 class MesureRgp:
     """Une mesure lue dans un ``.rgp`` (aucune interprétation métier)."""
@@ -144,6 +157,11 @@ class MesureRgp:
     segments: List[Segment] = field(default_factory=list)
     champs_objet: Tuple[str, ...] = ()
     firmware: str = ""
+
+    @property
+    def objet(self) -> ChampsObjet:
+        """Champs objet interprétés (vides si le fichier n'en porte pas)."""
+        return interpreter_champs_objet(self.champs_objet)
 
     @property
     def analysee(self) -> bool:
@@ -172,15 +190,26 @@ def nature_du_libelle(libelle: str) -> str:
 
 
 _RE_NOM = re.compile(r"^(?P<arbre>.*?\d.*?)[Pp](?P<num>\d+)(?P<suffixe>.*)$")
+# Sondage de référence sans n° : « 57 PREF », « 57 PREF2 » (arbre + P + REF[n]).
+_RE_NOM_REF = re.compile(
+    r"^(?P<arbre>.*?\d)\s*[Pp](?P<ref>REF\d*)\s*$", re.IGNORECASE)
+_RE_SUFFIXE_REF = re.compile(r"REF\d*", re.IGNORECASE)
 
 
 def decouper_nom(remarque: str) -> NomMesure:
     """Découpe « 732P3REF » en arbre « 732 », sondage 3, suffixe « REF ».
 
+    Une référence peut aussi n'avoir pas de n° (« 57 PREF », « 57 PREF2 ») :
+    arbre « 57 », sans n° de sondage, `est_ref` vrai.
+
     Ne lit **jamais** de direction dans le nom : « 59P1190 » donne le
     sondage 1190, marqué en anomalie pour que le technicien corrige.
     """
     brut = remarque.strip()
+    r = _RE_NOM_REF.match(brut)
+    if r is not None:
+        return NomMesure(arbre=r.group("arbre").strip(), numero=None,
+                         suffixe=r.group("ref").upper(), est_ref=True)
     m = _RE_NOM.match(brut)
     if m is None:
         return NomMesure(arbre=brut, numero=None, suffixe="", est_ref=False,
@@ -189,7 +218,7 @@ def decouper_nom(remarque: str) -> NomMesure:
     arbre = m.group("arbre").strip()
     num_txt = m.group("num")
     suffixe = m.group("suffixe").strip()
-    est_ref = suffixe.upper() == "REF"
+    est_ref = _RE_SUFFIXE_REF.fullmatch(suffixe) is not None
     anomalie = ""
     if len(num_txt) > _NUMERO_SONDAGE_MAX_CHIFFRES:
         anomalie = (f"N° de sondage « {num_txt} » suspect : la remarque "
@@ -198,6 +227,52 @@ def decouper_nom(remarque: str) -> NomMesure:
         anomalie = f"Suffixe « {suffixe} » inattendu après le n° de sondage"
     return NomMesure(arbre=arbre, numero=int(num_txt), suffixe=suffixe,
                      est_ref=est_ref, anomalie=anomalie)
+
+
+_RE_QUANTITE = re.compile(r"^([-+]?\d+(?:[.,]\d+)?)\s*(\S*)$")
+_UNITES_LONGUEUR_CM = {"cm": 1.0, "m": 100.0, "mm": 0.1}
+_UNITES_GRADE = {"grade", "grades", "gr", "gon", "g"}
+_UNITES_DEGRE = {"degre", "degres", "deg", "\u00b0"}
+
+
+def _quantite(texte: str) -> Optional[Tuple[float, str]]:
+    """« 5 cm » → (5.0, « cm ») ; « 10 » → (10.0, «  ») ; sinon None."""
+    m = _RE_QUANTITE.match(_normaliser(texte))
+    if m is None:
+        return None
+    return float(m.group(1).replace(",", ".")), m.group(2)
+
+
+def interpreter_champs_objet(champs: Tuple[str, ...]) -> ChampsObjet:
+    """Interprète ``app.object`` : [hauteur, direction, essence, lieu, N°].
+
+    Hauteur convertie en **cm** (« 1 m » → 100) ; sans unité elle reste
+    vide (ambiguë). Direction : nombre + unité si elle est écrite
+    (« 345 grade », « 270° »), sinon unité `None` — c'est au technicien
+    de la préciser. Un fichier qui n'a pas exactement 5 champs n'est pas
+    interprété.
+    """
+    if len(champs) != 5:
+        return ChampsObjet()
+    hauteur = None
+    q = _quantite(champs[0])
+    if q is not None and q[1] in _UNITES_LONGUEUR_CM and q[0] >= 0:
+        hauteur = round(q[0] * _UNITES_LONGUEUR_CM[q[1]], 4)
+    direction: Optional[float] = None
+    unite: Optional[str] = None
+    q = _quantite(champs[1])
+    if q is not None and q[1] in ({""} | _UNITES_GRADE | _UNITES_DEGRE):
+        direction = q[0]
+        if q[1] in _UNITES_GRADE:
+            unite = UNITE_GRADE
+        elif q[1] in _UNITES_DEGRE:
+            unite = UNITE_DEGRE
+    num = champs[4].strip()
+    num = re.sub(r"^(n\s*[\u00b0\u00ba]?|no\.?)\s*", "", num,
+                 flags=re.IGNORECASE).strip()
+    return ChampsObjet(hauteur_cm=hauteur, direction=direction,
+                       unite_direction=unite, essence=champs[2].strip(),
+                       lieu=champs[3].strip(), numero_arbre=num)
 
 
 # ----------------------------------------------------------------------
