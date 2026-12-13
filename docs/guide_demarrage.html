@@ -397,7 +397,7 @@
     <div class="step">
       <div class="step-num"></div>
       <div class="step-body">
-        Renseignez la <strong>Préconisation</strong> (urgence, échéance, texte libre) :
+        Renseignez la <strong>Préconisation</strong> (délai, échéance, texte libre) :
         ces champs sont repris dans la synthèse de mission et les fiches PDF.
       </div>
     </div>
@@ -598,10 +598,14 @@
     <div class="step">
       <div class="step-num"></div>
       <div class="step-body">
-        Dans le dialogue de vérification, indiquez si les directions sont en <strong>degrés</strong>
-        ou en <strong>grades</strong> (toujours demandé), puis complétez pour chaque mesure la
-        <strong>direction</strong> (ramenée sur l'une des 16) et la <strong>hauteur</strong>,
-        et pour chaque arbre le <strong>Ø sur écorce</strong>. Un nom de mesure suspect est à corriger.
+        Le dialogue de vérification <strong>pré-remplit</strong> la <strong>hauteur</strong>, la
+        <strong>direction</strong>, l'<strong>essence</strong> et le <strong>Ø sur écorce</strong> lus
+        dans les champs de PD-Tools Pro ; tout reste modifiable. Une direction écrite sans unité
+        (« 10 ») demande de choisir <strong>degrés</strong> ou <strong>grades</strong> ; une direction
+        qui n'est pas l'une des 16 est rattachée d'office à la plus proche (écart signalé,
+        modifiable). Le Ø de chaque sondage, mesuré
+        dans son axe, devient le <strong>Ø local</strong> de sa direction. Un nom de mesure suspect
+        est à corriger.
       </div>
     </div>
     <div class="step">
@@ -619,7 +623,7 @@
         <div class="box-title">⚠ Ce qui bloque ou écarte une mesure</div>
         <strong>Hauteurs</strong> : les sondages d'un arbre doivent être dans un même plan ;
         dès <strong>5 cm d'écart</strong>, l'arbre n'est pas importé.<br>
-        <strong>Écartées d'office</strong> : mesures de référence (REF), aiguille éjectée,
+        <strong>Écartées d'office</strong> : mesures de référence (REF, PREF, PREF2…), aiguille éjectée,
         mesures sans analyse PD-Tools Pro, doublons.
       </div>
     </div>

@@ -354,7 +354,7 @@ class LayoutMixin(_MixinBase):
 
         ufilt = ttk.Frame(self._filtres_avances, style="Side.TFrame")
         ufilt.pack(fill="x", pady=(0, 4))
-        ttk.Label(ufilt, text=_("Urgence"), style="Side.TLabel").pack(
+        ttk.Label(ufilt, text=_("Délai"), style="Side.TLabel").pack(
             side="left", padx=(0, 4))
         self.var_urgence_filter = tk.StringVar(value=_(_URGENCE_FILTER_ALL))
         self._cmb_urgence_filter = ttk.Combobox(

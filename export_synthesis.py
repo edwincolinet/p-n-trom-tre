@@ -39,11 +39,11 @@ except ImportError:
 
 _SYNTH_HEADERS = ["N°", "Essence", "Port", "Sondages", "Rayon (cm)",
                   "Classe (t/R minimal)", "Direction critique",
-                  "t/R minimal (%)", "Urgence", "Échéance", "Préconisation",
+                  "t/R minimal (%)", "Délai", "Échéance", "Préconisation",
                   "Validité suivi", "Échéance suivi", "Commentaire suivi",
                   "Couverture sondages"]
 
-# Cellule « Urgence » : NEUTRE (fond Sous-couche, encre). Charte SILVAVENIR :
+# Cellules « Délai » et « Validité suivi » : NEUTRES (même encadré) (fond Sous-couche, encre). Charte SILVAVENIR :
 # le délai est une donnée d'échéance, pas un niveau de risque — seule la
 # colonne Classe porte la gravité (couleur).
 _URGENCE_NEUTRE = ("F4F2EC", "404040")
@@ -210,7 +210,8 @@ def _fill_synthesis_sheet(ws: Any, rows: "Sequence[MissionSynthesisRow]",
         values = [_defuse(v) for v in values]
         # Colonnes repérées par leur en-tête (et non en dur : un ajout de
         # colonne décalait silencieusement les couleurs/alignements).
-        urgence_col = _SYNTH_HEADERS.index("Urgence") + 1
+        urgence_col = _SYNTH_HEADERS.index("Délai") + 1
+        validite_col = _SYNTH_HEADERS.index("Validité suivi") + 1
         preco_col = _SYNTH_HEADERS.index("Préconisation") + 1
         suivi_texte_col = _SYNTH_HEADERS.index("Commentaire suivi") + 1
         use_alt = k % 2 == 1
@@ -228,7 +229,8 @@ def _fill_synthesis_sheet(ws: Any, rows: "Sequence[MissionSynthesisRow]",
                                   color="FFFFFF")
                 else:
                     c.fill = MUTED_FILL
-            elif i == urgence_col and row.urgence:
+            elif ((i == urgence_col and row.urgence)
+                  or (i == validite_col and row.suivi_validite)):
                 fill_hex, font_hex = _URGENCE_NEUTRE
                 c.fill = PatternFill("solid", fgColor=fill_hex)
                 c.font = Font(name="Segoe UI", size=11, bold=True,
@@ -329,7 +331,8 @@ def synthesis_sheet(rows: "Sequence[MissionSynthesisRow]",
                      border=True) for h in _SYNTH_HEADERS])
     left_cols = {2, _SYNTH_HEADERS.index("Préconisation") + 1,
                  _SYNTH_HEADERS.index("Commentaire suivi") + 1}
-    urgence_col = _SYNTH_HEADERS.index("Urgence") + 1
+    urgence_col = _SYNTH_HEADERS.index("Délai") + 1
+    validite_col = _SYNTH_HEADERS.index("Validité suivi") + 1
     for k, row in enumerate(rows):
         classe_txt = _synth_classe_text(row)
         if row.brin_label:
@@ -357,7 +360,8 @@ def synthesis_sheet(rows: "Sequence[MissionSynthesisRow]",
                     kw.update(bg=hexa, fg="FFFFFF", bold=True)
                 else:
                     kw.update(bg="E0E0E0")
-            elif i == urgence_col and row.urgence:
+            elif ((i == urgence_col and row.urgence)
+                  or (i == validite_col and row.suivi_validite)):
                 kw.update(bg=_URGENCE_NEUTRE[0], fg=_URGENCE_NEUTRE[1],
                           bold=True)
             cells.append(Cell(v, **kw))

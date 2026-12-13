@@ -92,7 +92,7 @@ TRANSLATIONS = {
     "Arbres de la mission":                "Alberi del progetto",
     "Filtrer":                             "Filtra",
     "Risque":                              "Rischio",
-    "Urgence":                             "Urgenza",
+    "Délai":                               "Tempistica",
     "Filtres avancés":                     "Filtri avanzati",
     "Tous":                                "Tutti",
     "Non fiable":                          "Non affidabile",
@@ -307,7 +307,7 @@ TRANSLATIONS = {
     "＋ Ajouter dégradation":              "＋ Aggiungi degrado",
 
     # ── Scheda Diagnosi ───────────────────────────────────────────────
-    "Urgence :":                           "Urgenza:",
+    "Délai :":                             "Tempistica:",
     "Échéance :":                          "Scadenza:",
     "Préconisation :":                     "Raccomandazione:",
     "Suivi validité :":                    "Validità follow-up:",
@@ -988,8 +988,8 @@ TRANSLATIONS = {
         "Esporta il disegno della sezione come immagine PNG",
     "Gérer les durées de suivi personnalisées":
         "Gestisci le durate di monitoraggio personalizzate",
-    "Gérer les niveaux d'urgence personnalisés":
-        "Gestisci i livelli di urgenza personalizzati",
+    "Gérer les délais personnalisés":
+        "Gestisci le tempistiche personalizzate",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Apri la finestra di confronto dell'albero corrente "
@@ -1028,9 +1028,11 @@ TRANSLATIONS = {
         'Sp. corteccia (cm)',
     'Ø sur écorce (cm)':
         'Ø sopra corteccia (cm)',
-    "Diamètre mesuré au ruban SUR l'écorce, à cette direction. Vide = diamètre général.":
-        'Diametro misurato con il nastro SULLA corteccia, in questa direzione. Vuoto = diametro '
-        'generale.',
+    ("Diamètre mesuré au ruban SUR l'écorce, à cette direction. "
+     "Il vaut aussi pour la direction opposée si elle n'a pas le sien. "
+     "Vide = diamètre général."):
+        'Diametro misurato con il nastro SULLA corteccia, in questa direzione. Vale anche per la '
+        'direzione opposta se questa non ha il proprio. Vuoto = diametro generale.',
     "Épaisseur de l'écorce à cette direction. Vide = épaisseur générale (onglet "
     'Identification).':
         'Spessore della corteccia in questa direzione. Vuoto = spessore generale (scheda '
@@ -1186,6 +1188,33 @@ TRANSLATIONS = {
             "questo albero."
         ),
     "Importer des sondages (.rgp)": "Importa sondaggi (.rgp)",
+    (
+        "Les champs lus dans les fichiers sont pré-remplis ; vérifiez-les et "
+        "complétez les cases vides. Seuls les arbres sans aucun blocage sont "
+        "importés."
+    ): (
+        "I campi letti dai file sono precompilati; verificali e completa le "
+        "caselle vuote. Vengono importati solo gli alberi senza blocchi."
+    ),
+    (
+        "Médiane des Ø des sondages par défaut. Chaque direction sondée garde "
+        "son propre Ø local."
+    ): (
+        "Per impostazione predefinita, mediana dei Ø dei sondaggi. Ogni "
+        "direzione sondata mantiene il proprio Ø locale."
+    ),
+    "Unité des directions écrites sans unité :": "Unità delle direzioni scritte senza unità:",
+    "gr": "gr",
+    "Ø mesuré par l'outil": "Ø misurato dallo strumento",
+    "arrondi de {e} gr": "arrotondata di {e} gr",
+    (
+        "Diamètre mesuré dans l'axe de ce sondage : devient le Ø local de sa "
+        "direction."
+    ): (
+        "Diametro misurato lungo l'asse di questo sondaggio: diventa il Ø "
+        "locale della sua direzione."
+    ),
+    "Ø général sur écorce (cm)": "Ø generale con corteccia (cm)",
     "Importer des sondages (.rgp)…": "Importa sondaggi (.rgp)…",
     "Les directions saisies sont en :": "Le direzioni inserite sono in:",
     "Mesure": "Misura",
