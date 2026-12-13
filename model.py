@@ -353,6 +353,11 @@ def degradations_chevauchements(
     return out
 
 
+def direction_opposee(grade: int) -> int:
+    """Direction diamétralement opposée (+200 gr) d'un grade canonique."""
+    return (int(grade) + 200) % 400
+
+
 def _interp_cosinus(table: Dict[int, float], grade: float) -> float:
     """Valeur d'une table `grade canonique → valeur` en une direction
     quelconque : lecture exacte aux 16 grades, sinon interpolation lissée
@@ -425,12 +430,18 @@ class Brin:
     def _rayon_locaux(self) -> Dict[int, float]:
         """Rayon local (cm) aux 16 `GRADES` canoniques.
 
-        Un diamètre local renseigné (`diametres_locaux`) fixe le rayon de sa
-        direction ; sinon la direction retombe sur le rayon général
+        Un diamètre local est mesuré sur un **axe** : il écarte le rayon de
+        la moitié de l'écart (par rapport au diamètre général) à CHAQUE
+        extrémité — rayon = Ø/2 dans sa direction **et** dans la direction
+        opposée (arbre de 80 cm, Ø local de 82 cm au N : +1 cm au N et +1 cm
+        au S ; décision Edwin 2026-12-13). Une direction qui porte son propre
+        Ø local garde sa valeur ; sinon elle retombe sur le rayon général
         `rayon_tronc_cm`."""
         table: Dict[int, float] = {}
         for g in GRADES:
             d = self.diametres_locaux.get(g, 0.0)
+            if d <= 0:
+                d = self.diametres_locaux.get(direction_opposee(g), 0.0)
             table[g] = d / 2.0 if d > 0 else self.rayon_tronc_cm
         return table
 
@@ -672,18 +683,22 @@ class Brin:
         else:
             self.diametres_locaux.pop(grade, None)
         if self.rayon_tronc_cm > 0:
-            r_loc = self.rayon_a_grade(grade)
-            sondage = next((s for s in self.sondages if s.grade == grade),
-                           None)
-            if sondage is not None:
-                sondage.bois_altere_cm = max(0.0, r_loc - sondage.bois_sain_cm)
-            for deg in self.degradations_externes:
-                if deg.grade_debut != grade:
-                    continue
-                r_max = r_loc
-                if deg.comprend_ecorce:
-                    r_max += self.ep_a_grade(grade)
-                deg.profondeur_cm = min(deg.profondeur_cm, r_max)
+            # Le Ø local vaut sur tout l'axe : la direction opposée est
+            # touchée comme celle-ci (cf. `_rayon_locaux`).
+            for g in (grade, direction_opposee(grade)):
+                r_loc = self.rayon_a_grade(g)
+                sondage = next((s for s in self.sondages if s.grade == g),
+                               None)
+                if sondage is not None:
+                    sondage.bois_altere_cm = max(
+                        0.0, r_loc - sondage.bois_sain_cm)
+                for deg in self.degradations_externes:
+                    if deg.grade_debut != g:
+                        continue
+                    r_max = r_loc
+                    if deg.comprend_ecorce:
+                        r_max += self.ep_a_grade(g)
+                    deg.profondeur_cm = min(deg.profondeur_cm, r_max)
         return True
 
     def renumeroter_sondages(self) -> None:

@@ -30,7 +30,6 @@ from import_sondages import (
     grouper,
     problemes_arbre,
     problemes_ligne,
-    proposer_direction,
     resume_segments,
 )
 from model import Chantier
@@ -38,6 +37,10 @@ from palette import COLOR_ACCENT, COLOR_MUTED, COLOR_PANEL, COLOR_WARN
 from tooltip import Tooltip
 
 ResultatImport = Tuple[List[LigneImport], Dict[str, ParametresArbre], str]
+
+def _fmt(valeur: Optional[float]) -> str:
+    return "" if valeur is None else f"{valeur:g}".replace(".", ",")
+
 
 def _nombre(texte: str) -> Optional[float]:
     t = (texte or "").strip()
@@ -61,20 +64,15 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
     resultat: List[Optional[ResultatImport]] = [None]
     lignes = [LigneImport.depuis(t) for t in triees]
     params: Dict[str, ParametresArbre] = {}
-    for li in lignes:
-        p = params.setdefault(li.arbre, ParametresArbre())
-        d = li.triee.mesure.diametre_sur_ecorce_cm
-        if p.diametre_sur_ecorce_cm is None and d:
-            p.diametre_sur_ecorce_cm = d
+    for num, ls in grouper(lignes).items():
+        params[num] = ParametresArbre.depuis_lignes(ls)
     vcmd = (dlg.register(validate_numeric), "%P")
 
     # --- En-tête : consigne + unité (toujours demandée) -----------------
     ttk.Label(dlg, style="Panel.TLabel", wraplength=900, justify="left",
-              text=_("Complétez la direction et la hauteur de chaque mesure, "
-                     "puis le diamètre sur écorce de chaque arbre. Une "
-                     "direction qui ne tombe pas sur une des 16 directions "
-                     "du logiciel doit être rattachée à l'une d'elles. "
-                     "Seuls les arbres sans aucun blocage sont importés.")
+              text=_("Les champs lus dans les fichiers sont pré-remplis ; "
+                     "vérifiez-les et complétez les cases vides. Seuls les "
+                     "arbres sans aucun blocage sont importés.")
               ).pack(anchor="w", padx=12, pady=(12, 6))
     if erreurs_lecture:
         ttk.Label(dlg, style="Panel.TLabel", foreground=COLOR_WARN,
@@ -86,7 +84,7 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
     f_unite.pack(anchor="w", padx=12, pady=(0, 8))
     var_unite = tk.StringVar(value="")
     ttk.Label(f_unite, style="Panel.TLabel",
-              text=_("Les directions saisies sont en :")
+              text=_("Unité des directions écrites sans unité :")
               ).pack(side="left", padx=(0, 8))
     for val, lib in ((UNITE_DEGRE, _("degrés")), (UNITE_GRADE, _("grades"))):
         ttk.Radiobutton(f_unite, text=lib, value=val, variable=var_unite
@@ -99,7 +97,7 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
     zone = ttk.Frame(dlg, style="Panel.TFrame")
     zone.pack(fill="both", expand=True, padx=12)
     canvas = tk.Canvas(zone, bg=COLOR_PANEL, highlightthickness=0,
-                       width=1060, height=460)
+                       width=1200, height=460)
     vsb = ttk.Scrollbar(zone, orient="vertical", command=canvas.yview)
     canvas.configure(yscrollcommand=vsb.set)
     vsb.pack(side="right", fill="y")
@@ -117,10 +115,11 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
 
     ttk.Label(inner, text=_("Mesures"), style="Panel.TLabel",
               font=("TkDefaultFont", 10, "bold")
-              ).grid(row=0, column=0, columnspan=7, sticky="w", pady=(0, 4))
+              ).grid(row=0, column=0, columnspan=8, sticky="w", pady=(0, 4))
     colonnes = (_("Importer"), _("Mesure"),
                 _("Analyse (cm le long du forage)"), _("Direction saisie"),
-                _("Direction retenue"), _("Hauteur (cm)"), _("État"))
+                _("Direction retenue"), _("Hauteur (cm)"),
+                _("Ø sur écorce (cm)"), _("État"))
     for c, titre in enumerate(colonnes):
         ttk.Label(inner, text=titre, style="Muted.TLabel"
                   ).grid(row=1, column=c, sticky="w", padx=(0, 8))
@@ -145,6 +144,9 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
         p.diametre_sur_ecorce_cm = _nombre(wa["d"].get())
         _rafraichir()
 
+    def _on_essence(p: ParametresArbre, wa: Dict[str, Any]) -> None:
+        p.essence = wa["ess"].get().strip()
+
     def _trace_arbre(fn: Callable[[ParametresArbre, Dict[str, Any]], None],
                      p: ParametresArbre, wa: Dict[str, Any],
                      *_a: object) -> None:
@@ -162,13 +164,15 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
         nouveau = w["nom"].get().strip()
         if nouveau and nouveau != li.nom:
             li.nom = nouveau
-            params.setdefault(li.arbre, ParametresArbre())
+            if li.arbre not in params:
+                params[li.arbre] = ParametresArbre.depuis_lignes(
+                    grouper(lignes).get(li.arbre, []))
             _rafraichir()
 
     def _maj_direction(li: LigneImport, w: Dict[str, Any]) -> None:
         li.direction_saisie = _nombre(w["dir"].get())
-        exact, _s, _e = proposer_direction(li.direction_saisie, unite())
-        li.grade = exact
+        li.preselectionner_direction(unite())
+        exact = li.grade
         suspend[0] = True
         try:
             w["grade"].set(find_grade_choice(choix_grades[1:], exact)
@@ -191,6 +195,11 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
         li.hauteur_cm = _nombre(w["h"].get())
         _rafraichir()
 
+    def _on_diam_ligne(li: LigneImport, w: Dict[str, Any]) -> None:
+        d = _nombre(w["diam"].get())
+        li.diametre_sur_ecorce_cm = d if d and d > 0 else None
+        _rafraichir()
+
     def _on_unite(*_a: object) -> None:
         for li, w in zip(lignes, widgets):
             _maj_direction(li, w)
@@ -208,39 +217,52 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
         e_nom.grid(row=r, column=1, sticky="w", padx=(0, 8), pady=1)
         e_nom.bind("<FocusOut>", partial(_evt, _on_nom, li, w))
         resume = resume_segments(li.segments) or "—"
-        lbl = ttk.Label(inner, style="Panel.TLabel", width=46,
-                        text=resume if len(resume) <= 52
-                        else resume[:50] + "…")
+        lbl = ttk.Label(inner, style="Panel.TLabel", width=40,
+                        text=resume if len(resume) <= 46
+                        else resume[:44] + "…")
         lbl.grid(row=r, column=2, sticky="w", padx=(0, 8))
         Tooltip(lbl, resume)
-        w["dir"] = tk.StringVar()
-        ttk.Entry(inner, textvariable=w["dir"], width=8, validate="key",
-                  validatecommand=vcmd).grid(row=r, column=3, sticky="w",
-                                             padx=(0, 8))
+        w["dir"] = tk.StringVar(value=_fmt(li.direction_saisie))
+        f_dir = ttk.Frame(inner, style="Panel.TFrame")
+        f_dir.grid(row=r, column=3, sticky="w", padx=(0, 8))
+        ttk.Entry(f_dir, textvariable=w["dir"], width=6, validate="key",
+                  validatecommand=vcmd).pack(side="left")
+        if li.unite_propre:
+            ttk.Label(f_dir, style="Muted.TLabel", text=" " + (
+                _("gr") if li.unite_propre == UNITE_GRADE else "°")
+                ).pack(side="left")
         w["dir"].trace_add("write", partial(_trace, _on_dir, li, w))
-        w["grade"] = tk.StringVar(value="")
+        w["grade"] = tk.StringVar(value=find_grade_choice(
+            choix_grades[1:], li.grade) if li.grade is not None else "")
         cmb = ttk.Combobox(inner, textvariable=w["grade"], width=14,
                            values=choix_grades, state="readonly")
         cmb.grid(row=r, column=4, sticky="w", padx=(0, 8))
         cmb.bind("<<ComboboxSelected>>", partial(_evt, _on_grade, li, w))
-        w["h"] = tk.StringVar()
+        w["h"] = tk.StringVar(value=_fmt(li.hauteur_cm))
         ttk.Entry(inner, textvariable=w["h"], width=7, validate="key",
                   validatecommand=vcmd).grid(row=r, column=5, sticky="w",
                                              padx=(0, 8))
         w["h"].trace_add("write", partial(_trace, _on_h, li, w))
-        w["etat"] = ttk.Label(inner, style="Panel.TLabel", width=46)
-        w["etat"].grid(row=r, column=6, sticky="w")
+        w["diam"] = tk.StringVar(value=_fmt(li.diametre_sur_ecorce_cm))
+        e_diam = ttk.Entry(inner, textvariable=w["diam"], width=7,
+                           validate="key", validatecommand=vcmd)
+        e_diam.grid(row=r, column=6, sticky="w", padx=(0, 8))
+        Tooltip(e_diam, _("Diamètre mesuré dans l'axe de ce sondage : "
+                          "devient le Ø local de sa direction."))
+        w["diam"].trace_add("write", partial(_trace, _on_diam_ligne, li, w))
+        w["etat"] = ttk.Label(inner, style="Panel.TLabel", width=40)
+        w["etat"].grid(row=r, column=7, sticky="w")
         w["tip"] = Tooltip(w["etat"], "")
         widgets.append(w)
 
     r_arbres = len(lignes) + 3
-    ttk.Separator(inner).grid(row=r_arbres - 1, column=0, columnspan=7,
+    ttk.Separator(inner).grid(row=r_arbres - 1, column=0, columnspan=8,
                               sticky="ew", pady=8)
     ttk.Label(inner, text=_("Arbres"), style="Panel.TLabel",
               font=("TkDefaultFont", 10, "bold")
-              ).grid(row=r_arbres, column=0, columnspan=7, sticky="w")
+              ).grid(row=r_arbres, column=0, columnspan=8, sticky="w")
     f_arbres = ttk.Frame(inner, style="Panel.TFrame")
-    f_arbres.grid(row=r_arbres + 1, column=0, columnspan=7, sticky="w")
+    f_arbres.grid(row=r_arbres + 1, column=0, columnspan=8, sticky="w")
     arbres_affiches: List[str] = []
     w_arbres: Dict[str, Dict[str, Any]] = {}
 
@@ -256,20 +278,22 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
 
     # --- Rafraîchissement -----------------------------------------------
     def _construire_arbres() -> None:
-        numeros = list(grouper(lignes))
+        groupes0 = grouper(lignes)
+        numeros = list(groupes0)
         if numeros == arbres_affiches:
             return
         for child in f_arbres.winfo_children():
             child.destroy()
         arbres_affiches[:] = numeros
         w_arbres.clear()
-        for c, titre in enumerate((_("Importer"), _("Arbre"),
-                                   _("Ø sur écorce (cm)"), _("Hauteur (cm)"),
-                                   _("État"))):
+        for c, titre in enumerate((_("Importer"), _("Arbre"), _("Essence"),
+                                   _("Ø général sur écorce (cm)"),
+                                   _("Hauteur (cm)"), _("État"))):
             ttk.Label(f_arbres, text=titre, style="Muted.TLabel"
                       ).grid(row=0, column=c, sticky="w", padx=(0, 8))
         for r, num in enumerate(numeros, start=1):
-            p = params.setdefault(num, ParametresArbre())
+            p = params.setdefault(
+                num, ParametresArbre.depuis_lignes(groupes0.get(num, [])))
             wa: Dict[str, Any] = {}
             wa["imp"] = tk.BooleanVar(value=p.importer)
             ttk.Checkbutton(f_arbres, variable=wa["imp"],
@@ -278,24 +302,32 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
                             ).grid(row=r, column=0, sticky="w")
             ttk.Label(f_arbres, text=f"n° {num}", style="Panel.TLabel"
                       ).grid(row=r, column=1, sticky="w", padx=(0, 8))
-            d = p.diametre_sur_ecorce_cm
-            wa["d"] = tk.StringVar(value=f"{d:g}" if d else "")
-            ttk.Entry(f_arbres, textvariable=wa["d"], width=8,
-                      validate="key", validatecommand=vcmd
+            wa["ess"] = tk.StringVar(value=p.essence)
+            ttk.Entry(f_arbres, textvariable=wa["ess"], width=18
                       ).grid(row=r, column=2, sticky="w", padx=(0, 8))
+            wa["ess"].trace_add("write", partial(_trace_arbre, _on_essence,
+                                                 p, wa))
+            wa["d"] = tk.StringVar(value=_fmt(p.diametre_sur_ecorce_cm))
+            e_d = ttk.Entry(f_arbres, textvariable=wa["d"], width=8,
+                            validate="key", validatecommand=vcmd)
+            e_d.grid(row=r, column=3, sticky="w", padx=(0, 8))
+            Tooltip(e_d, _("Médiane des Ø des sondages par défaut. Chaque "
+                           "direction sondée garde son propre Ø local."))
             wa["d"].trace_add("write", partial(_trace_arbre, _on_diametre,
                                                p, wa))
             # Hauteur commune : remplit toutes les mesures de l'arbre.
-            wa["h"] = tk.StringVar()
+            hs = {li.hauteur_cm for li in groupes0.get(num, [])}
+            wa["h"] = tk.StringVar(
+                value=_fmt(hs.pop()) if len(hs) == 1 else "")
             e_h = ttk.Entry(f_arbres, textvariable=wa["h"], width=7,
                             validate="key", validatecommand=vcmd)
-            e_h.grid(row=r, column=3, sticky="w", padx=(0, 8))
+            e_h.grid(row=r, column=4, sticky="w", padx=(0, 8))
             Tooltip(e_h, _("Hauteur commune : remplit la hauteur de toutes "
                            "les mesures de cet arbre."))
             wa["h"].trace_add("write", partial(_trace_hauteur, num, wa))
             wa["etat"] = ttk.Label(f_arbres, style="Panel.TLabel",
                                    wraplength=640, justify="left")
-            wa["etat"].grid(row=r, column=4, sticky="w")
+            wa["etat"].grid(row=r, column=5, sticky="w")
             w_arbres[num] = wa
 
     def _hauteur_commune(num: str, texte: str) -> None:
@@ -314,10 +346,19 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
                 txt, col = "▲ " + probs[0], COLOR_WARN
             else:
                 txt, col = "✓ " + _("Prête"), COLOR_ACCENT
+                note = li.note_diametre()
+                if note:
+                    txt += " · " + _("Ø mesuré par l'outil")
+                ecart = li.ecart_arrondi(u)
+                if ecart > 0:
+                    txt += " · " + _("arrondi de {e} gr").format(
+                        e=f"{ecart:g}".replace(".", ","))
             w["etat"].configure(text=txt if len(txt) <= 60
                                 else txt[:58] + "…", foreground=col)
             w["tip"].text = "\n".join(
-                probs + li.triee.avertissements) or txt
+                probs + li.triee.avertissements
+                + ([li.note_diametre()] if li.note_diametre() else [])
+            ) or txt
         _construire_arbres()
         groupes = grouper(lignes)
         for num, wa in w_arbres.items():
@@ -349,9 +390,9 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
     def _valider(_e: object = None) -> None:
         u = unite()
         ok, bloques = arbres_importables(lignes, params, u, chantier)
-        if not ok or bloques or u is None:
+        if not ok or bloques:
             return
-        resultat[0] = (lignes, params, u)
+        resultat[0] = (lignes, params, u or "")
         dlg.destroy()
 
     btn_ok.configure(command=_valider)

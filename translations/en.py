@@ -77,7 +77,7 @@ TRANSLATIONS = {
     "Arbres de la mission":                "Project trees",
     "Filtrer":                             "Filter",
     "Risque":                              "Risk",
-    "Urgence":                             "Priority",
+    "Délai":                               "Timeframe",
     "Filtres avancés":                     "Advanced filters",
     "Tous":                                "All",
     "Non fiable":                          "Unreliable",
@@ -274,7 +274,7 @@ TRANSLATIONS = {
     "＋ Ajouter dégradation":              "＋ Add damage",
 
     # ── Onglet Diagnostic ─────────────────────────────────────────────
-    "Urgence :":                           "Priority:",
+    "Délai :":                             "Timeframe:",
     "Échéance :":                          "Deadline:",
     "Préconisation :":                     "Recommendation:",
 
@@ -916,8 +916,8 @@ TRANSLATIONS = {
     "Enregistrer la mission":               "Save the project",
     "Gérer les durées de suivi personnalisées":
         "Manage custom follow-up durations",
-    "Gérer les niveaux d'urgence personnalisés":
-        "Manage custom priority levels",
+    "Gérer les délais personnalisés":
+        "Manage custom timeframes",
     "Place les brins de la cépée à la souris (glisser-"
     "déposer). Le brin « a » est l'ancre du repère.":
         "Position the stems of the multi-stem tree with the mouse "
@@ -946,8 +946,12 @@ TRANSLATIONS = {
         'Bark thick. (cm)',
     'Ø sur écorce (cm)':
         'Ø over bark (cm)',
-    "Diamètre mesuré au ruban SUR l'écorce, à cette direction. Vide = diamètre général.":
-        'Diameter measured with a tape ON the bark, at this direction. Empty = general diameter.',
+    ("Diamètre mesuré au ruban SUR l'écorce, à cette direction. "
+     "Il vaut aussi pour la direction opposée si elle n'a pas le sien. "
+     "Vide = diamètre général."):
+        ('Diameter measured with a tape ON the bark, at this direction. '
+         'It also applies to the opposite direction if that one has none '
+         'of its own. Empty = general diameter.'),
     "Épaisseur de l'écorce à cette direction. Vide = épaisseur générale (onglet "
     'Identification).':
         'Bark thickness at this direction. Empty = general thickness (Identification tab).',
@@ -1099,6 +1103,33 @@ TRANSLATIONS = {
             " tree."
         ),
     "Importer des sondages (.rgp)": "Import drillings (.rgp)",
+    (
+        "Les champs lus dans les fichiers sont pré-remplis ; vérifiez-les et "
+        "complétez les cases vides. Seuls les arbres sans aucun blocage sont "
+        "importés."
+    ): (
+        "Fields read from the files are pre-filled; check them and fill in any "
+        "empty cells. Only trees with no blocking issue are imported."
+    ),
+    (
+        "Médiane des Ø des sondages par défaut. Chaque direction sondée garde "
+        "son propre Ø local."
+    ): (
+        "Median of the drilling diameters by default. Each drilled direction "
+        "keeps its own local diameter."
+    ),
+    "Unité des directions écrites sans unité :": "Unit of directions written without a unit:",
+    "gr": "gr",
+    "Ø mesuré par l'outil": "Ø measured by the tool",
+    "arrondi de {e} gr": "rounded by {e} gr",
+    (
+        "Diamètre mesuré dans l'axe de ce sondage : devient le Ø local de sa "
+        "direction."
+    ): (
+        "Diameter measured along the axis of this drilling: becomes the local Ø"
+        " of its direction."
+    ),
+    "Ø général sur écorce (cm)": "Overall Ø over bark (cm)",
     "Importer des sondages (.rgp)…": "Import drillings (.rgp)…",
     "Les directions saisies sont en :": "Entered directions are in:",
     "Mesure": "Measurement",
@@ -1121,4 +1152,7 @@ TRANSLATIONS = {
         ),
     "Détail des sondages importés (écorce, sain, dégradé, cavité)":
         "Detail of imported drillings (bark, sound, decayed, cavity)",
+    "Réglages appliqués.": "Settings applied.",
+    "La mission n'a pas pu être sauvegardée : redémarrage annulé.":
+        "The mission could not be saved: restart cancelled.",
 }

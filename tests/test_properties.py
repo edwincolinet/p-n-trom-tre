@@ -81,6 +81,17 @@ class RayonAGradeProperties(unittest.TestCase):
         min_size=16, max_size=16)
     _GRADE = st.floats(min_value=0.0, max_value=400.0)
 
+    @staticmethod
+    def _attendu(rayon: float, diams: list[float]) -> dict[int, float]:
+        """Table attendue : un Ø local vaut sur tout l'axe (sa direction et
+        l'opposée), une direction à Ø propre garde le sien."""
+        propre = dict(zip(GRADES, diams))
+        out: dict[int, float] = {}
+        for g in GRADES:
+            d = propre[g] or propre[(g + 200) % 400]
+            out[g] = d / 2.0 if d > 0 else rayon
+        return out
+
     def _build(self, rayon: float, diams: list[float]) -> Brin:
         b = Brin(rayon_tronc_cm=rayon)
         for g, d in zip(GRADES, diams):
@@ -92,16 +103,15 @@ class RayonAGradeProperties(unittest.TestCase):
     def test_exact_aux_grades_canoniques(self, rayon: float,
                                          diams: list[float]) -> None:
         b = self._build(rayon, diams)
-        for g, d in zip(GRADES, diams):
-            attendu = d / 2.0 if d > 0 else rayon
-            self.assertAlmostEqual(b.rayon_a_grade(g), attendu, places=6)
+        attendu = self._attendu(rayon, diams)
+        for g in GRADES:
+            self.assertAlmostEqual(b.rayon_a_grade(g), attendu[g], places=6)
 
     @given(rayon=_RAYON, diams=_DIAMS, grade=_GRADE)
     def test_borne_par_les_deux_directions_voisines(
             self, rayon: float, diams: list[float], grade: float) -> None:
         b = self._build(rayon, diams)
-        table = {g: (d / 2.0 if d > 0 else rayon)
-                for g, d in zip(GRADES, diams)}
+        table = self._attendu(rayon, diams)
         g = grade % 400.0
         g_lo = (int(g // 25) * 25) % 400
         g_hi = (g_lo + 25) % 400

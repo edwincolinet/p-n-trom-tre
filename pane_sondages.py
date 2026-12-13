@@ -76,7 +76,7 @@ from dialogs_shared import (
 from evolution import EPS_CM
 from geometry import GRADES, WIND_LABELS
 from i18n import _
-from model import Arbre, Brin, Sondage
+from model import Arbre, Brin, Sondage, direction_opposee
 from palette import COLOR_ACCENT, COLOR_MUTED, COLOR_PANEL, COLOR_WARN
 from tooltip import Tooltip
 from ui_fonts import font_body_bold, font_small_bold, font_subheading
@@ -259,7 +259,8 @@ class SondagesPane(ttk.Frame):
             if c == 2:
                 Tooltip(lbl_head, _(
                     "Diamètre mesuré au ruban SUR l'écorce, à cette "
-                    "direction. Vide = diamètre général."))
+                    "direction. Il vaut aussi pour la direction opposée si "
+                    "elle n'a pas le sien. Vide = diamètre général."))
             if c == 3:
                 Tooltip(lbl_head, _(
                     "Épaisseur de l'écorce à cette direction. Vide = "
@@ -885,16 +886,26 @@ class SondagesPane(ttk.Frame):
             return
         R = b.rayon_tronc_cm
         s = self._find_sondage(b, g)
+        opp = direction_opposee(g)
+        s_opp = self._find_sondage(b, opp)
         if diam > 0 and R > 0 and s is not None:
             # Rayon local ≥ bois sain ⟺ Ø sur écorce ≥ 2 × sain + 2 × écorce.
             diam = max(diam, s.bois_sain_cm * 2.0 + 2.0 * b.ep_a_grade(g))
+        if (diam > 0 and R > 0 and s_opp is not None
+                and b.diametres_locaux.get(opp, 0.0) <= 0):
+            # Le Ø vaut sur tout l'axe : la direction opposée (sans Ø local
+            # propre) ne doit pas non plus manquer de bois.
+            diam = max(diam, s_opp.bois_sain_cm * 2.0
+                       + 2.0 * b.ep_a_grade(opp))
         b.set_diametre_local_sur_ecorce(g, diam)
-        if s is not None:
-            self._suspend = True
-            try:
-                row["alt"].set(f"{s.bois_altere_cm:g}" if R > 0 else "—")
-            finally:
-                self._suspend = False
+        self._suspend = True
+        try:
+            for gr, sd in ((g, s), (opp, s_opp)):
+                if sd is not None:
+                    self._rows[gr]["alt"].set(
+                        f"{sd.bois_altere_cm:g}" if R > 0 else "—")
+        finally:
+            self._suspend = False
         self._host.on_sondages_changed()
 
     def _on_diam_focus_in(self, g: int) -> None:

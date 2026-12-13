@@ -308,7 +308,7 @@ def _wrap_lines(pg: _Page, text: str, size: float, style: str,
     return lines
 
 
-# Pastille d'urgence : NEUTRE (fond Sous-couche, filet, encre). Charte
+# Pastille du délai et de la validité du suivi : NEUTRE (fond Sous-couche, filet, encre). Charte
 # SILVAVENIR : « le délai est une donnée d'échéance, pas un niveau de
 # risque — il se compose toujours en neutre ; seule la couleur de synthèse
 # (classe) porte la gravité ».
@@ -340,7 +340,7 @@ def _estimate_preco_height(pg: _Page, arbre: "Arbre", txt_w: int,
     if has_suivi:
         h += 32 + 12   # bande "Suivi"
         if arbre.suivi_validite:
-            h += 26
+            h += _text_h(16) + 2 * 7 + 12   # badge (même encadré que le délai)
         if arbre.suivi_echeance:
             h += 26
         if arbre.suivi_texte:
@@ -713,6 +713,26 @@ def _draw_preconisation(pg: _Page, arbre: "Arbre", y_section: float,
                     16, "sans_bold", "white", anchor="lm")
             return y0 + bar_h + 12
 
+        def _preco_badge(label: str, value: str, y0: float) -> float:
+            """« Libellé : [valeur] » — valeur dans l'encadré neutre.
+
+            Partagé par le Délai (intervention) et la Validité (suivi) pour
+            que les deux blocs aient le même rendu."""
+            lbl = label + " "
+            lbl_w = pg.sw(lbl, 16, "sans")
+            uw = pg.sw(value, 16, "sans_bold")
+            uh = _text_h(16)
+            bx, by = 12, 7
+            pg.text(txt_x, y0 + by, lbl, 16, "sans", COLOR_MUTED)
+            badge_x = txt_x + lbl_w
+            pg.rect(badge_x, y0, badge_x + uw + 2 * bx, y0 + uh + 2 * by,
+                    _URGENCE_FILET)
+            pg.rect(badge_x + 1, y0 + 1,
+                    badge_x + uw + 2 * bx - 1, y0 + uh + 2 * by - 1,
+                    _URGENCE_FOND)
+            pg.text(badge_x + bx, y0 + by, value, 16, "sans_bold", COLOR_INK)
+            return y0 + int(uh) + 2 * by + 12
+
         def _draw_preco_text(text: str, y0: float) -> float:
             avail = int((y_limit - y0) // 22)
             if avail < 1:
@@ -727,22 +747,7 @@ def _draw_preconisation(pg: _Page, arbre: "Arbre", y_section: float,
             y_preco = _preco_header(_("Intervention"), y_preco)
 
             if arbre.urgence and y_preco + 46 <= y_limit:
-                lbl = _("Urgence :") + " "
-                lbl_w = pg.sw(lbl, 16, "sans")
-                uw = pg.sw(arbre.urgence, 16, "sans_bold")
-                uh = _text_h(16)
-                bx, by = 12, 7
-                pg.text(txt_x, y_preco + by, lbl, 16, "sans", COLOR_MUTED)
-                badge_x = txt_x + lbl_w
-                pg.rect(badge_x, y_preco,
-                        badge_x + uw + 2 * bx, y_preco + uh + 2 * by,
-                        _URGENCE_FILET)
-                pg.rect(badge_x + 1, y_preco + 1,
-                        badge_x + uw + 2 * bx - 1, y_preco + uh + 2 * by - 1,
-                        _URGENCE_FOND)
-                pg.text(badge_x + bx, y_preco + by, arbre.urgence,
-                        16, "sans_bold", COLOR_INK)
-                y_preco += int(uh) + 2 * by + 12
+                y_preco = _preco_badge(_("Délai :"), arbre.urgence, y_preco)
 
             if arbre.echeance and y_preco + 26 <= y_limit:
                 lbl = _("Échéance :") + " "
@@ -759,13 +764,9 @@ def _draw_preconisation(pg: _Page, arbre: "Arbre", y_section: float,
         if has_suivi and y_preco + 32 + 24 <= y_limit:
             y_preco = _preco_header(_("Suivi"), y_preco)
 
-            if arbre.suivi_validite and y_preco + 26 <= y_limit:
-                lbl = _("Validité :") + " "
-                lbl_w = pg.sw(lbl, 16, "sans")
-                pg.text(txt_x, y_preco, lbl, 16, "sans", COLOR_MUTED)
-                pg.text(txt_x + lbl_w, y_preco, arbre.suivi_validite,
-                        16, "sans_bold", COLOR_INK)
-                y_preco += 26
+            if arbre.suivi_validite and y_preco + 46 <= y_limit:
+                y_preco = _preco_badge(_("Validité :"), arbre.suivi_validite,
+                                       y_preco)
 
             if arbre.suivi_echeance and y_preco + 26 <= y_limit:
                 lbl = _("Prochaine visite :") + " "

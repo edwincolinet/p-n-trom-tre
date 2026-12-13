@@ -226,7 +226,7 @@ class DiagnosticPane(ttk.Frame):
 
         line = ttk.Frame(parent, style="Panel.TFrame")
         line.pack(fill="x", pady=(0, 6))
-        ttk.Label(line, text=_("Urgence"), style="Panel.TLabel").pack(
+        ttk.Label(line, text=_("Délai"), style="Panel.TLabel").pack(
             side="left", padx=(0, 4))
         self.var_urgence = tk.StringVar(value=_URGENCE_VIDE)
         self._cmb_urgence = ttk.Combobox(
@@ -240,7 +240,7 @@ class DiagnosticPane(ttk.Frame):
                                   width=3,
                                   command=self._edit_urgences_custom)
         btn_edit_urg.pack(side="left", padx=(0, 12))
-        Tooltip(btn_edit_urg, _("Gérer les niveaux d'urgence personnalisés"))
+        Tooltip(btn_edit_urg, _("Gérer les délais personnalisés"))
 
         ttk.Label(line, text=_("Échéance"), style="Panel.TLabel").pack(
             side="left", padx=(0, 4))

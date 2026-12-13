@@ -185,22 +185,31 @@ def _apparier(a: List[Intervalle], b: List[Intervalle]
     return paires
 
 
-def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle
+def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle,
+             limite: Optional[Callable[[float], float]] = None
              ) -> List[PointPolaire]:
     """Polygone polaire entre g0 et g1, limites interpolées linéairement
-    de i0 (en g0) à i1 (en g1)."""
+    de i0 (en g0) à i1 (en g1), **bornées par `limite(grade)`** (rayon du
+    bois) : le contour de l'arbre est lissé par cosinus, une interpolation
+    linéaire entre deux rayons différents le dépasserait par endroits."""
     n = max(1, math.ceil((g1 - g0) / _PAS_GRADES))
     ext: List[PointPolaire] = []
     inte: List[PointPolaire] = []
     for k in range(n + 1):
         t = k / n
         g = g0 + (g1 - g0) * t
-        ext.append((g, i0[1] + (i1[1] - i0[1]) * t))
-        inte.append((g, i0[0] + (i1[0] - i0[0]) * t))
+        r_ext = i0[1] + (i1[1] - i0[1]) * t
+        r_int = i0[0] + (i1[0] - i0[0]) * t
+        if limite is not None:
+            plafond = limite(g)
+            r_ext, r_int = min(r_ext, plafond), min(r_int, plafond)
+        ext.append((g, r_ext))
+        inte.append((g, r_int))
     return ext + inte[::-1]
 
 
-def _zones(data: Dict[int, List[Intervalle]], regle: str
+def _zones(data: Dict[int, List[Intervalle]], regle: str,
+           limite: Optional[Callable[[float], float]] = None
            ) -> List[Polygone]:
     grades = sorted(data)
     if len(grades) < 2:
@@ -214,22 +223,22 @@ def _zones(data: Dict[int, List[Intervalle]], regle: str
         a, b = data[ga], data[gb]
         if regle == REGLE_PIRE:
             for iv in a + b:
-                polys.append(_secteur(ga, g1, iv, iv))
+                polys.append(_secteur(ga, g1, iv, iv, limite))
         elif regle == REGLE_PROCHE:
             mi = (ga + g1) / 2.0
             for iv in a:
-                polys.append(_secteur(ga, mi, iv, iv))
+                polys.append(_secteur(ga, mi, iv, iv, limite))
             for iv in b:
-                polys.append(_secteur(mi, g1, iv, iv))
+                polys.append(_secteur(mi, g1, iv, iv, limite))
         else:
             mi = (ga + g1) / 2.0
             for ia, ib in _apparier(a, b):
                 if ib[0] == ib[1]:           # vu en a seulement
-                    polys.append(_secteur(ga, mi, ia, ib))
+                    polys.append(_secteur(ga, mi, ia, ib, limite))
                 elif ia[0] == ia[1]:         # vu en b seulement
-                    polys.append(_secteur(mi, g1, ia, ib))
+                    polys.append(_secteur(mi, g1, ia, ib, limite))
                 else:
-                    polys.append(_secteur(ga, g1, ia, ib))
+                    polys.append(_secteur(ga, g1, ia, ib, limite))
     return [p for p in polys
             if any(r > 1e-9 for _g, r in p)]
 
@@ -241,7 +250,8 @@ def zones_par_categorie(section: SectionLike,
     entre les directions renseignées voisines. Chaque catégorie est
     interpolée à part ; listes vides si moins de deux directions."""
     data = intervalles_par_direction(section)
-    return {c: _zones({g: d[c] for g, d in data.items()}, regle)
+    return {c: _zones({g: d[c] for g, d in data.items()}, regle,
+                      section.rayon_a_grade)
             for c in CATEGORIES}
 
 

@@ -14,13 +14,22 @@ toutes les règles vivent ici, testées sans affichage :
 
 **Règles métier (décisions Edwin, 2026-12-12)** :
 
-- Direction et hauteur ne sont **jamais** lues dans la remarque ; elles sont
-  saisies dans le dialogue. L'unité (degrés ou grades) est **toujours**
-  demandée ; une direction hors des 16 du logiciel doit être « mappée » par
-  le technicien sur une direction (la plus proche est proposée).
+- Direction et hauteur ne sont **jamais** lues dans la remarque. Elles sont
+  **pré-remplies** depuis les champs objet du fichier (`app.object`, ordre
+  confirmé le 2026-12-13) puis restent modifiables dans le dialogue ; sinon
+  saisies par le technicien. Une direction écrite sans unité (« 10 ») fait
+  demander l'unité (degrés ou grades) ; une direction hors des 16 du
+  logiciel doit être « mappée » par le technicien (la plus proche est
+  proposée).
 - Nom suspect (« 59P1190 ») : bloquant tant qu'il n'est pas corrigé.
 - Diamètre **sur écorce** (terrain) ; le modèle stocke le sous-écorce
-  (`sur − 2 × écorce`).
+  (`sur − 2 × écorce`). Le diamètre de chaque sondage (`header.diameter`)
+  est mesuré dans l'axe de ce sondage : c'est le **Ø local** de sa
+  direction (`Brin.diametres_locaux`). Le Ø général de l'arbre, proposé
+  par défaut, est la médiane de ceux de ses sondages. Un forage
+  **traversant** (profil terminé par « Écorce ») mesure lui-même le
+  diamètre : si le Ø saisi dans PD-Tools Pro diffère, la mesure de l'outil
+  fait foi et l'écart est signalé.
 - Hauteurs : un arbre n'est importable que si ses sondages sont dans un
   même plan (écart < 5 cm, cf. `import_rgp.controler_hauteurs`).
 - PRBS en cas d'alternance : **paroi externe jusqu'au premier dégradé** ;
@@ -92,11 +101,69 @@ class LigneImport:
     direction_saisie: Optional[float] = None
     grade: Optional[int] = None           # direction retenue (16 grades)
     hauteur_cm: Optional[float] = None
+    # Ø sur écorce mesuré dans l'axe de ce sondage (None = non renseigné).
+    diametre_sur_ecorce_cm: Optional[float] = None
+    # Unité de la direction si le fichier la porte (« 345 grade »).
+    unite_propre: Optional[str] = None
+    # Ø saisi dans PD-Tools Pro quand il diffère de la mesure de l'outil
+    # (forage traversant) : seule la mesure de l'outil fait foi, l'écart
+    # est signalé (`note_diametre`).
+    diametre_saisi_cm: Optional[float] = None
 
     @classmethod
     def depuis(cls, triee: MesureTriee) -> "LigneImport":
-        return cls(triee=triee, incluse=triee.importee,
-                   nom=triee.mesure.remarque)
+        """Ligne pré-remplie depuis les champs du fichier (hauteur,
+        direction, Ø) ; tout reste modifiable."""
+        m = triee.mesure
+        obj = m.objet
+        li = cls(triee=triee, incluse=triee.importee, nom=m.remarque,
+                 direction_saisie=obj.direction, hauteur_cm=obj.hauteur_cm,
+                 diametre_sur_ecorce_cm=m.diametre_sur_ecorce_cm,
+                 unite_propre=obj.unite_direction)
+        mesure = m.diametre_mesure_outil_cm
+        if mesure is not None:
+            if m.diametre_sur_ecorce_cm is not None:
+                li.diametre_saisi_cm = m.diametre_sur_ecorce_cm
+            li.diametre_sur_ecorce_cm = mesure
+        li.preselectionner_direction(None)
+        return li
+
+    def preselectionner_direction(self, unite: Optional[str]) -> None:
+        """Retient d'office la direction des 16 la plus proche de la saisie
+        (l'écart éventuel est signalé par `ecart_arrondi`, le technicien
+        peut choisir une autre direction). Sans valeur ni unité : rien."""
+        u = self.unite_effective(unite)
+        if self.direction_saisie is None or u is None:
+            self.grade = None
+            return
+        self.grade = proposer_direction(self.direction_saisie, u)[1]
+
+    def ecart_arrondi(self, unite: Optional[str]) -> float:
+        """Écart (gr) entre la direction saisie et la direction retenue ;
+        0 si elle tombe pile dessus ou si rien n'est retenu."""
+        u = self.unite_effective(unite)
+        if self.direction_saisie is None or u is None or self.grade is None:
+            return 0.0
+        g = direction_en_grades(self.direction_saisie, u)
+        d = abs(g - self.grade) % 400.0
+        return round(min(d, 400.0 - d), 4)
+
+    def note_diametre(self) -> str:
+        """Signalement discret d'un écart ≥ 1 cm entre le Ø saisi dans
+        PD-Tools Pro et la mesure de l'outil retenue (vide sinon)."""
+        mesure = self.triee.mesure.diametre_mesure_outil_cm
+        if (mesure is None or self.diametre_saisi_cm is None
+                or self.diametre_sur_ecorce_cm != mesure
+                or abs(self.diametre_saisi_cm - mesure) < 1.0):
+            return ""
+        def f(x: float) -> str:
+            return f"{x:.1f}".replace(".", ",").replace(",0", "")
+        return (f"Ø mesuré par l'outil {f(mesure)} cm "
+                f"(saisi : {f(self.diametre_saisi_cm)} cm)")
+
+    def unite_effective(self, unite: Optional[str]) -> Optional[str]:
+        """Unité propre à la mesure, sinon celle choisie pour le lot."""
+        return self.unite_propre or unite or None
 
     @property
     def nom_decoupe(self) -> NomMesure:
@@ -255,6 +322,7 @@ def problemes_ligne(ligne: LigneImport, unite: Optional[str]) -> List[str]:
                          for x in ligne.triee.mesure.libelles_non_reconnus)
         out.append(f"Libellé non reconnu {libs} : à corriger dans "
                    "PD-Tools Pro")
+    unite = ligne.unite_effective(unite)
     if unite is None:
         out.append("Unité des directions (degrés ou grades) à choisir")
     elif ligne.direction_saisie is None and ligne.grade is None:
@@ -269,11 +337,33 @@ def problemes_ligne(ligne: LigneImport, unite: Optional[str]) -> List[str]:
     return out
 
 
+def diametre_general_propose(lignes: Sequence[LigneImport]
+                             ) -> Optional[float]:
+    """Ø général proposé pour un arbre : médiane des Ø de ses sondages."""
+    vals = [li.diametre_sur_ecorce_cm for li in lignes
+            if li.diametre_sur_ecorce_cm and li.diametre_sur_ecorce_cm > 0]
+    return round(_mediane([float(v) for v in vals]), 4) if vals else None
+
+
+def essence_proposee(lignes: Sequence[LigneImport]) -> str:
+    """Première essence renseignée dans les champs objet des mesures."""
+    return next((li.triee.mesure.objet.essence for li in lignes
+                 if li.triee.mesure.objet.essence), "")
+
+
 @dataclass
 class ParametresArbre:
-    """Saisie par arbre : diamètre sur écorce et inclusion."""
+    """Saisie par arbre : diamètre général sur écorce, inclusion, essence."""
     diametre_sur_ecorce_cm: Optional[float] = None
     importer: bool = True
+    essence: str = ""
+
+    @classmethod
+    def depuis_lignes(cls, lignes: Sequence[LigneImport]
+                      ) -> "ParametresArbre":
+        """Pré-remplissage : Ø médian des sondages, essence du fichier."""
+        return cls(diametre_sur_ecorce_cm=diametre_general_propose(lignes),
+                   essence=essence_proposee(lignes))
 
 
 def arbre_existant(chantier: Chantier, numero: str) -> Optional[Arbre]:
@@ -315,8 +405,9 @@ def problemes_arbre(numero: str, lignes: Sequence[LigneImport],
         for li in lignes:
             if li.grade is None:
                 continue
-            ep = convertir_profil(li.segments, d / 2.0).ecorce_cm
-            if d - 2.0 * ep <= 0:
+            d_li = li.diametre_sur_ecorce_cm or d
+            ep = convertir_profil(li.segments, d_li / 2.0).ecorce_cm
+            if d_li - 2.0 * ep <= 0:
                 bloq.append(f"{li.nom} : diamètre trop petit pour "
                             f"l'écorce mesurée ({ep:.2f} cm)")
     hauteurs: List[Optional[float]] = [li.hauteur_cm for li in lignes]
@@ -371,6 +462,12 @@ def problemes_arbre(numero: str, lignes: Sequence[LigneImport],
                 bloq.append(f"{li.nom} : la dégradation externe créée "
                             "chevaucherait une dégradation déjà saisie sur "
                             "l'arbre (à supprimer d'abord)")
+        if (params.essence and existant.essence
+                and params.essence.strip().lower()
+                != existant.essence.strip().lower()):
+            avert.append(f"Essence « {existant.essence} » de la mission "
+                         f"conservée (le fichier indique « "
+                         f"{params.essence} »)")
         avert.insert(0, f"Complète l'arbre n° {existant.numero_arbre} "
                         "de la mission")
     else:
@@ -435,14 +532,26 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
         brin.rayon_tronc_cm = sous / 2.0
     else:
         brin.set_rayon(sous / 2.0)
+    if params.essence.strip() and not arbre.essence.strip():
+        arbre.essence = params.essence.strip()
     hauteurs = [li.hauteur_cm for li in lignes if li.hauteur_cm is not None]
     ok, h, _msg = controler_hauteurs(hauteurs)
     if ok and h is not None:
         arbre.hauteur_sondage_cm = h
+    # Tous les Ø locaux d'abord : un Ø vaut sur tout l'axe (direction
+    # opposée comprise), le rayon local d'un sondage ne doit plus bouger
+    # une fois sa PRBS convertie.
+    for li in lignes:
+        assert li.grade is not None
+        brin.set_epaisseur_locale(li.grade, ecorces[id(li)])
+        if li.diametre_sur_ecorce_cm and li.diametre_sur_ecorce_cm > 0:
+            # Ø mesuré dans l'axe de CE sondage = Ø local de sa direction
+            # (déduit de l'écorce locale, jamais de la PRBS).
+            brin.set_diametre_local_sur_ecorce(
+                li.grade, li.diametre_sur_ecorce_cm)
     for li in lignes:
         assert li.grade is not None
         g = li.grade
-        brin.set_epaisseur_locale(g, ecorces[id(li)])
         brin.sondages = [s for s in brin.sondages if s.grade != g]
         r_loc = brin.rayon_a_grade(g)
         # 2e passage, au rayon local du bois de cette direction.

@@ -3,6 +3,63 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Préconisation
+
+- **« Urgence » devient « Délai »** dans l'onglet Diagnostic (libellé,
+  filtre de la liste d'arbres, gestion des délais personnalisés) et dans
+  tous les livrables : fiche PDF (« Délai : »), colonne « Délai » de la
+  synthèse de mission (XLSX, ODS, CSV), avertissements de mission.
+  Traductions anglaise (« Timeframe ») et italienne (« Tempistica »).
+  Les fichiers de mission ne changent pas : les anciennes missions se
+  rouvrent telles quelles.
+- **Validité du suivi encadrée comme le délai** : sur la fiche PDF et dans
+  la synthèse XLSX/ODS, la validité du suivi a désormais le même encadré
+  neutre que le délai d'intervention (seul le délai l'avait).
+
+### Import des mesures IML (.rgp)
+
+- **Dialogue pré-rempli** : hauteur de mesure (« 5 cm », « 1 m » convertie en
+  cm), direction (« 345 grade »), essence et Ø sont lus dans les champs de
+  PD-Tools Pro et restent modifiables. Une direction écrite sans unité fait
+  demander l'unité ; une direction écrite avec son unité ne la redemande pas.
+  Une direction hors des 16 est **pré-sélectionnée sur la plus proche**,
+  l'arrondi est signalé (« arrondi de 5 gr ») et reste modifiable.
+- **Ø local par sondage** : le diamètre de chaque sondage, mesuré dans son
+  axe (sur écorce), devient le Ø local de sa direction au lieu de
+  retomber sur le premier diamètre de l'arbre. Le Ø général proposé est la
+  médiane de ceux des sondages. La PRBS n'est jamais retouchée.
+- **Essence** reprise du fichier pour un arbre créé ; l'essence d'un arbre
+  déjà présent dans la mission est conservée (écart signalé).
+- **La mesure de l'outil fait foi** : un forage traversant (profil terminé
+  par « Écorce ») mesure lui-même le diamètre le long de son axe ; si le Ø
+  saisi dans PD-Tools Pro diffère, la mesure de l'outil est retenue
+  (52 P4 : 26,4 cm au lieu de 30) et l'écart de 1 cm ou plus est signalé
+  dans la ligne (« Ø mesuré par l'outil »).
+- **Zones reconstituées bornées au contour** : le bois dégradé extrapolé
+  entre deux sondages ne sort plus de l'arbre quand les rayons locaux
+  diffèrent (arbre 57).
+- **Ø local valable sur tout l'axe** : un diamètre mesuré dans l'axe d'un
+  sondage écarte le rayon de la moitié de l'écart à **chaque** extrémité
+  (arbre de 80 cm, Ø local de 82 cm au N : +1 cm au N et +1 cm au S).
+  Une direction opposée qui porte son propre Ø local garde sa valeur.
+  Dessin, reconstitution, t/R, exports et grille Sondages suivent (la PRBS
+  n'est jamais retouchée) ; l'ordre d'import des sondages n'a plus
+  d'effet sur la PRBS convertie. Les missions déjà saisies avec des Ø
+  locaux sont redessinées avec cette règle.
+- **Sondages de référence « PREF » / « PREF2 »** (ex. « 57 PREF ») reconnus
+  et écartés comme les « REF », au lieu d'un nom non conforme.
+
+### Réglages
+
+- **Changer la langue, la taille du texte ou le contraste ne fait plus
+  rien perdre** : « Redémarrer maintenant » relance l'application et
+  rouvre la mission en cours, au même arbre, sans question — avec ou sans
+  modifications non enregistrées (elles restent signalées comme telles).
+  Si la mission ne peut pas être sauvegardée avant la relance, le
+  redémarrage est annulé.
+
 ## 4.1.0 — 2026-12-12 (import des mesures du pénétromètre IML)
 
 ### Diagnostic
