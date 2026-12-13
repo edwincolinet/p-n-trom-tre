@@ -705,12 +705,12 @@ d'`App`). Détail et justification dans CLAUDE.md (« App = orchestration +
 ## Modules annexes
 
 - **`i18n.py`** — internationalisation : `_("…")` wrapper autour de
-  `gettext`. Catalogues dans `translations/` (`en.py`, `it.py`, `fr.py`).
+  `gettext`. Catalogues dans `translations/` (`en.py`, `it.py` ; le français est la langue source).
   Sélecteur de langue persisté dans `settings.json`
   (`app_reglages.action_set_language`, redémarre l'app).
 - **`bareme_store.py`** — barème t/R configurable. Charge `~/.penetrometre/
   bareme.json` si présent, sinon défauts codés. Exposé via
-  `dialogs_settings.py` (dialog **Réglages → Barème…**).
+  `dialogs_settings.py` (dialog **Affichage → Barème de classification…**).
 - **`dialogs_settings.py`** — dialogs de préférences avancées (barème t/R,
   nom du cabinet, logo).
 - **`dialogs_shared.py`** — helpers **purs** partagés entre dialogues et panes
