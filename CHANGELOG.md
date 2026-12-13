@@ -3,7 +3,7 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## À venir
+## 4.2.0 — 2026-12-13 (Délai, pré-remplissage de l'import .rgp)
 
 ### Préconisation
 
