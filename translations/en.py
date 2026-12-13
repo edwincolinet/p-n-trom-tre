@@ -916,6 +916,12 @@ TRANSLATIONS = {
     "Enregistrer la mission":               "Save the project",
     "Gérer les durées de suivi personnalisées":
         "Manage custom follow-up durations",
+    "Délais personnalisés":               "Custom timeframes",
+    "Ces délais s'ajoutent aux délais standard dans le combobox.":
+        "These timeframes are added to the standard ones in the dropdown.",
+    "Durées de suivi personnalisées":     "Custom follow-up durations",
+    "Ces durées s'ajoutent aux durées standard dans le combobox.":
+        "These periods are added to the standard ones in the dropdown.",
     "Gérer les délais personnalisés":
         "Manage custom timeframes",
     "Place les brins de la cépée à la souris (glisser-"

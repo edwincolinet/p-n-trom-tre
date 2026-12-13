@@ -503,8 +503,8 @@ def ask_urgences_custom(parent: tk.Misc,
     """Dialogue de gestion des niveaux d'urgence personnalisés (wrapper)."""
     return ask_list_custom(
         parent,
-        "Délais personnalisés",
-        "Ces délais s'ajoutent aux délais standard dans le combobox.",
+        _("Délais personnalisés"),
+        _("Ces délais s'ajoutent aux délais standard dans le combobox."),
         current,
     )
 
@@ -514,7 +514,7 @@ def ask_suivi_custom(parent: tk.Misc,
     """Dialogue de gestion des durées de suivi personnalisées."""
     return ask_list_custom(
         parent,
-        "Durées de suivi personnalisées",
-        "Ces durées s'ajoutent aux durées standard dans le combobox.",
+        _("Durées de suivi personnalisées"),
+        _("Ces durées s'ajoutent aux durées standard dans le combobox."),
         current,
     )
