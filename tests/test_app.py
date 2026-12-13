@@ -1638,6 +1638,30 @@ class TestRedemarrageConserveMission(unittest.TestCase):
         self.assertTrue(self.app._dirty)
         self.assertTrue(self.rec.exists())
 
+    def test_reprise_avant_affichage_masque_l_accueil(self) -> None:
+        """Reprise lancée avant que la fenêtre soit affichée (démarrage) :
+        l'écran de bienvenue ne doit pas rester au-dessus des onglets, et
+        les champs d'en-tête doivent suivre la mission rechargée."""
+        import penetrometre
+        self.app.chantier.nom = "Parc"
+        self.app.chantier.adresse = "1 rue X"
+        self.app.chantier.client = "Mairie"
+        self.app.chantier.operateur = "EC"
+        self.app.chantier.date_releve = "02/12/2026"
+        self.app.chantier.arbres = [Arbre(numero_arbre="1")]
+        self.app._dirty = True
+        self._redemarrer()
+        self.app.destroy()
+        self.app = penetrometre.App()  # neuf, jamais affiché
+        self.app._check_recovery_on_startup()
+        self.assertEqual(self.app._welcome_frame.winfo_manager(), "")
+        self.assertEqual(self.app.nb.winfo_manager(), "pack")
+        self.assertEqual(self.app.var_ch_nom.get(), "Parc")
+        self.assertEqual(self.app.var_ch_adr.get(), "1 rue X")
+        self.assertEqual(self.app.var_ch_client.get(), "Mairie")
+        self.assertEqual(self.app.var_ch_ope.get(), "EC")
+        self.assertEqual(self.app.var_ch_date.get(), "02/12/2026")
+
     def test_mission_enregistree_reste_propre(self) -> None:
         from persistence import save_chantier
         f = Path(self._tmp.name) / "m.json"
