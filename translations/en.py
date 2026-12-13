@@ -92,7 +92,7 @@ TRANSLATIONS = {
     "Arbres de la mission":                "Project trees",
     "Filtrer":                             "Filter",
     "Risque":                              "Risk",
-    "Urgence":                             "Priority",
+    "Délai":                               "Timeframe",
     "Filtres avancés":                     "Advanced filters",
     "Tous":                                "All",
     "Non fiable":                          "Unreliable",
@@ -305,7 +305,7 @@ TRANSLATIONS = {
     "＋ Ajouter dégradation":              "＋ Add damage",
 
     # ── Onglet Diagnostic ─────────────────────────────────────────────
-    "Urgence :":                           "Priority:",
+    "Délai :":                             "Timeframe:",
     "Échéance :":                          "Deadline:",
     "Préconisation :":                     "Recommendation:",
     "Suivi validité :":                    "Follow-up validity:",
@@ -1008,8 +1008,8 @@ TRANSLATIONS = {
         "Export the section drawing as a PNG image",
     "Gérer les durées de suivi personnalisées":
         "Manage custom follow-up durations",
-    "Gérer les niveaux d'urgence personnalisés":
-        "Manage custom priority levels",
+    "Gérer les délais personnalisés":
+        "Manage custom timeframes",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Open the comparison window for the current tree "

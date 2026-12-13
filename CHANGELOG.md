@@ -3,6 +3,21 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Préconisation
+
+- **« Urgence » devient « Délai »** dans l'onglet Diagnostic (libellé,
+  filtre de la liste d'arbres, gestion des délais personnalisés) et dans
+  tous les livrables : fiche PDF (« Délai : »), colonne « Délai » de la
+  synthèse de mission (XLSX, ODS, CSV), avertissements de mission.
+  Traductions anglaise (« Timeframe ») et italienne (« Tempistica »).
+  Les fichiers de mission ne changent pas : les anciennes missions se
+  rouvrent telles quelles.
+- **Validité du suivi encadrée comme le délai** : sur la fiche PDF et dans
+  la synthèse XLSX/ODS, la validité du suivi a désormais le même encadré
+  neutre que le délai d'intervention (seul le délai l'avait).
+
 ## 4.1.0 — 2026-12-12 (import des mesures du pénétromètre IML)
 
 ### Diagnostic

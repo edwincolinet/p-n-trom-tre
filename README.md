@@ -289,11 +289,11 @@ ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
 - **Classe** = barème appliqué au **t/R minimal** des 16 directions
   (la rupture part de la paroi la plus mince : aucune moyenne n'est
   calculée ni publiée)
-- **Préconisation** (la décision d'expertise) : par arbre, un niveau
-  d'**urgence** (Immédiate / Court terme / Moyen terme / Surveillance /
-  Sans objet), une **échéance** d'intervention facultative et une
+- **Préconisation** (la décision d'expertise) : par arbre, un
+  **délai** d'intervention (Immédiate / < 6 mois / < 1 an / < 2 ans,
+  plus des délais personnalisés), une **échéance** facultative et une
   **action recommandée** en texte libre. Reprise dans la synthèse de
-  mission (colonnes triables, urgence colorée) et sur la fiche PDF.
+  mission (colonnes triables, délai encadré) et sur la fiche PDF.
 - **Suivi dans le temps (ré-inspection)** : *Comparaison → Nouvelle
   campagne…* archive le relevé dans la mission et prépare la visite suivante
   (*Importer un relevé antérieur…* pour une ancienne mission). L'onglet
