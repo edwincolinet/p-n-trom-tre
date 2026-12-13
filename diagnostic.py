@@ -1243,7 +1243,7 @@ def mission_completeness_warnings(chantier: "Chantier") -> list[str]:
     sans_urgence = [a for a in arbres if not a.urgence]
     if sans_urgence:
         warnings.append(
-            f"{len(sans_urgence)} arbre(s) sans préconisation d'urgence"
+            f"{len(sans_urgence)} arbre(s) sans délai d'intervention"
             f" : {_nums(sans_urgence)}")
 
     return warnings

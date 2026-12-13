@@ -92,7 +92,7 @@ TRANSLATIONS = {
     "Arbres de la mission":                "Alberi del progetto",
     "Filtrer":                             "Filtra",
     "Risque":                              "Rischio",
-    "Urgence":                             "Urgenza",
+    "Délai":                               "Tempistica",
     "Filtres avancés":                     "Filtri avanzati",
     "Tous":                                "Tutti",
     "Non fiable":                          "Non affidabile",
@@ -307,7 +307,7 @@ TRANSLATIONS = {
     "＋ Ajouter dégradation":              "＋ Aggiungi degrado",
 
     # ── Scheda Diagnosi ───────────────────────────────────────────────
-    "Urgence :":                           "Urgenza:",
+    "Délai :":                             "Tempistica:",
     "Échéance :":                          "Scadenza:",
     "Préconisation :":                     "Raccomandazione:",
     "Suivi validité :":                    "Validità follow-up:",
@@ -988,8 +988,8 @@ TRANSLATIONS = {
         "Esporta il disegno della sezione come immagine PNG",
     "Gérer les durées de suivi personnalisées":
         "Gestisci le durate di monitoraggio personalizzate",
-    "Gérer les niveaux d'urgence personnalisés":
-        "Gestisci i livelli di urgenza personalizzati",
+    "Gérer les délais personnalisés":
+        "Gestisci le tempistiche personalizzate",
     "Ouvrir la fenêtre de comparaison de l'arbre "
     "courant avec la mission de référence.":
         "Apri la finestra di confronto dell'albero corrente "
