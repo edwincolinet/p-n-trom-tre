@@ -1582,3 +1582,91 @@ class TestCampagnesApp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+class TestRedemarrageConserveMission(unittest.TestCase):
+    """`action_restart` écrit la mission dans l'autosave (marqueur de
+    redémarrage) ; le lancement suivant la rétablit sans question."""
+
+    def setUp(self) -> None:
+        import tempfile
+
+        import app_recovery
+        import app_reglages
+        import penetrometre
+        self._tmp = tempfile.TemporaryDirectory()
+        self.rec = Path(self._tmp.name) / "autosave.json"
+        self._patches = [
+            mock.patch.object(app_recovery, "_RECOVERY_PATH", self.rec),
+            mock.patch.object(app_reglages, "_RECOVERY_PATH", self.rec),
+        ]
+        for p in self._patches:
+            p.start()
+        self.app = penetrometre.App()
+        self.app.update_idletasks()
+
+    def tearDown(self) -> None:
+        for p in self._patches:
+            p.stop()
+        try:
+            self.app.destroy()
+        except tk.TclError:
+            pass
+        self._tmp.cleanup()
+
+    def _redemarrer(self) -> None:
+        with mock.patch("os.execv") as ex:
+            self.app.action_restart()
+        ex.assert_called_once()
+
+    def test_mission_modifiee_rechargee_sans_question(self) -> None:
+        self.app.chantier.nom = "Parc"
+        self.app.chantier.arbres = [Arbre(numero_arbre="1"),
+                                    Arbre(numero_arbre="2", essence="Chêne")]
+        self.app.current_idx = 1
+        self.app._dirty = True
+        self._redemarrer()
+        self.assertTrue(self.rec.exists())
+        self.app._dirty = False
+        with mock.patch("app_recovery.messagebox.askyesno") as ask:
+            self.app._check_recovery_on_startup()
+        ask.assert_not_called()
+        self.assertEqual(self.app.chantier.nom, "Parc")
+        self.assertEqual(self.app.current_idx, 1)
+        self.assertEqual(self.app.chantier.arbres[1].essence, "Chêne")
+        self.assertTrue(self.app._dirty)
+        self.assertTrue(self.rec.exists())
+
+    def test_mission_enregistree_reste_propre(self) -> None:
+        from persistence import save_chantier
+        f = Path(self._tmp.name) / "m.json"
+        self.app.chantier.nom = "Propre"
+        save_chantier(self.app.chantier, f)
+        self.app.current_file = f
+        self.app._dirty = False
+        self._redemarrer()
+        self.app.current_file = None
+        with mock.patch("app_recovery.messagebox.askyesno") as ask:
+            self.app._check_recovery_on_startup()
+        ask.assert_not_called()
+        self.assertEqual(self.app.current_file, f)
+        self.assertFalse(self.app._dirty)
+        self.assertFalse(self.rec.exists())
+
+    def test_echec_sauvegarde_annule_le_redemarrage(self) -> None:
+        with mock.patch("app_reglages.save_recovery",
+                        side_effect=OSError("disque plein")), \
+                mock.patch("app_reglages.messagebox.showerror") as err, \
+                mock.patch("os.execv") as ex:
+            self.app.action_restart()
+        ex.assert_not_called()
+        err.assert_called_once()
+
+    def test_autosave_de_crash_garde_la_question(self) -> None:
+        from persistence import save_recovery
+        save_recovery(self.app.chantier, None, self.rec)
+        with mock.patch("app_recovery.messagebox.askyesno",
+                        return_value=False) as ask:
+            self.app._check_recovery_on_startup()
+        ask.assert_called_once()

@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any, Optional
 
 import angle_units
 
-# `_RECOVERY_PATH` : effacé avant un redémarrage (cf. `action_restart`).
+# `_RECOVERY_PATH` : écrit avant un redémarrage (cf. `action_restart`).
 from app_recovery import _RECOVERY_PATH
 from app_style import apply_ttk_styles
 from bareme import (
@@ -39,7 +39,7 @@ from bareme import (
 from bareme_store import load_bareme, save_bareme
 from dialogs import ProgressDialog
 from i18n import _, get_language
-from persistence import clear_recovery
+from persistence import clear_recovery, save_recovery
 from ui_fonts import resolve_brand_fonts, set_ui_scale
 
 log = logging.getLogger("penetrometre")
@@ -360,17 +360,28 @@ class ReglagesMixin(_MixinBase):
         self._show_restart_banner()
 
     def action_restart(self) -> None:
-        """Relance l'application (remplace le processus courant)."""
+        """Relance l'application en conservant la mission en cours : elle
+        est écrite dans l'autosave avec un marqueur de redémarrage, que le
+        lancement suivant recharge sans question (même fichier, même arbre,
+        même état enregistré ou modifié). Si l'écriture échoue, on ne
+        relance pas : rien ne doit se perdre."""
         import os
         import sys
-        if self._dirty:
-            if not messagebox.askyesno(
-                    _("Redémarrer"),
-                    _("Des modifications non enregistrées seront perdues.")
-                    + "\n" + _("Redémarrer quand même ?"),
-                    parent=self):
-                return
-        clear_recovery(_RECOVERY_PATH)
+        try:
+            save_recovery(
+                self.chantier,
+                str(self.current_file) if self.current_file else None,
+                _RECOVERY_PATH,
+                redemarrage={"arbre": self.current_idx,
+                             "dirty": bool(self._dirty)})
+        except Exception:
+            log.exception("Redémarrage annulé : mission non sauvegardée")
+            messagebox.showerror(
+                _("Redémarrer"),
+                _("La mission n'a pas pu être sauvegardée : "
+                  "redémarrage annulé."),
+                parent=self)
+            return
         os.execv(sys.executable, [sys.executable] + sys.argv)
 
     def get_language_code(self) -> str:

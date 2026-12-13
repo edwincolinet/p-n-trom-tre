@@ -3,6 +3,17 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Réglages
+
+- **Changer la langue, la taille du texte ou le contraste ne fait plus
+  rien perdre** : « Redémarrer maintenant » relance l'application et
+  rouvre la mission en cours, au même arbre, sans question — avec ou sans
+  modifications non enregistrées (elles restent signalées comme telles).
+  Si la mission ne peut pas être sauvegardée avant la relance, le
+  redémarrage est annulé.
+
 ## 4.1.0 — 2026-12-12 (import des mesures du pénétromètre IML)
 
 ### Diagnostic

@@ -21,14 +21,18 @@ from __future__ import annotations
 
 import logging
 import tkinter as tk
-from contextlib import AbstractContextManager
 from pathlib import Path
 from tkinter import messagebox
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from i18n import _
-from model import Arbre, Chantier
-from persistence import clear_recovery, load_recovery, save_recovery
+from model import Chantier
+from persistence import (
+    clear_recovery,
+    load_recovery,
+    load_recovery_redemarrage,
+    save_recovery,
+)
 from undo import UndoStack
 
 log = logging.getLogger("penetrometre")
@@ -64,14 +68,9 @@ class RecoveryMixin(_MixinBase):
         current_file: Optional[Path]
         _dirty: bool
         _autosave_after_id: Optional[str]
-        var_ch_nom: tk.StringVar
-        var_ch_adr: tk.StringVar
-        var_ch_ope: tk.StringVar
-        var_ch_date: tk.StringVar
-        var_filter: tk.StringVar
         _undo_stack: UndoStack
 
-        def _suspend_sync_block(self) -> AbstractContextManager[None]: ...
+        def _install_chantier_ui(self) -> None: ...
         def _refresh_tree_arbres(self) -> None: ...
         def _load_arbre_to_ui(self) -> None: ...
         def _update_title(self) -> None: ...
@@ -115,6 +114,10 @@ class RecoveryMixin(_MixinBase):
             log.exception("Autosave illisible — ignoré")
             clear_recovery(_RECOVERY_PATH)
             return
+        redemarrage = load_recovery_redemarrage(_RECOVERY_PATH)
+        if redemarrage is not None:
+            self._reprendre_apres_redemarrage(chantier, original, redemarrage)
+            return
         details = (f"Fichier : {original}" if original
                    else "Mission jamais enregistrée.")
         when = f" du {saved_at}" if saved_at else ""
@@ -138,21 +141,33 @@ class RecoveryMixin(_MixinBase):
         Ctrl+S réécrive au bon endroit)."""
         self._undo_stack.clear()
         self.chantier = chantier
-        if not self.chantier.arbres:
-            self.chantier.arbres.append(Arbre(numero_arbre="1"))
-        self.current_idx = 0
         if original and Path(original).exists():
             self.current_file = Path(original)
         else:
             self.current_file = None
-        with self._suspend_sync_block():
-            self.var_ch_nom.set(self.chantier.nom)
-            self.var_ch_adr.set(self.chantier.adresse)
-            self.var_ch_ope.set(self.chantier.operateur)
-            self.var_ch_date.set(self.chantier.date_releve)
-        self.var_filter.set("")  # nouvelle mission → filtre remis à zéro
-        self._refresh_tree_arbres()
-        self._load_arbre_to_ui()
+        self._install_chantier_ui()
         self._dirty = True
         self._update_title()
         self.set_status(_("Session récupérée — pensez à l'enregistrer."))
+
+    def _reprendre_apres_redemarrage(self, chantier: Chantier,
+                                     original: Optional[str],
+                                     meta: Dict[str, Any]) -> None:
+        """Rétablit, sans question, la mission en cours avant un redémarrage
+        volontaire (`action_restart`) : même fichier, même arbre, même état
+        enregistré/modifié. Le fichier de reprise n'est gardé que s'il
+        reste du travail non enregistré (invariant de l'autosave)."""
+        self._restore_recovery(chantier, original)
+        idx = meta.get("arbre")
+        if isinstance(idx, int) and 0 <= idx < len(self.chantier.arbres):
+            self.current_idx = idx
+            self._refresh_tree_arbres()
+            self._load_arbre_to_ui()
+        # Fichier d'origine disparu entre-temps : la mission n'est plus
+        # enregistrée nulle part → reste « modifiée » quoi qu'il arrive.
+        fichier_perdu = bool(original) and self.current_file is None
+        self._dirty = bool(meta.get("dirty", True)) or fichier_perdu
+        if not self._dirty:
+            clear_recovery(_RECOVERY_PATH)
+        self._update_title()
+        self.set_status(_("Réglages appliqués."))
