@@ -1255,4 +1255,7 @@ TRANSLATIONS = {
         ),
     "Détail des sondages importés (écorce, sain, dégradé, cavité)":
         "Detail of imported drillings (bark, sound, decayed, cavity)",
+    "Réglages appliqués.": "Settings applied.",
+    "La mission n'a pas pu être sauvegardée : redémarrage annulé.":
+        "The mission could not be saved: restart cancelled.",
 }

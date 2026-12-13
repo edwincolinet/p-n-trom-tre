@@ -574,16 +574,18 @@ class App(ArbreListMixin, RecoveryMixin, ExportActionsMixin, FichierMixin,
         wf = getattr(self, "_welcome_frame", None)
         if wf is None:
             return
-        has = bool(self.chantier.arbres)
-        if has:
-            if wf.winfo_ismapped():
+        # `winfo_manager` (et non `winfo_ismapped`) : tant que la fenêtre
+        # n'est pas encore affichée (reprise au démarrage), un widget
+        # packé n'est pas « mapped » et resterait en place.
+        if self.chantier.arbres:
+            if wf.winfo_manager():
                 wf.pack_forget()
-            if not self.nb.winfo_ismapped():
+            if not self.nb.winfo_manager():
                 self.nb.pack(fill="both", expand=True)
         else:
-            if self.nb.winfo_ismapped():
+            if self.nb.winfo_manager():
                 self.nb.pack_forget()
-            if not wf.winfo_ismapped():
+            if not wf.winfo_manager():
                 wf.pack(fill="both", expand=True)
 
     def _refresh_brin_selector(self) -> None:

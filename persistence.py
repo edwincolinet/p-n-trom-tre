@@ -260,7 +260,8 @@ def _prune_backups(backup_dir: Path, stem: str, suffix: str,
 
 
 def save_recovery(chantier: Chantier, original_file: Union[str, None],
-                  path: Union[str, Path]) -> None:
+                  path: Union[str, Path], *,
+                  redemarrage: Optional[Dict[str, Any]] = None) -> None:
     """Écrit une sauvegarde de récupération (autosave) atomique.
 
     Enveloppe le `chantier` sérialisé dans un dict portant des
@@ -270,6 +271,11 @@ def save_recovery(chantier: Chantier, original_file: Union[str, None],
 
     Écriture atomique (`.tmp` + `os.replace`) comme `save_chantier` : un
     crash pendant l'écriture ne corrompt pas un autosave précédent.
+
+    `redemarrage` (facultatif) marque un autosave écrit juste avant un
+    redémarrage volontaire (réglages langue/taille/contraste) : l'état de
+    session à rétablir sans question au lancement suivant
+    (cf. `load_recovery_redemarrage`).
     """
     dest = Path(path)
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -279,6 +285,8 @@ def save_recovery(chantier: Chantier, original_file: Union[str, None],
         "original_file": str(original_file) if original_file else None,
         "chantier": chantier_to_dict(chantier),
     }
+    if redemarrage is not None:
+        payload["redemarrage"] = redemarrage
     fd, tmp = tempfile.mkstemp(dir=dest.parent, suffix=".tmp",
                                prefix=dest.stem + "_")
     try:
@@ -329,6 +337,21 @@ def load_recovery(
     original = data.get("original_file")
     saved_at = data.get("saved_at", "")
     return chantier, original, saved_at
+
+
+def load_recovery_redemarrage(
+        path: Union[str, Path]) -> Optional[Dict[str, Any]]:
+    """Métadonnées de redémarrage d'un autosave, ou `None` s'il ne vient
+    pas d'un redémarrage volontaire (autosave de crash) ou est illisible.
+    Ne lève jamais : un autosave douteux retombe sur la reprise classique
+    (avec question)."""
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = _json_load_borne(f)
+    except (OSError, ValueError):
+        return None
+    meta = data.get("redemarrage") if isinstance(data, dict) else None
+    return meta if isinstance(meta, dict) else None
 
 
 def clear_recovery(path: Union[str, Path]) -> None:

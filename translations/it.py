@@ -1237,4 +1237,7 @@ TRANSLATIONS = {
         ),
     "Détail des sondages importés (écorce, sain, dégradé, cavité)":
         "Dettaglio dei sondaggi importati (corteccia, sano, degradato, cavità)",
+    "Réglages appliqués.": "Impostazioni applicate.",
+    "La mission n'a pas pu être sauvegardée : redémarrage annulé.":
+        "Impossibile salvare la missione: riavvio annullato.",
 }
