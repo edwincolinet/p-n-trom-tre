@@ -503,8 +503,8 @@ def ask_urgences_custom(parent: tk.Misc,
     """Dialogue de gestion des niveaux d'urgence personnalisés (wrapper)."""
     return ask_list_custom(
         parent,
-        "Niveaux d'urgence personnalisés",
-        "Ces niveaux s'ajoutent aux niveaux standard dans le combobox.",
+        "Délais personnalisés",
+        "Ces délais s'ajoutent aux délais standard dans le combobox.",
         current,
     )
 

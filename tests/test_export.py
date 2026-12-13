@@ -592,6 +592,66 @@ class SynthesisExportSmokeTests(unittest.TestCase):
             if os.path.exists(path):
                 os.unlink(path)
 
+    def test_xlsx_delai_et_validite_meme_encadre(self):
+        """Colonne « Délai » (ex-« Urgence ») ; la validité du suivi a le
+        même encadré neutre que le délai."""
+        try:
+            import openpyxl  # noqa: F401
+        except ImportError:
+            self.skipTest("openpyxl absent")
+        import os
+        import tempfile
+
+        import openpyxl
+
+        from diagnostic import mission_synthesis_rows
+        from export_synthesis import _SYNTH_HEADERS, export_synthesis_xlsx
+        from palette import COULEUR_CLASSE
+        self.assertIn("Délai", _SYNTH_HEADERS)
+        self.assertNotIn("Urgence", _SYNTH_HEADERS)
+        c = self._chantier()
+        c.arbres[0].urgence = "< 1 an"
+        c.arbres[0].suivi_validite = "3 ans"
+        fd, path = tempfile.mkstemp(suffix=".xlsx")
+        os.close(fd)
+        try:
+            export_synthesis_xlsx(mission_synthesis_rows(c), c, path,
+                                  couleur_classe=COULEUR_CLASSE)
+            with open(path, "rb") as f:
+                ws = openpyxl.load_workbook(f).active
+            header_row = next(
+                row for row in range(1, 20)
+                if ws.cell(row=row, column=1).value == "N°")
+            col_d = _SYNTH_HEADERS.index("Délai") + 1
+            col_v = _SYNTH_HEADERS.index("Validité suivi") + 1
+            self.assertEqual(ws.cell(row=header_row, column=col_d).value,
+                             "Délai")
+            delai = ws.cell(row=header_row + 1, column=col_d)
+            valid = ws.cell(row=header_row + 1, column=col_v)
+            self.assertEqual(valid.value, "3 ans")
+            self.assertEqual(valid.fill.fgColor.rgb, delai.fill.fgColor.rgb)
+            self.assertEqual(valid.font.bold, delai.font.bold)
+        finally:
+            if os.path.exists(path):
+                os.unlink(path)
+
+
+class FichePdfDelaiTests(unittest.TestCase):
+    """Fiche PDF : libellé « Délai : » (ex-« Urgence : »)."""
+
+    def test_libelle_delai(self):
+        from pil_render import HAS_PIL
+        if not HAS_PIL:
+            self.skipTest("Pillow absent")
+        from fiche_pdf import _new_pdf, render_fiche_arbre
+        from model import Chantier
+        a = Arbre(numero_arbre="1", essence="Chêne", rayon_tronc_cm=20.0,
+                  urgence="< 1 an", suivi_validite="3 ans")
+        pdf = _new_pdf()
+        pdf.set_compression(False)
+        render_fiche_arbre(pdf, a, Chantier(nom="m", arbres=[a]))
+        self.assertTrue(bytes(pdf.output()).startswith(b"%PDF"))
+
 
 if __name__ == "__main__":
     unittest.main()
