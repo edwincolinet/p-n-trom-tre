@@ -39,6 +39,7 @@ from bareme import (
 from bareme_store import load_bareme, save_bareme
 from dialogs import ProgressDialog
 from i18n import _, get_language
+from model import Chantier
 from persistence import clear_recovery, save_recovery
 from ui_fonts import resolve_brand_fonts, set_ui_scale
 
@@ -63,6 +64,9 @@ class ReglagesMixin(_MixinBase):
         pane_s: Any
         pane_de: Any
         _dirty: bool
+        chantier: Chantier
+        current_idx: int
+        current_file: Optional[Path]
         _logo_frame: tk.Frame
         _logo_image: Optional[Any]
         _update_banner: ttk.Frame
