@@ -433,6 +433,30 @@ class DiametreLocalTests(unittest.TestCase):
         self.assertAlmostEqual(s[200].bois_sain_cm + s[200].bois_altere_cm,
                                39.0)
 
+    def test_diametres_opposes_ordre_sans_effet_sur_la_prbs(self) -> None:
+        """Deux forages sur le même axe : chacun garde son Ø, et la PRBS
+        convertie ne dépend pas de l'ordre des lignes."""
+        res = []
+        for ordre in (0, 1):
+            ls = [_ligne_objet("57 P1", ["5 cm", "0 grade", "", "", ""],
+                               90.0, self.SEG),
+                  _ligne_objet("57 P2", ["5 cm", "200 grade", "", "", ""],
+                               80.0, self.SEG)]
+            if ordre:
+                ls.reverse()
+            ch = Chantier()
+            ch.arbres = []
+            appliquer_import(ch, ls, {"57": ParametresArbre(85.0)}, None)
+            b = ch.arbres[0].brins[0]
+            res.append(sorted((s.grade, round(s.bois_sain_cm, 4),
+                               round(s.bois_altere_cm, 4))
+                              for s in b.sondages))
+            self.assertAlmostEqual(b.rayon_a_grade(0) * 2
+                                   + 2 * b.ep_a_grade(0), 90.0)
+            self.assertAlmostEqual(b.rayon_a_grade(200) * 2
+                                   + 2 * b.ep_a_grade(200), 80.0)
+        self.assertEqual(res[0], res[1])
+
     def test_sans_diametre_de_sondage_pas_de_diametre_local(self) -> None:
         ch = Chantier()
         ch.arbres = []

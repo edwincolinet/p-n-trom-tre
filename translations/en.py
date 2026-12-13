@@ -1048,8 +1048,12 @@ TRANSLATIONS = {
         'Bark thick. (cm)',
     'Ø sur écorce (cm)':
         'Ø over bark (cm)',
-    "Diamètre mesuré au ruban SUR l'écorce, à cette direction. Vide = diamètre général.":
-        'Diameter measured with a tape ON the bark, at this direction. Empty = general diameter.',
+    ("Diamètre mesuré au ruban SUR l'écorce, à cette direction. "
+     "Il vaut aussi pour la direction opposée si elle n'a pas le sien. "
+     "Vide = diamètre général."):
+        ('Diameter measured with a tape ON the bark, at this direction. '
+         'It also applies to the opposite direction if that one has none '
+         'of its own. Empty = general diameter.'),
     "Épaisseur de l'écorce à cette direction. Vide = épaisseur générale (onglet "
     'Identification).':
         'Bark thickness at this direction. Empty = general thickness (Identification tab).',

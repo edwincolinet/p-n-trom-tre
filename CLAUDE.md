@@ -204,6 +204,8 @@ penetrometre.py  (Tk + main) ← undo.py
   (`_ep_present`). Écorce uniforme ⟹ chemin historique (goldens intacts).
 - **Diamètre local par direction** : `Brin.diametres_locaux` (grade → Ø cm),
   **indépendant de tout sondage** ; direction absente → diamètre général.
+  **Vaut sur tout l'axe** (Edwin 2026-12-13) : rayon = Ø/2 dans sa direction
+  ET l'opposée (`model.direction_opposee`), sauf si l'opposée a le sien.
   Source unique `Brin.rayon_a_grade` (interpolation cosinus entre directions
   mesurées, bornée). `Brin.a_rayon_variable` choisit entre primitive cercle
   native et `contour_polygon`. Saisie en ligne dans la grille Sondages via

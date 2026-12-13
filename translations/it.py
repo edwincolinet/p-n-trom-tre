@@ -1028,9 +1028,11 @@ TRANSLATIONS = {
         'Sp. corteccia (cm)',
     'Ø sur écorce (cm)':
         'Ø sopra corteccia (cm)',
-    "Diamètre mesuré au ruban SUR l'écorce, à cette direction. Vide = diamètre général.":
-        'Diametro misurato con il nastro SULLA corteccia, in questa direzione. Vuoto = diametro '
-        'generale.',
+    ("Diamètre mesuré au ruban SUR l'écorce, à cette direction. "
+     "Il vaut aussi pour la direction opposée si elle n'a pas le sien. "
+     "Vide = diamètre général."):
+        'Diametro misurato con il nastro SULLA corteccia, in questa direzione. Vale anche per la '
+        'direzione opposta se questa non ha il proprio. Vuoto = diametro generale.',
     "Épaisseur de l'écorce à cette direction. Vide = épaisseur générale (onglet "
     'Identification).':
         'Spessore della corteccia in questa direzione. Vuoto = spessore generale (scheda '

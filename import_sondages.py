@@ -538,14 +538,20 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
     ok, h, _msg = controler_hauteurs(hauteurs)
     if ok and h is not None:
         arbre.hauteur_sondage_cm = h
+    # Tous les Ø locaux d'abord : un Ø vaut sur tout l'axe (direction
+    # opposée comprise), le rayon local d'un sondage ne doit plus bouger
+    # une fois sa PRBS convertie.
     for li in lignes:
         assert li.grade is not None
-        g = li.grade
-        brin.set_epaisseur_locale(g, ecorces[id(li)])
+        brin.set_epaisseur_locale(li.grade, ecorces[id(li)])
         if li.diametre_sur_ecorce_cm and li.diametre_sur_ecorce_cm > 0:
             # Ø mesuré dans l'axe de CE sondage = Ø local de sa direction
             # (déduit de l'écorce locale, jamais de la PRBS).
-            brin.set_diametre_local_sur_ecorce(g, li.diametre_sur_ecorce_cm)
+            brin.set_diametre_local_sur_ecorce(
+                li.grade, li.diametre_sur_ecorce_cm)
+    for li in lignes:
+        assert li.grade is not None
+        g = li.grade
         brin.sondages = [s for s in brin.sondages if s.grade != g]
         r_loc = brin.rayon_a_grade(g)
         # 2e passage, au rayon local du bois de cette direction.

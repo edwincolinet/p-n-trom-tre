@@ -27,6 +27,14 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 - **Zones reconstituées bornées au contour** : le bois dégradé extrapolé
   entre deux sondages ne sort plus de l'arbre quand les rayons locaux
   diffèrent (arbre 57).
+- **Ø local valable sur tout l'axe** : un diamètre mesuré dans l'axe d'un
+  sondage écarte le rayon de la moitié de l'écart à **chaque** extrémité
+  (arbre de 80 cm, Ø local de 82 cm au N : +1 cm au N et +1 cm au S).
+  Une direction opposée qui porte son propre Ø local garde sa valeur.
+  Dessin, reconstitution, t/R, exports et grille Sondages suivent (la PRBS
+  n'est jamais retouchée) ; l'ordre d'import des sondages n'a plus
+  d'effet sur la PRBS convertie. Les missions déjà saisies avec des Ø
+  locaux sont redessinées avec cette règle.
 - **Sondages de référence « PREF » / « PREF2 »** (ex. « 57 PREF ») reconnus
   et écartés comme les « REF », au lieu d'un nom non conforme.
 
