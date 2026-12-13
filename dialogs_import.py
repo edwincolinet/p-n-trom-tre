@@ -30,7 +30,6 @@ from import_sondages import (
     grouper,
     problemes_arbre,
     problemes_ligne,
-    proposer_direction,
     resume_segments,
 )
 from model import Chantier
@@ -172,9 +171,8 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
 
     def _maj_direction(li: LigneImport, w: Dict[str, Any]) -> None:
         li.direction_saisie = _nombre(w["dir"].get())
-        exact, _s, _e = proposer_direction(li.direction_saisie,
-                                           li.unite_effective(unite()))
-        li.grade = exact
+        li.preselectionner_direction(unite())
+        exact = li.grade
         suspend[0] = True
         try:
             w["grade"].set(find_grade_choice(choix_grades[1:], exact)
@@ -348,6 +346,10 @@ def ask_import_rgp(parent: tk.Misc, triees: Sequence[MesureTriee],
                 txt, col = "▲ " + probs[0], COLOR_WARN
             else:
                 txt, col = "✓ " + _("Prête"), COLOR_ACCENT
+                ecart = li.ecart_arrondi(u)
+                if ecart > 0:
+                    txt += " · " + _("arrondi de {e} gr").format(
+                        e=f"{ecart:g}".replace(".", ","))
             w["etat"].configure(text=txt if len(txt) <= 60
                                 else txt[:58] + "…", foreground=col)
             w["tip"].text = "\n".join(

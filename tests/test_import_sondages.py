@@ -316,12 +316,26 @@ class PreRemplissageTests(unittest.TestCase):
                          (5.0, 345.0, UNITE_GRADE, 101.0))
         self.assertEqual(proposer_direction(345.0, UNITE_GRADE)[1], 350)
 
-    def test_direction_hors_des_16_a_mapper(self) -> None:
+    def test_direction_hors_des_16_preselectionnee(self) -> None:
         li = _ligne_objet("57 P1", self.OBJ, 101.0, self.SEG)
-        # 345 n'est pas un multiple de 25 : retenue à choisir par l'expert.
+        # 345 gr n'est pas l'une des 16 : la plus proche (350) est retenue
+        # d'office, l'arrondi est signalé et la mesure n'est pas bloquée.
+        self.assertEqual(li.grade, 350)
+        self.assertEqual(li.ecart_arrondi(None), 5.0)
+        self.assertEqual(problemes_ligne(li, None), [])
+
+    def test_pile_sur_une_direction_pas_d_arrondi(self) -> None:
+        li = _ligne_objet("57 P1", ["5 cm", "350 grade", "", "", ""], 80.0,
+                          self.SEG)
+        self.assertEqual((li.grade, li.ecart_arrondi(None)), (350, 0.0))
+
+    def test_preselection_suit_l_unite_du_lot(self) -> None:
+        li = _ligne_objet("57 P1", ["5 cm", "10", "", "", ""], 80.0, self.SEG)
         self.assertIsNone(li.grade)
-        self.assertTrue(any("Direction hors des 16" in p
-                            for p in problemes_ligne(li, None)))
+        li.preselectionner_direction(UNITE_GRADE)
+        self.assertEqual((li.grade, li.ecart_arrondi(UNITE_GRADE)), (0, 10.0))
+        li.preselectionner_direction(UNITE_DEGRE)   # 10° = 11,1 gr → 0 ou 25
+        self.assertEqual(li.grade, 0)
 
     def test_unite_propre_dispense_du_choix_global(self) -> None:
         obj = ["5 cm", "350 grade", "", "", ""]
@@ -335,7 +349,7 @@ class PreRemplissageTests(unittest.TestCase):
         self.assertIsNone(li.grade)
         self.assertTrue(any("Unité" in p for p in problemes_ligne(li, None)))
         # Unité choisie : la direction (pile sur une des 16) est retenue.
-        li.grade = proposer_direction(li.direction_saisie, UNITE_GRADE)[0]
+        li.preselectionner_direction(UNITE_GRADE)
         self.assertEqual(problemes_ligne(li, UNITE_GRADE), [])
         self.assertEqual(li.unite_effective(UNITE_DEGRE), UNITE_DEGRE)
 

@@ -11,6 +11,8 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   cm), direction (« 345 grade »), essence et Ø sont lus dans les champs de
   PD-Tools Pro et restent modifiables. Une direction écrite sans unité fait
   demander l'unité ; une direction écrite avec son unité ne la redemande pas.
+  Une direction hors des 16 est **pré-sélectionnée sur la plus proche**,
+  l'arrondi est signalé (« arrondi de 5 gr ») et reste modifiable.
 - **Ø local par sondage** : le diamètre de chaque sondage, mesuré dans son
   axe (sur écorce), devient le Ø local de sa direction au lieu de
   retomber sur le premier diamètre de l'arbre. Le Ø général proposé est la

@@ -113,10 +113,28 @@ class LigneImport:
                  direction_saisie=obj.direction, hauteur_cm=obj.hauteur_cm,
                  diametre_sur_ecorce_cm=m.diametre_sur_ecorce_cm,
                  unite_propre=obj.unite_direction)
-        if li.direction_saisie is not None and li.unite_propre is not None:
-            li.grade = proposer_direction(li.direction_saisie,
-                                          li.unite_propre)[0]
+        li.preselectionner_direction(None)
         return li
+
+    def preselectionner_direction(self, unite: Optional[str]) -> None:
+        """Retient d'office la direction des 16 la plus proche de la saisie
+        (l'écart éventuel est signalé par `ecart_arrondi`, le technicien
+        peut choisir une autre direction). Sans valeur ni unité : rien."""
+        u = self.unite_effective(unite)
+        if self.direction_saisie is None or u is None:
+            self.grade = None
+            return
+        self.grade = proposer_direction(self.direction_saisie, u)[1]
+
+    def ecart_arrondi(self, unite: Optional[str]) -> float:
+        """Écart (gr) entre la direction saisie et la direction retenue ;
+        0 si elle tombe pile dessus ou si rien n'est retenu."""
+        u = self.unite_effective(unite)
+        if self.direction_saisie is None or u is None or self.grade is None:
+            return 0.0
+        g = direction_en_grades(self.direction_saisie, u)
+        d = abs(g - self.grade) % 400.0
+        return round(min(d, 400.0 - d), 4)
 
     def unite_effective(self, unite: Optional[str]) -> Optional[str]:
         """Unité propre à la mesure, sinon celle choisie pour le lot."""
