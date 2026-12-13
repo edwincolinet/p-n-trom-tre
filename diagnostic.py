@@ -95,7 +95,7 @@ class DiagnosticSnapshot:
 
     `diagnostic_fiable` est True à partir de **4 directions sondées**
     (seuil, aligné sur la pastille d'état verte de la
-    liste d'arbres et le footer « X/N arbres fiables »). En-dessous,
+    liste d'arbres ; le footer donne la répartition par classe + « à finir »). En-dessous,
     `classe_globale` et `tR_min` reposent sur trop peu de mesures
     (les directions non sondées sont extrapolées ou supposées saines) et
     donneraient un résultat faussement rassurant : les consommateurs

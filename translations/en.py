@@ -11,25 +11,11 @@ TRANSLATIONS = {
     "Enregistrer sous…":                   "Save as…",
     "Modèles":                             "Templates",
     "Enregistrement":                      "Saving",
-    "Exporter la synthèse mission (XLSX)…":"Export mission summary (XLSX)…",
-    "Exporter la synthèse mission (CSV)…": "Export mission summary (CSV)…",
-    "Exporter toutes les fiches (PDF)…":   "Export all reports (PDF)…",
-    "Exporter sondages mission (CSV)…":    "Export soundings (CSV)…",
     "Ouvrir le dossier des sauvegardes…":  "Open backups folder…",
     "Quitter":                             "Quit",
 
     # ── Menu Comparaison ──────────────────────────────────────────────
     "Comparaison":                         "Comparison",
-    "Faire une comparaison (ré-inspection)…":
-                                           "Start comparison (re-inspection)…",
-    "Diagnostic de la comparaison…":       "Comparison report…",
-    "Date du diagnostic actuel":           "Current diagnosis date",
-    "Choisissez la date du présent diagnostic":
-                                           "Choose the date of the current diagnosis",
-    "Mission de référence « {nom} » : relevée le {date}. La date choisie "
-    "ici sera comparée à celle-ci.":
-        "Reference project « {nom} »: surveyed on {date}. The date you "
-        "pick here will be compared against it.",
 
     # ── Menu Arbres ───────────────────────────────────────────────────
     "Arbres":                              "Trees",
@@ -86,7 +72,6 @@ TRANSLATIONS = {
     "Adresse":                             "Location",
     "Opérateur":                           "Operator",
     "Date":                                "Date",
-    "Faire une comparaison…":              "Start comparison…",
 
     # ── Panneau gauche — liste d'arbres ───────────────────────────────
     "Arbres de la mission":                "Project trees",
@@ -109,15 +94,8 @@ TRANSLATIONS = {
     "Export":                              "Export",
 
     # ── Onglet Identification ─────────────────────────────────────────
-    "N° d'inventaire":                     "Tree ID",
     "Essence":                             "Species",
-    "Port arbre":                          "Growth habit",
-    "Hauteur arbre (m)":                   "Tree height (m)",
-    "Hauteur sondage (cm)":                "Sounding height (cm)",
-    "Longueur mèche (cm)":                 "Probe length (cm)",
     "Rayon (cm)":                          "Radius (cm)",
-    "Diamètre (cm)":                       "Diameter (cm)",
-    "Épaisseur écorce (cm)":               "Bark thickness (cm)",
     "＋ Brin":                             "＋ Stem",
     "− Brin":                              "− Stem",
     "Disposition…":                        "Layout…",
@@ -125,17 +103,12 @@ TRANSLATIONS = {
     # ── Onglet Sondages ───────────────────────────────────────────────
     "Direction":                           "Direction",
     "Grade":                               "Grade",
-    "Ø local (cm)":                        "Local Ø (cm)",
     "Bois sain (cm)":                      "Sound wood (cm)",
     "Altéré (cm)":                         "Altered (cm)",
-    "Comp.":                               "Comp.",
-    "＋ Ajouter sondage":                  "＋ Add sounding",
 
     # ── Onglet Dégradations ───────────────────────────────────────────
     "N°":                                  "No.",
-    "Arc (gr)":                            "Arc (gr)",
     "Largeur (gr)":                        "Width (gr)",
-    "Profondeur (cm)":                     "Depth (cm)",
     "Zone dégradée":                       "Damaged area",
     "Écorce + bois":                       "Bark + wood",
     '(aucun)':
@@ -160,8 +133,6 @@ TRANSLATIONS = {
         'New campaign',
     'Nouvelle campagne…':
         'New campaign…',
-    'Profondeur ajustée à {p:g} cm : le bois perdu reste le même.':
-        'Depth adjusted to {p:g} cm: the lost wood is unchanged.',
     'Préc. / écart':
         'Prev. / change',
     'Relevé actuel : {date}.':
@@ -247,8 +218,6 @@ TRANSLATIONS = {
         'not probed again',
     'non évaluable':
         'cannot be assessed',
-    'État à chaque date':
-        'Condition at each date',
     'Évolution (ré-inspection)':
         'Evolution (re-inspection)',
     'Évolution':
@@ -308,8 +277,6 @@ TRANSLATIONS = {
     "Délai :":                             "Timeframe:",
     "Échéance :":                          "Deadline:",
     "Préconisation :":                     "Recommendation:",
-    "Suivi validité :":                    "Follow-up validity:",
-    "Suivi :":                             "Follow-up:",
 
     # ── Barre d'état ─────────────────────────────────────────────────
     "💾 Enregistrer":                      "💾 Save",
@@ -394,13 +361,7 @@ TRANSLATIONS = {
     "Seuils de classification t/R par groupe de port":
                                            "t/R classification thresholds by growth habit group",
     "Libre / Semi-libre / Délaissé":       "Free / Semi-free / Neglected",
-    "Végétation en développement libre ou naturel":
-                                           "Freely or naturally developing vegetation",
     "Architecturé / Traumatique":          "Shaped / Traumatic",
-    "Végétation taillée ou ayant subi un traumatisme":
-                                           "Pruned or trauma-affected vegetation",
-    "Seuil Vert (%)":                      "Green threshold (%)",
-    "Seuil Orange (%)":                    "Orange threshold (%)",
     "Restaurer les valeurs par défaut":    "Restore defaults",
     "Barème mis à jour. Les diagnostics utilisent les nouveaux seuils.":
                                            "Thresholds updated. Diagnoses now use the new values.",
@@ -433,8 +394,6 @@ TRANSLATIONS = {
         "E.g. Green = 30, Orange = 15.",
 
     # ── Langue ────────────────────────────────────────────────────────
-    "Langue modifiée. Relancez l'application pour appliquer.":
-                                           "Language changed. Restart the application to apply.",
 
     # ── Sprint 2 — panes ──────────────────────────────────────────────
 
@@ -444,7 +403,6 @@ TRANSLATIONS = {
     "Hauteur de l'arbre (m)":             "Tree height (m)",
     "Port de l'arbre":                    "Growth habit",
     "Tronc":                              "Trunk",
-    "Diamètre sous écorce (cm)":          "Diameter (under bark, cm)",
     "Rayon du tronc (cm)":               "Trunk radius (cm)",
     "Épaisseur de l'écorce (cm)":         "Bark thickness (cm)",
     "Sondage":                            "Sounding",
@@ -470,14 +428,7 @@ TRANSLATIONS = {
     "Paroi Résiduelle de Bois Sain par sondage":
                                            "Residual Sound Wood by sounding",
     "(suite)":                            "(cont'd)",
-    "Fiche PDF (arbre courant)":          "PDF report (current tree)",
     "PNG du dessin":                      "PNG drawing",
-    "Comparaison — fiche PDF…":           "Comparison — PDF report…",
-    "Comparaison — évolution (PNG)…":     "Comparison — evolution (PNG)…",
-    "Fiche PDF…":                          "PDF report…",
-    "Évolution (PNG)…":                   "Evolution (PNG)…",
-    "Tableau PRBS — Excel (XLSX)…":      "PRBS table — Excel (XLSX)…",
-    "Tableau PRBS — page HTML…":         "PRBS table — HTML page…",
     "PRBS (cm)":                          "PRBS (cm)",
     "t/R (%)":                            "t/R (%)",
     "Classe":                             "Class",
@@ -535,7 +486,6 @@ TRANSLATIONS = {
     # Panneau gauche — colonnes treeview
     "Nom":                                 "Name",
     "État":                                "Status",
-    "✕ Réinitialiser":                     "✕ Reset",
     "↺ Réinitialiser les filtres":         "↺ Reset filters",
     "Brin :":                              "Stem:",
     "Renommer…":                           "Rename…",
@@ -550,23 +500,12 @@ TRANSLATIONS = {
                                            "→ Click a free direction on the drawing to add a sounding",
 
     # Fenêtre de comparaison
-    "Arbre courant :":                     "Current tree:",
-    "comparé à (référence) :":             "compared to (reference):",
-    "PNG…":                                "PNG…",
-    "PDF…":                                "PDF…",
-    "(pas de brin de référence)":          "(no reference stem)",
-    "La mission courante ou de référence ne contient aucun arbre.":
-                                           "The current or reference project contains no trees.",
 
     # Dialogues fichier
     "Ouvrir une mission":                  "Open project",
-    "Choisir la mission de référence (campagne antérieure)":
-                                           "Choose reference project (previous survey)",
     "Mission d'exemple introuvable":      "Example project not found",
 
     # Récupération crash
-    "Reprise après crash":                 "Crash recovery",
-    "Récupération de données":             "Data recovery",
 
     # Paramètres cabinet
     "Nom du cabinet :":                    "Office name:",
@@ -591,7 +530,6 @@ TRANSLATIONS = {
 
     # Édition sondage
     "Direction (grade)":                   "Direction (grade)",
-    "Ø local sous écorce (cm)":           "Local Ø under bark (cm)",
     "Épaisseur bois sain (cm)":           "Sound wood thickness (cm)",
     "Épaisseur bois altéré (cm)":         "Altered wood thickness (cm)",
     "Compartimentation":                   "Compartmentalization",
@@ -608,8 +546,6 @@ TRANSLATIONS = {
     "Largeur en grades (multiple de 25)": "Width in grades (multiple of 25)",
 
     # Ré-inspection
-    "Ré-inspection :":                    "Re-inspection:",
-    "Diagnostic de la comparaison":       "Comparison diagnosis",
 
     # ── Sprint 5 — strings restantes ─────────────────────────────────
 
@@ -652,9 +588,6 @@ TRANSLATIONS = {
     "Chevauchement de dégradations":       "Overlapping damage areas",
     "Plus de place":                       "No space left",
     "Récupération":                        "Recovery",
-    "Faire une comparaison":               "Start comparison",
-    "Mission antérieure à ré-inspecter (servira de référence)":
-                                           "Previous project to re-inspect (will serve as reference)",
     "Raccourcis clavier":                  "Keyboard shortcuts",
     (
         "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
@@ -681,12 +614,6 @@ TRANSLATIONS = {
     # ── Sprint 7 — aide repliable, statuts, exports ───────────────────
 
     # AideRepliable
-    "Saisir le diamètre calcule le rayon (÷ 2). "
-    "PRBS inchangée si rayon corrigé après sondages : "
-    "le bois altéré seul est recalculé.":
-        "Entering the diameter calculates the radius (÷ 2). "
-        "PRBS unchanged if radius corrected after soundings: "
-        "only the altered wood is recalculated.",
 
     "Le tronc n'est pas parfaitement cylindrique ? Saisissez un "
     "diamètre local dans l'onglet Sondages, direction par "
@@ -747,8 +674,6 @@ TRANSLATIONS = {
         "or a free direction to add a sounding.",
 
     # Status messages
-    "Mission de référence chargée — {nom} ({n} arbre(s)).":
-        "Reference project loaded — {nom} ({n} tree(s)).",
     "· {n} à finir   ({t})":            "· {n} to finish   ({t})",
     "{r} rouge · {o} orange · {v} vert ":
         "{r} red · {o} orange · {v} green ",
@@ -759,8 +684,6 @@ TRANSLATIONS = {
     "Mise à jour disponible : {tag}":    "Update available: {tag}",
     "Vérification automatique des mises à jour {état}.":
         "Automatic update check {état}.",
-    "Sondage {dir} supprimé. Ctrl+Z pour annuler.":
-        "Sounding {dir} removed. Ctrl+Z to undo.",
     "Bois sain limité au rayon ({r:g} cm) : la PRBS ne peut pas dépasser le rayon.":
         "Sound wood capped to radius ({r:g} cm): PRBS cannot exceed the radius.",
     "Ø local relevé à {d:g} cm : ne peut pas donner un rayon "
@@ -769,8 +692,6 @@ TRANSLATIONS = {
         "smaller than the sound wood already entered.",
 
     # Comparaison window
-    "(réf. {r}  →  courant {c})":       "(ref. {r}  →  current {c})",
-    "Référence — {r}":                   "Reference — {r}",
 
     # Exports
     "Relevé du":                         "Survey date",
@@ -796,7 +717,6 @@ TRANSLATIONS = {
         "An unsaved session was found ",
     "Session récupérée — pensez à l'enregistrer.":
         "Session recovered — remember to save.",
-    "Image PNG enregistrée":             "PNG image saved",
     "Fiche PDF enregistrée":             "PDF report saved",
     "Synthèse mission CSV enregistrée":  "Mission summary CSV saved",
     "Synthèse mission XLSX enregistrée": "Mission summary XLSX saved",
@@ -810,9 +730,6 @@ TRANSLATIONS = {
         "different sounding heights — current state only",
     "hauteurs différentes":              "different heights",
     "— état courant seul":               "— current state only",
-    "Photos de la comparaison":          "Comparison photos",
-    "Photos de la référence — {r}":      "Reference photos — {r}",
-    "Photos du diagnostic actuel — {c}": "Current assessment photos — {c}",
     "Reprises dans le PDF (page « Évolution photographique », {n} photos maximum par colonne).":
         "Included in the PDF (\"Photographic evolution\" page, up to {n} photos per column).",
     "Évolution photographique":          "Photographic evolution",
@@ -840,7 +757,6 @@ TRANSLATIONS = {
 
     # Vide (placeholder combobox)
     "— Non renseignée —":                "— Not specified —",
-    "— Durée —":                         "— Duration —",
 
     # Aide repliable header
 
@@ -848,8 +764,6 @@ TRANSLATIONS = {
     "Langue modifiée":                    "Language changed",
     "Redémarrer":                         "Restart",
 
-    "L'application doit redémarrer pour appliquer la nouvelle langue.": "Must restart to apply new language.",
-    "Redémarrer maintenant ?":           "Restart now?",
     "Redémarrer quand même ?":           "Restart anyway?",
     "Redémarrer maintenant":             "Restart now",
     "⟳ Redémarrez pour appliquer entièrement les changements.":
@@ -1000,20 +914,10 @@ TRANSLATIONS = {
     "Date du relevé — format JJ/MM/AAAA (normalisée automatiquement).":
         "Survey date — DD/MM/YYYY format (normalized automatically).",
     "Enregistrer la mission":               "Save the project",
-    "Exporter la fiche PDF de l'arbre courant "
-    "(dessin + tableau + diagnostic) — Ctrl+E":
-        "Export the current tree's PDF report "
-        "(drawing + table + diagnosis) — Ctrl+E",
-    "Exporter le dessin de la section en image PNG":
-        "Export the section drawing as a PNG image",
     "Gérer les durées de suivi personnalisées":
         "Manage custom follow-up durations",
     "Gérer les délais personnalisés":
         "Manage custom timeframes",
-    "Ouvrir la fenêtre de comparaison de l'arbre "
-    "courant avec la mission de référence.":
-        "Open the comparison window for the current tree "
-        "against the reference project.",
     "Place les brins de la cépée à la souris (glisser-"
     "déposer). Le brin « a » est l'ancre du repère.":
         "Position the stems of the multi-stem tree with the mouse "
@@ -1028,12 +932,6 @@ TRANSLATIONS = {
         "to 0 there.\n"
         "Check the entered depth (or the sound wood of the sounding "
         "concerned).",
-    "Repartir d'une mission antérieure comme base : on met à jour "
-    "diamètres et sondages au lieu de tout ressaisir, et elle sert "
-    "de référence.":
-        "Start over from a previous project as a base: update "
-        "diameters and soundings instead of re-entering everything, "
-        "and it serves as the reference.",
     "Sélectionne le prochain arbre au diagnostic "
     "non fiable (rayon manquant ou < 4 sondages), "
     "en bouclant. Vide les filtres si besoin.":
@@ -1093,7 +991,6 @@ TRANSLATIONS = {
         'thickness) in the Soundings tab, direction by direction — empty = general value above.',
     'Arbre courant': 'Current tree',
     'Comparaison (ré-inspection)': 'Comparison (re-inspection)',
-    'Comparaison ouverte': 'Open comparison',
     'Dessin de la section': 'Section drawing',
     'Excel (XLSX)': 'Excel (XLSX)',
     'Exporter': 'Export',

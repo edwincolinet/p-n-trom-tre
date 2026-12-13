@@ -11,25 +11,11 @@ TRANSLATIONS = {
     "Enregistrer sous…":                   "Salva come…",
     "Modèles":                             "Modelli",
     "Enregistrement":                      "Salvataggio",
-    "Exporter la synthèse mission (XLSX)…":"Esporta sintesi missione (XLSX)…",
-    "Exporter la synthèse mission (CSV)…": "Esporta sintesi missione (CSV)…",
-    "Exporter toutes les fiches (PDF)…":   "Esporta tutte le schede (PDF)…",
-    "Exporter sondages mission (CSV)…":    "Esporta sondaggi missione (CSV)…",
     "Ouvrir le dossier des sauvegardes…":  "Apri cartella backup…",
     "Quitter":                             "Esci",
 
     # ── Menu Confronto ────────────────────────────────────────────────
     "Comparaison":                         "Confronto",
-    "Faire une comparaison (ré-inspection)…":
-                                           "Avvia confronto (re-ispezione)…",
-    "Diagnostic de la comparaison…":       "Diagnosi del confronto…",
-    "Date du diagnostic actuel":           "Data della diagnosi attuale",
-    "Choisissez la date du présent diagnostic":
-                                           "Scegliere la data della diagnosi attuale",
-    "Mission de référence « {nom} » : relevée le {date}. La date choisie "
-    "ici sera comparée à celle-ci.":
-        "Progetto di riferimento « {nom} »: rilevato il {date}. La data "
-        "scelta qui sarà confrontata con questa.",
 
     # ── Menu Alberi ───────────────────────────────────────────────────
     "Arbres":                              "Alberi",
@@ -86,7 +72,6 @@ TRANSLATIONS = {
     "Adresse":                             "Luogo",
     "Opérateur":                           "Operatore",
     "Date":                                "Data",
-    "Faire une comparaison…":              "Avvia confronto…",
 
     # ── Pannello sinistro — elenco alberi ─────────────────────────────
     "Arbres de la mission":                "Alberi del progetto",
@@ -109,15 +94,8 @@ TRANSLATIONS = {
     "Export":                              "Esporta",
 
     # ── Scheda Identificazione ────────────────────────────────────────
-    "N° d'inventaire":                     "N° inventario",
     "Essence":                             "Specie",
-    "Port arbre":                          "Portamento",
-    "Hauteur arbre (m)":                   "Altezza albero (m)",
-    "Hauteur sondage (cm)":                "Altezza sondaggio (cm)",
-    "Longueur mèche (cm)":                 "Lunghezza sonda (cm)",
     "Rayon (cm)":                          "Raggio (cm)",
-    "Diamètre (cm)":                       "Diametro (cm)",
-    "Épaisseur écorce (cm)":               "Spessore corteccia (cm)",
     "＋ Brin":                             "＋ Fusto",
     "− Brin":                              "− Fusto",
     "Disposition…":                        "Disposizione…",
@@ -125,17 +103,12 @@ TRANSLATIONS = {
     # ── Scheda Sondaggi ───────────────────────────────────────────────
     "Direction":                           "Direzione",
     "Grade":                               "Grado",
-    "Ø local (cm)":                        "Ø locale (cm)",
     "Bois sain (cm)":                      "Legno sano (cm)",
     "Altéré (cm)":                         "Alterato (cm)",
-    "Comp.":                               "Comp.",
-    "＋ Ajouter sondage":                  "＋ Aggiungi sondaggio",
 
     # ── Scheda Degradi ────────────────────────────────────────────────
     "N°":                                  "N°",
-    "Arc (gr)":                            "Arco (gr)",
     "Largeur (gr)":                        "Larghezza (gr)",
-    "Profondeur (cm)":                     "Profondità (cm)",
     "Zone dégradée":                       "Zona degradata",
     "Écorce + bois":                       "Corteccia + legno",
     '(aucun)':
@@ -160,8 +133,6 @@ TRANSLATIONS = {
         'Nuova campagna',
     'Nouvelle campagne…':
         'Nuova campagna…',
-    'Profondeur ajustée à {p:g} cm : le bois perdu reste le même.':
-        'Profondità adattata a {p:g} cm: il legno perso resta invariato.',
     'Préc. / écart':
         'Prec. / scarto',
     'Relevé actuel : {date}.':
@@ -248,8 +219,6 @@ TRANSLATIONS = {
         'non risondata',
     'non évaluable':
         'non valutabile',
-    'État à chaque date':
-        'Stato a ogni data',
     'Évolution (ré-inspection)':
         'Evoluzione (reispezione)',
     'Évolution':
@@ -310,8 +279,6 @@ TRANSLATIONS = {
     "Délai :":                             "Tempistica:",
     "Échéance :":                          "Scadenza:",
     "Préconisation :":                     "Raccomandazione:",
-    "Suivi validité :":                    "Validità follow-up:",
-    "Suivi :":                             "Follow-up:",
 
     # ── Barra di stato ────────────────────────────────────────────────
     "💾 Enregistrer":                      "💾 Salva",
@@ -388,13 +355,7 @@ TRANSLATIONS = {
     "Seuils de classification t/R par groupe de port":
                                            "Soglie t/R per gruppo di portamento",
     "Libre / Semi-libre / Délaissé":       "Libero / Semi-libero / Abbandonato",
-    "Végétation en développement libre ou naturel":
-                                           "Vegetazione a sviluppo libero o naturale",
     "Architecturé / Traumatique":          "Architetturato / Traumatico",
-    "Végétation taillée ou ayant subi un traumatisme":
-                                           "Vegetazione potata o soggetta a trauma",
-    "Seuil Vert (%)":                      "Soglia Verde (%)",
-    "Seuil Orange (%)":                    "Soglia Arancione (%)",
     "Restaurer les valeurs par défaut":    "Ripristina valori predefiniti",
     "Barème mis à jour. Les diagnostics utilisent les nouveaux seuils.":
                                            "Soglie aggiornate. Le diagnosi utilizzeranno i nuovi valori.",
@@ -427,8 +388,6 @@ TRANSLATIONS = {
         "100%.\n\nEs. Verde = 30, Arancione = 15.",
 
     # ── Lingua ───────────────────────────────────────────────────────
-    "Langue modifiée. Relancez l'application pour appliquer.":
-                                           "Lingua modificata. Riavviare l'applicazione per applicarla.",
 
     # ── Sprint 2 — panes ──────────────────────────────────────────────
 
@@ -438,7 +397,6 @@ TRANSLATIONS = {
     "Hauteur de l'arbre (m)":             "Altezza albero (m)",
     "Port de l'arbre":                    "Portamento",
     "Tronc":                              "Tronco",
-    "Diamètre sous écorce (cm)":          "Diametro (sotto corteccia, cm)",
     "Rayon du tronc (cm)":               "Raggio del tronco (cm)",
     "Épaisseur de l'écorce (cm)":         "Spessore corteccia (cm)",
     "Sondage":                            "Sondaggio",
@@ -464,14 +422,7 @@ TRANSLATIONS = {
     "Paroi Résiduelle de Bois Sain par sondage":
                                            "Parete Residua di Legno Sano per sondaggio",
     "(suite)":                            "(continua)",
-    "Fiche PDF (arbre courant)":          "Scheda PDF (albero corrente)",
     "PNG du dessin":                      "PNG del disegno",
-    "Comparaison — fiche PDF…":           "Confronto — scheda PDF…",
-    "Comparaison — évolution (PNG)…":     "Confronto — evoluzione (PNG)…",
-    "Fiche PDF…":                          "Scheda PDF…",
-    "Évolution (PNG)…":                   "Evoluzione (PNG)…",
-    "Tableau PRBS — Excel (XLSX)…":      "Tabella PRBS — Excel (XLSX)…",
-    "Tableau PRBS — page HTML…":         "Tabella PRBS — pagina HTML…",
     "PRBS (cm)":                          "PRBS (cm)",
     "t/R (%)":                            "t/R (%)",
     "Classe":                             "Classe",
@@ -525,7 +476,6 @@ TRANSLATIONS = {
 
     "Nom":                                 "Nome",
     "État":                                "Stato",
-    "✕ Réinitialiser":                     "✕ Reimposta",
     "↺ Réinitialiser les filtres":         "↺ Reimposta filtri",
     "Brin :":                              "Fusto:",
     "Renommer…":                           "Rinomina…",
@@ -538,21 +488,10 @@ TRANSLATIONS = {
                                            ("→ Fare clic su una direzione libera del disegno"
      " per aggiungere un sondaggio"),
 
-    "Arbre courant :":                     "Albero corrente:",
-    "comparé à (référence) :":             "confrontato con (riferimento):",
-    "PNG…":                                "PNG…",
-    "PDF…":                                "PDF…",
-    "(pas de brin de référence)":          "(nessun fusto di riferimento)",
-    "La mission courante ou de référence ne contient aucun arbre.":
-                                           "Il progetto corrente o di riferimento non contiene alberi.",
 
     "Ouvrir une mission":                  "Apri progetto",
-    "Choisir la mission de référence (campagne antérieure)":
-                                           "Scegli progetto di riferimento (campagna precedente)",
     "Mission d'exemple introuvable":      "Progetto di esempio non trovato",
 
-    "Reprise après crash":                 "Ripristino dopo crash",
-    "Récupération de données":             "Recupero dati",
 
     "Nom du cabinet :":                    "Nome dello studio:",
     "Logo :":                              "Logo:",
@@ -573,7 +512,6 @@ TRANSLATIONS = {
     "Effacer":                             "Cancella",
 
     "Direction (grade)":                   "Direzione (grado)",
-    "Ø local sous écorce (cm)":           "Ø locale sotto corteccia (cm)",
     "Épaisseur bois sain (cm)":           "Spessore legno sano (cm)",
     "Épaisseur bois altéré (cm)":         "Spessore legno alterato (cm)",
     "Compartimentation":                   "Compartimentazione",
@@ -587,8 +525,6 @@ TRANSLATIONS = {
 
     "Largeur en grades (multiple de 25)": "Larghezza in gradi (multiplo di 25)",
 
-    "Ré-inspection :":                    "Re-ispezione:",
-    "Diagnostic de la comparaison":       "Diagnosi del confronto",
 
     # ── Sprint 5 — stringhe restanti ─────────────────────────────────
 
@@ -628,9 +564,6 @@ TRANSLATIONS = {
     "Chevauchement de dégradations":       "Sovrapposizione di degradi",
     "Plus de place":                       "Nessuno spazio disponibile",
     "Récupération":                        "Recupero",
-    "Faire une comparaison":               "Avvia confronto",
-    "Mission antérieure à ré-inspecter (servira de référence)":
-                                           "Progetto precedente da re-ispezionare (servirà come riferimento)",
     "Raccourcis clavier":                  "Scorciatoie da tastiera",
     (
         "\nNote : « Résistographe » est une marque déposée.\nCe logiciel "
@@ -655,12 +588,6 @@ TRANSLATIONS = {
 
     # ── Sprint 7 — aiuto, stati, esportazioni ────────────────────────
 
-    "Saisir le diamètre calcule le rayon (÷ 2). "
-    "PRBS inchangée si rayon corrigé après sondages : "
-    "le bois altéré seul est recalculé.":
-        "Inserire il diametro calcola il raggio (÷ 2). "
-        "PRBS invariata se il raggio viene corretto dopo i sondaggi: "
-        "solo il legno alterato viene ricalcolato.",
 
     "Le tronc n'est pas parfaitement cylindrique ? Saisissez un "
     "diamètre local dans l'onglet Sondages, direction par "
@@ -720,8 +647,6 @@ TRANSLATIONS = {
         "Cliccare un elemento del disegno per modificarlo, "
         "o una direzione libera per aggiungere un sondaggio.",
 
-    "Mission de référence chargée — {nom} ({n} arbre(s)).":
-        "Progetto di riferimento caricato — {nom} ({n} albero/i).",
     "· {n} à finir   ({t})":            "· {n} da completare   ({t})",
     "{r} rouge · {o} orange · {v} vert ":
         "{r} rosso · {o} arancione · {v} verde ",
@@ -732,8 +657,6 @@ TRANSLATIONS = {
     "Mise à jour disponible : {tag}":   "Aggiornamento disponibile: {tag}",
     "Vérification automatique des mises à jour {état}.":
         "Verifica automatica aggiornamenti {état}.",
-    "Sondage {dir} supprimé. Ctrl+Z pour annuler.":
-        "Sondaggio {dir} eliminato. Ctrl+Z per annullare.",
     "Bois sain limité au rayon ({r:g} cm) : la PRBS ne peut pas dépasser le rayon.":
         "Legno sano limitato al raggio ({r:g} cm): la PRBS non può superare il raggio.",
     "Ø local relevé à {d:g} cm : ne peut pas donner un rayon "
@@ -741,8 +664,6 @@ TRANSLATIONS = {
         "Ø locale alzato a {d:g} cm: non può dare un raggio locale "
         "inferiore al legno sano già inserito.",
 
-    "(réf. {r}  →  courant {c})":       "(rif. {r}  →  corrente {c})",
-    "Référence — {r}":                   "Riferimento — {r}",
 
     "Relevé du":                         "Rilevato il",
     "Édité le":                          "Generato il",
@@ -766,7 +687,6 @@ TRANSLATIONS = {
         "Una sessione non salvata è stata trovata ",
     "Session récupérée — pensez à l'enregistrer.":
         "Sessione recuperata — ricordarsi di salvare.",
-    "Image PNG enregistrée":             "Immagine PNG salvata",
     "Fiche PDF enregistrée":             "Scheda PDF salvata",
     "Synthèse mission CSV enregistrée":  "Sintesi missione CSV salvata",
     "Synthèse mission XLSX enregistrée": "Sintesi missione XLSX salvata",
@@ -780,9 +700,6 @@ TRANSLATIONS = {
         "altezze di sondaggio diverse — solo stato attuale",
     "hauteurs différentes":              "altezze diverse",
     "— état courant seul":               "— solo stato corrente",
-    "Photos de la comparaison":          "Foto del confronto",
-    "Photos de la référence — {r}":      "Foto di riferimento — {r}",
-    "Photos du diagnostic actuel — {c}": "Foto della diagnosi attuale — {c}",
     "Reprises dans le PDF (page « Évolution photographique », {n} photos maximum par colonne).":
         "Incluse nel PDF (pagina « Evoluzione fotografica », max {n} foto per colonna).",
     "Évolution photographique":          "Evoluzione fotografica",
@@ -810,7 +727,6 @@ TRANSLATIONS = {
 
     # Placeholder combobox
     "— Non renseignée —":                "— Non specificata —",
-    "— Durée —":                         "— Durata —",
 
     # Intestazione aiuto pieghevole
 
@@ -818,8 +734,6 @@ TRANSLATIONS = {
     "Langue modifiée":                    "Lingua modificata",
     "Redémarrer":                         "Riavvia",
 
-    "L'application doit redémarrer pour appliquer la nouvelle langue.": "Riavvio necessario per applicare la lingua.",
-    "Redémarrer maintenant ?":           "Riavviare adesso?",
     "Redémarrer quand même ?":           "Riavviare comunque?",
     "Redémarrer maintenant":             "Riavvia adesso",
     "⟳ Redémarrez pour appliquer entièrement les changements.":
@@ -980,20 +894,10 @@ TRANSLATIONS = {
     "Date du relevé — format JJ/MM/AAAA (normalisée automatiquement).":
         "Data del rilievo — formato GG/MM/AAAA (normalizzata automaticamente).",
     "Enregistrer la mission":               "Salva il progetto",
-    "Exporter la fiche PDF de l'arbre courant "
-    "(dessin + tableau + diagnostic) — Ctrl+E":
-        "Esporta la scheda PDF dell'albero corrente "
-        "(disegno + tabella + diagnosi) — Ctrl+E",
-    "Exporter le dessin de la section en image PNG":
-        "Esporta il disegno della sezione come immagine PNG",
     "Gérer les durées de suivi personnalisées":
         "Gestisci le durate di monitoraggio personalizzate",
     "Gérer les délais personnalisés":
         "Gestisci le tempistiche personalizzate",
-    "Ouvrir la fenêtre de comparaison de l'arbre "
-    "courant avec la mission de référence.":
-        "Apri la finestra di confronto dell'albero corrente "
-        "con il progetto di riferimento.",
     "Place les brins de la cépée à la souris (glisser-"
     "déposer). Le brin « a » est l'ancre du repère.":
         "Posiziona i fusti della ceppaia con il mouse (trascina e "
@@ -1008,12 +912,6 @@ TRANSLATIONS = {
         "PRBS lì è azzerata.\n"
         "Verifica la profondità inserita (o il legno sano del "
         "sondaggio interessato).",
-    "Repartir d'une mission antérieure comme base : on met à jour "
-    "diamètres et sondages au lieu de tout ressaisir, et elle sert "
-    "de référence.":
-        "Riparti da un progetto precedente come base: aggiorna "
-        "diametri e sondaggi invece di reinserire tutto, e funge "
-        "da riferimento.",
     "Sélectionne le prochain arbre au diagnostic "
     "non fiable (rayon manquant ou < 4 sondages), "
     "en bouclant. Vide les filtres si besoin.":
@@ -1075,7 +973,6 @@ TRANSLATIONS = {
         'vuoto = valore generale sopra.',
     'Arbre courant': 'Albero corrente',
     'Comparaison (ré-inspection)': 'Confronto (rivisita)',
-    'Comparaison ouverte': 'Confronto aperto',
     'Dessin de la section': 'Disegno della sezione',
     'Excel (XLSX)': 'Excel (XLSX)',
     'Exporter': 'Esporta',

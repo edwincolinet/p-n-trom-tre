@@ -17,9 +17,11 @@ permet, pour chaque arbre d'une mission, de :
   cernes de croissance, cavité d'altération et flèches de sondage ;
 - obtenir un diagnostic complet avec PRBS, ratio t/R, classification
   Vert / Orange / Rouge ;
+- importer les mesures analysées du pénétromètre IML (fichiers `.rgp`) ;
+- suivre un arbre dans le temps (nouvelle campagne, onglet Évolution) ;
 - exporter une fiche d'examen approfondis (PDF) par arbre (ou un PDF global
-  regroupant tous les arbres), un PNG du dessin, un tableau PRBS XLSX
-  ou HTML par arbre, ou un CSV de toute la mission.
+  regroupant tous les arbres), le dessin (PNG/JPEG), des tableaux PRBS
+  (XLSX, ODS, HTML), une synthèse de mission ou un CSV des sondages.
 
 ## Installation
 
@@ -102,11 +104,13 @@ python3 build/build_icons.py     # génère les icônes
 pyinstaller penetrometre.spec   # → dist/Penetrometre/
 ```
 
-Les **installeurs** Windows (`.exe` Inno Setup), macOS (`.dmg` signé/notarisé)
-et Linux (`.AppImage`) sont produits automatiquement par
-`.github/workflows/build.yml` **au push d'un tag `vX.Y.Z`**, puis publiés en
-GitHub Release. La signature de code est optionnelle (activée si les secrets
-correspondants sont configurés).
+L'**installeur Windows** (`.exe` Inno Setup) est produit automatiquement par
+`.github/workflows/build.yml` **au push d'un tag `vX.Y.Z`**, puis publié en
+GitHub Release (avec son `.sha256`). Les builds **macOS** (`.dmg`) et
+**Linux** (`.AppImage`) ne partent qu'en **lancement manuel** du workflow
+(`workflow_dispatch`) ; leurs fichiers sont ensuite ajoutés à la release à la
+main. La signature de code est optionnelle (activée si les secrets
+correspondants sont configurés ; sans eux, les builds ne sont pas signés).
 
 **Nuitka** (option durcie) — binaire **compilé** (démarrage plus rapide, plus
 difficile à décompiler qu'un bundle PyInstaller) :
@@ -130,7 +134,7 @@ mon-dossier/
 ├── app_fichier.py              ← FichierMixin (cycle de vie fichier mission)
 ├── app_layout.py               ← LayoutMixin (construction de l'UI)
 ├── app_reglages.py             ← ReglagesMixin (préférences, mises à jour)
-├── app_exports.py              ← actions d'export PNG/PDF/CSV/XLSX/HTML
+├── app_exports.py              ← actions d'export (adaptateur Tk)
 ├── app_menu.py                 ← barre de menu Tk
 ├── app_recent.py               ← RecentFilesStore (historique récents)
 ├── app_settings.py             ← SettingsStore (réglages UI persistés)
@@ -147,8 +151,17 @@ mon-dossier/
 ├── fiche_evolution.py          ← PDF d'évolution vectoriel
 ├── pane_evolution.py           ← onglet Évolution (comparaison des relevés)
 ├── comparaison_render.py       ← rendu PIL de la comparaison (export PNG/PDF)
-├── dialogs.py                  ← boîtes de dialogue Tk (Sondage, Dégradation,
-│                                  Disposition de la cépée)
+├── dialogs.py                  ← primitives de dialogue Tk (saisie, date, progression)
+├── dialogs_saisie.py           ← édition détaillée d'un sondage / d'une dégradation
+├── dialogs_cepee.py            ← disposition d'une cépée (souris)
+├── dialogs_import.py           ← dialogue de vérification de l'import .rgp
+├── import_rgp.py               ← lecture des fichiers .rgp (pur)
+├── import_sondages.py          ← conversion .rgp → sondages, contrôles (pur)
+├── reconstruction.py           ← zones reconstituées entre sondages importés (dessin)
+├── export_synthesis.py         ← synthèse de mission (XLSX/ODS/CSV)
+├── photo_paths.py              ← résolution confinée des chemins de photos
+├── chrome_icons.py             ← icônes bitmap de secours (Windows)
+├── profil_cabinet.py           ← profil cabinet appliqué au 1er lancement
 ├── dialogs_settings.py         ← dialogs préférences avancées (barème, logo)
 ├── dialogs_shared.py           ← helpers partagés entre dialogues
 ├── model.py                    ← dataclasses + mutateurs de cohérence
@@ -171,11 +184,11 @@ mon-dossier/
 ├── tooltip.py                  ← infobulle Tk légère
 ├── aide_repliable.py           ← widget d'aide repliable
 ├── ui_fonts.py                 ← échelle des polices (facteur global)
-├── translations/               ← catalogues i18n (fr.py, en.py, it.py)
+├── translations/               ← catalogues i18n (en.py, it.py ; le français est la langue source)
 ├── exemples/
 │   └── mission_demo.json       ← mission fictive (5 arbres, variété de cas)
 ├── docs/
-│   └── guide_demarrage.html    ← guide de démarrage autonome (2 pages A4)
+│   └── guide_demarrage.html    ← guide de démarrage autonome (3 pages A4)
 ├── assets/
 │   ├── Icone.png               ← icône bureau (.desktop) et source des icônes natives
 │   ├── cropped-logo-silvavenir.png
@@ -200,7 +213,7 @@ ne pas mélanger « où en est la saisie » et « quel est le risque » :
 - colonne **État** = avancement de la saisie, porté par la **forme**
   (lisible même en cas de daltonisme) :
   - ○ : aucun sondage (ou rayon non renseigné)
-  - ◐ : 1 ou 2 sondages (diagnostic non fiable)
+  - ◐ : 1 à 3 sondages (diagnostic non fiable)
   - ● : 4 sondages ou plus (diagnostic fiable)
 - colonne **Risque** = classe globale **Vert / Orange / Rouge** (le mot)
   dès que le diagnostic est fiable, « — » sinon.
@@ -210,8 +223,9 @@ publication du diagnostic global. La **couleur de la ligne** ne code plus
 qu'une seule chose — la **classe de risque** (les arbres encore
 incomplets restent en gris neutre) — pour repérer les arbres dangereux
 d'un coup d'œil sans ouvrir l'onglet Diagnostic. Un footer sous la liste
-compte les arbres avec diagnostic fiable (« 3/12 arbres avec diagnostic
-fiable »).
+donne la vue de triage de toute la mission : « N rouge · N orange ·
+N vert · N à finir (total) ». Le bouton **⏭ Prochain arbre à finir**
+saute à l'arbre suivant dont le diagnostic n'est pas encore fiable.
 
 Le menu **Fichier → Ouvrir récent** garde un historique des 8 dernières
 missions ouvertes (persisté dans `~/.penetrometre/recent.json`).
@@ -326,13 +340,19 @@ ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
 
 - Bois sain en beige doré, dégradations en brun foncé uniforme
 - Cernes de croissance en trait fin noir (effacés naturellement par
-  la cavité dans la zone dégradée)
+  la cavité dans la zone dégradée), masquables par la case **« Afficher
+  les cernes »**
 - Pastilles colorées (Vert / Orange / Rouge) à l'intérieur du tronc,
   juste sous l'écorce, indiquant la classe de chaque sondage
 - Lettres cardinales (N, NE, E, SE, S, SO, O, NO) à l'extérieur
-- Règle graduée symétrique sous le tronc : de -R à +R, avec barres
-  d'écorce aux extrémités, pas adaptatif selon la taille du dessin
-- Section ronde (interpolation Catmull-Rom des points de sondage)
+- **Échelle radiale** par brin : « 0 » au centre, graduations adaptatives,
+  « N cm » au bout de l'écorce, le long de l'axe Est (ou de la direction
+  libre la plus proche si un sondage s'y trouve)
+- Contour rond, ou **suivant les Ø locaux** saisis dans la grille Sondages
+  (un tronc n'est jamais parfaitement cylindrique) ; **cépées** : un dessin
+  par brin, disposition réglable à la souris (bouton « Disposition… »)
+- Sondages importés (.rgp) : case **« Détail des sondages importés »**,
+  profil du forage par tronçon (écorce, bois sain, bois dégradé, cavité)
 - **Dessin interactif** : un clic sur une pastille de sondage, un arc
   de dégradation externe ouvre directement le
   dialogue d'édition de l'élément. Le curseur passe en main au
@@ -345,34 +365,50 @@ ils ne sont pas convertis en Ø local, qui changerait t/R et classe.
 
 ### Exports
 
-- **PDF arbre** : fiche complète A4 avec en-tête mission, logo
-  Pénétromètre Silvavenir, identité de l'arbre, dessin annoté, tableau PRBS coloré,
-  diagnostic avec barre de répartition Vert / Orange / Rouge.
-  La colonne PRBS affiche la valeur pure (sans mention des dégradations
-  externes).
-- **PDF mission** : un seul fichier PDF multi-pages regroupant toutes
-  les fiches arbres de la mission.
-- **PNG** : dessin haute résolution 2400×2400, avec scaling automatique
-  des polices et pastilles pour rester lisible une fois réduit dans
-  un rapport Word.
-- **XLSX** : tableau PRBS d'un arbre, **une ligne par sondage**.
-  Titre mission + identité de l'arbre en toutes lettres, puis les
-  colonnes N° · Direction (N/NE/…) · Grade · Rayon · PRBS bois sain ·
-  Bois altéré · t/R (color-codé par classe) · Classe · Compartimentation
-  ✓ / ✗ / –. Sous le tableau : une ligne **Diagnostic** (t/R minimal +
-  classe, alignée sur la fiche PDF), une légende des glyphes
-  puis une légende des classes. Thème Pénétromètre Silvavenir (en-têtes vert forêt), alternance de
-  lignes, en-tête gelé. Nécessite
+Le menu **Export** est le point d'entrée unique : une entrée par **type
+d'export**. Un dialogue demande la portée (arbre courant ou toute la
+mission) et le format, puis le fichier de destination.
+
+| Type | Portée | Formats |
+| --- | --- | --- |
+| Fiche d'expertise | arbre / mission | PDF (un seul fichier multi-pages pour la mission) |
+| Dessin de la section | arbre / mission (un fichier par arbre, dans un dossier) | PNG, JPEG |
+| Tableau PRBS | arbre / mission (un seul fichier : une feuille ou section par arbre) | XLSX, ODS, HTML |
+| Sondages de la mission | mission | CSV |
+| Synthèse de la mission | mission | XLSX, ODS, CSV |
+| Évolution (ré-inspection) | arbre (dates de l'onglet Évolution) / mission (dernier relevé de chaque arbre suivi) | PDF, PNG, JPEG |
+
+- **Fiche d'expertise (PDF)** : fiche A4 vectorielle (texte sélectionnable)
+  « Fiche d'examen approfondis » avec logo, identité de l'arbre, dessin
+  annoté, tableau PRBS coloré, diagnostic avec barre de répartition
+  Vert / Orange / Rouge, préconisation ; pied de page = seuils du barème de
+  l'arbre. La colonne PRBS affiche la valeur pure (sans mention des
+  dégradations externes).
+- **Dessin (PNG / JPEG)** : image haute résolution 2400×2400, avec scaling
+  automatique des polices et pastilles pour rester lisible une fois réduite
+  dans un rapport Word. Elle suit les cases « Afficher l'emplacement des
+  sondages », « Afficher les cernes » et « Détail des sondages importés ».
+- **Tableau PRBS (XLSX / ODS / HTML)** : **une ligne par sondage**. Titre
+  mission + identité de l'arbre en toutes lettres, puis les colonnes N° ·
+  Direction (N/NE/…) · Grade · Rayon · PRBS bois sain · Bois altéré · t/R
+  (color-codé par classe) · Classe · Compartimentation ✓ / ✗ / –. Sous le
+  tableau : une ligne **Diagnostic** (t/R minimal + classe, alignée sur la
+  fiche PDF), une légende des glyphes puis une légende des classes. Thème
+  Pénétromètre Silvavenir (en-têtes vert forêt), alternance de lignes,
+  en-tête gelé. Le XLSX nécessite
   [openpyxl](https://pypi.org/project/openpyxl/)
-  (`pip install -r requirements.txt`).
-- **HTML** autonome : même tableau, même thème vert, en page imprimable.
-  CSS embarqué, ouvrable dans n'importe quel navigateur, aucune
-  dépendance.
-- **CSV** : tous les sondages de la mission, séparateur `;`,
+  (`pip install -r requirements.txt`) ; l'ODS et le HTML n'ont aucune
+  dépendance (HTML autonome, CSS embarqué, imprimable).
+- **Sondages de la mission (CSV)** : tous les sondages, séparateur `;`,
   encodage UTF-8 avec BOM (compatible Excel). Colonnes ajustées
   uniquement (PRBS et t/R tiennent compte des dégradations externes,
   Bois altéré inclut la dégradation externe pour que
   `PRBS + Bois altéré = Rayon`).
+- **Synthèse de la mission** : une ligne par arbre (n°, essence, port,
+  sondages, t/R minimal, classe, direction critique, colonnes de
+  préconisation), triable ; le XLSX colore la classe et active l'autofiltre.
+- **Évolution** : fiche PDF A4 ou image du dessin d'évolution ; refusée tant
+  que des sondages d'une nouvelle campagne restent « à confirmer ».
 
 Chaque export réussi est confirmé dans la **barre d'état** en bas de
 fenêtre (sans pop-up à fermer), avec deux boutons **« Ouvrir le
@@ -420,6 +456,57 @@ de saisie (Sondages, Dégradations — à chaud), aux dialogues
 (largeurs saisies dans l'unité choisie), au diagnostic et à tous les exports
 (fiche PDF, XLSX, HTML, CSV, synthèse, comparaison — colonne « Angle (°) »).
 
+### Cépées (plusieurs brins)
+
+Un arbre peut porter plusieurs **brins** (cépée) : la barre « Brin a/b/c »
+au-dessus des onglets porte les boutons « ＋ Brin », « − Brin » et
+« Disposition… ». Rayon, sondages et dégradations se saisissent **par brin** ;
+l'identité (n°, essence, port, préconisation) reste celle de l'arbre.
+« Disposition… » place les brins à la souris (position et rotation,
+purement visuelles). La classe de l'arbre est celle du **pire brin fiable**.
+
+### Diamètre local
+
+Dans la grille Sondages, la colonne **« Ø local (cm) »** accepte un diamètre
+mesuré dans une direction donnée, **indépendamment de tout sondage** (par
+exemple un méplat repéré au pied à coulisse). Les directions sans valeur
+retombent sur le diamètre général ; entre deux directions mesurées, le
+contour est interpolé. Le t/R est calculé sur le rayon local. Saisir un Ø
+local ne modifie jamais une PRBS.
+
+### Import des mesures du pénétromètre IML (.rgp)
+
+**Fichier → Importer des sondages (.rgp)…** lit les mesures analysées dans
+PD-Tools Pro (tronçons Écorce, Bois sain, Bois dégradé, Cavité). Les
+mesures de référence (REF), l'aiguille éjectée, les mesures sans analyse et
+les doublons sont écartés. Un **dialogue de vérification** (unité des
+directions, direction ramenée sur l'une des 16, hauteur, Ø sur écorce, nom
+suspect) précède l'écriture ; un arbre dont les sondages ne sont pas dans un
+même plan (écart de hauteur ≥ 5 cm) n'est pas importé. L'import est annulable
+(Ctrl+Z). Règles : PRBS = bois sain depuis l'écorce jusqu'à la première
+altération ; bois dégradé dès l'écorce = dégradation externe sur cette seule
+direction. Le profil du forage est conservé et dessiné (case « Détail des
+sondages importés ») ; un forage arrêté dans le bois sain avant le centre,
+dont la paroi forée est sous le seuil vert, est « non concluant » (non
+compté). Le dessin reconstitué n'entre pas dans le calcul. Voir la page 3 du
+guide de démarrage.
+
+### Sauvegardes et récupération
+
+- **Autosave** toutes les 60 s si des modifications ne sont pas enregistrées :
+  après un plantage, l'application propose de reprendre le travail.
+- **Sauvegardes glissantes** : à chaque enregistrement, une copie horodatée
+  (12 par mission) est déposée dans `~/.penetrometre/backups/`
+  (**Fichier → Ouvrir le dossier des sauvegardes…**).
+- **Undo / Redo** : Ctrl+Z / Ctrl+Y (50 étapes).
+
+### Accessibilité
+
+**Affichage → Taille du texte** (Petit / Normal / Grand / Très grand) et
+**Affichage → Contraste élevé** (texte plus sombre, plein soleil) sont des
+préférences de poste. Le dessin n'est pas redimensionné par la taille du
+texte.
+
 ### Galerie photos
 
 L'onglet **Identification** accueille une galerie de photos par arbre.
@@ -430,13 +517,13 @@ identique à celui de la fiche, sans nom de mission).
 
 ### Modèles de mission
 
-**Fichier → Nouveau depuis un modèle…** : enregistrez et réutilisez un
+**Fichier → Nouvelle mission depuis un modèle…** (et **Enregistrer comme modèle…**) : enregistrez et réutilisez un
 gabarit (méta-données, opérateur, barème) pour démarrer rapidement une
 nouvelle mission sans ressaisir les informations récurrentes.
 
 ### Barème configurable
 
-Le menu **Réglages → Barème…** permet de composer soi-même les **groupes
+Le menu **Affichage → Barème de classification…** permet de composer soi-même les **groupes
 de ports** qui partagent un même seuil t/R Vert/Orange/Rouge : un seuil par
 port individuel, ou plusieurs ports regroupés — au choix, sans recompiler.
 Chaque port appartient toujours à un seul groupe (garanti par l'éditeur,
@@ -478,5 +565,6 @@ double-clic et clic droit sur un arbre).
 - Convention PRBS : méthode VTA de Mattheck & Breloer (1994)
 - Barème de classification : convention Pénétromètre Silvavenir
 - Logo : personnalisable (Affichage → Logo et nom du cabinet)
-- Polices embarquées : DejaVu (`assets/fonts/`) sous licence Bitstream
-  Vera. Voir `assets/fonts/LICENSE`.
+- Polices embarquées (`assets/fonts/`) : Jost et Source Sans 3 (charte
+  SILVAVENIR, licence OFL) et DejaVu (licence Bitstream Vera). Voir
+  `assets/fonts/LICENSE` et `OFL-*.txt`.
