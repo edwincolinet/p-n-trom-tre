@@ -467,6 +467,35 @@ class RayonLocalParSondageTests(unittest.TestCase):
         self.assertAlmostEqual(ratios[4], 10.0 / 18.0, places=4)
         self.assertGreater(ratios[4], ratios[0])
 
+    def test_diametre_local_vaut_sur_tout_l_axe(self):
+        # Arbre de 80 cm (R 40), Ø local de 82 cm au N : +1 cm au N ET +1 cm
+        # au S (décision Edwin 2026-12-13), le reste inchangé.
+        a = Arbre(rayon_tronc_cm=40.0)
+        a.set_diametre_local(0, 82.0)
+        self.assertAlmostEqual(a.rayon_a_grade(0), 41.0)
+        self.assertAlmostEqual(a.rayon_a_grade(200), 41.0)
+        self.assertAlmostEqual(a.rayon_a_grade(100), 40.0)
+        self.assertAlmostEqual(a.rayon_a_grade(300), 40.0)
+
+    def test_direction_opposee_a_son_propre_diametre(self):
+        a = Arbre(rayon_tronc_cm=40.0)
+        a.set_diametre_local(0, 82.0)
+        a.set_diametre_local(200, 76.0)
+        self.assertAlmostEqual(a.rayon_a_grade(0), 41.0)
+        self.assertAlmostEqual(a.rayon_a_grade(200), 38.0)
+
+    def test_diametre_local_realigne_le_sondage_oppose(self):
+        a = Arbre(rayon_tronc_cm=40.0)
+        a.sondages.append(Sondage(grade=200, bois_sain_cm=10.0,
+                                  bois_altere_cm=30.0))
+        a.set_diametre_local(0, 82.0)
+        s = a.sondages[0]
+        self.assertEqual(s.bois_sain_cm, 10.0)       # PRBS jamais retouchée
+        self.assertAlmostEqual(s.bois_altere_cm, 31.0)
+        a.set_diametre_local(0, 0.0)                 # effacé : retour à R
+        self.assertAlmostEqual(a.rayon_a_grade(200), 40.0)
+        self.assertAlmostEqual(s.bois_altere_cm, 30.0)
+
     def test_rayon_general_independant_du_diametre_local(self):
         # Le rayon général (`rayon_tronc_cm`) n'est pas affecté par un
         # diamètre local — ce que lisent les exports/synthèse comme
