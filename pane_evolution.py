@@ -26,7 +26,7 @@ from typing import Any, Callable, List, Optional, Protocol, Sequence, Tuple
 
 import angle_units
 from aide_repliable import AideRepliable
-from campagnes import serie
+from campagnes import peut_annuler_campagne, serie
 from comparaison_render import (
     PTS_LEGENDE,
     metric_rows,
@@ -54,7 +54,7 @@ from evolution import (
 )
 from fiche_evolution import PHOTOS_COMPARAISON_MAX, construire_pdf_evolution
 from i18n import _
-from model import Arbre, Brin, Chantier
+from model import Arbre, Brin, Chantier, date_releve_arbre
 from palette import COLOR_ACCENT, COLOR_INK, COLOR_MUTED, COLOR_PANEL
 from photo_gallery import PhotoGallery
 from ui_fonts import font_body_bold, font_small_bold, font_subheading
@@ -74,6 +74,7 @@ class _EvolutionHost(Protocol):
     def on_identification_changed(self, *, rayon_adjusted: bool) -> None: ...
     def on_evolution_dates_changed(self) -> None: ...
     def action_nouvelle_campagne(self) -> None: ...
+    def action_annuler_campagne(self) -> None: ...
     def action_importer_releve(self) -> None: ...
 
 
@@ -124,7 +125,7 @@ class EvolutionPane(ttk.Frame):
         a = self._host._current_arbre()
         if a is None or not a.campagnes:
             return []
-        return serie(a, self._host.chantier.date_releve)
+        return serie(a, date_releve_arbre(a, self._host.chantier))
 
     def selection(self) -> Optional[Tuple[Campagne, Campagne]]:
         """Les deux relevés comparés (ancien, récent), ou `None` sans
@@ -213,6 +214,18 @@ class EvolutionPane(ttk.Frame):
         for cmb in (self._cmb_ref, self._cmb_cur):
             cmb.bind("<<ComboboxSelected>>", lambda _e: self.choisir(
                 self._cmb_ref.current(), self._cmb_cur.current()))
+
+        # Campagnes de CET arbre : une nouvelle visite, ou l'annulation de
+        # la dernière tant que rien n'y a été mesuré.
+        actions = ttk.Frame(corps, style="Panel.TFrame")
+        actions.pack(fill="x", pady=(8, 0))
+        ttk.Button(actions, text=_("Nouvelle campagne…"),
+                   command=self._host.action_nouvelle_campagne
+                   ).pack(side="left")
+        self._btn_annuler = ttk.Button(
+            actions, text=_("Annuler la dernière campagne…"),
+            command=self._host.action_annuler_campagne)
+        self._btn_annuler.pack(side="left", padx=(6, 0))
 
         def _titre(texte: str) -> None:
             ttk.Label(corps, text=texte, style="Panel.TLabel",
@@ -306,6 +319,10 @@ class EvolutionPane(ttk.Frame):
         self._vide.pack_forget()
         self._corps.pack(fill="x")
         ref, cur = choisis
+        arbre = self._host._current_arbre()
+        self._btn_annuler.state(
+            ["!disabled"] if arbre is not None and peut_annuler_campagne(arbre)
+            else ["disabled"])
         campagnes = self._serie()
         libelles = [_libelle_date(c, i == len(campagnes) - 1)
                     for i, c in enumerate(campagnes)]

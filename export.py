@@ -447,7 +447,8 @@ def _fill_prbs_sheet(ws: Any, arbre: ArbreLike, chantier: ChantierLike,
         subtitle_parts.append(chantier.adresse)
     if chantier.operateur:
         subtitle_parts.append(_("Opérateur") + f" : {chantier.operateur}")
-    subtitle_parts.append(_("Relevé du") + f" {chantier.date_releve or '—'}")
+    subtitle_parts.append(_("Relevé du")
+                          + f" {_date_arbre(arbre, chantier) or '—'}")
     _banner(2, " • ".join(subtitle_parts), SUBTITLE_FONT)
     _banner(3, _identity_line(arbre), IDENTITY_FONT)
     _banner(4, _dimension_line(arbre), SUBTITLE_FONT)
@@ -640,7 +641,7 @@ def prbs_sheet(arbre: ArbreLike, chantier: ChantierLike,
         sub.append(chantier.adresse)
     if chantier.operateur:
         sub.append(_("Opérateur") + f" : {chantier.operateur}")
-    sub.append(_("Relevé du") + f" {chantier.date_releve or '—'}")
+    sub.append(_("Relevé du") + f" {_date_arbre(arbre, chantier) or '—'}")
     banner(" • ".join(sub), size=10, fg="595959")
     banner(_identity_line(arbre), bold=True, size=12, fg="404040")
     banner(_dimension_line(arbre), size=10, fg="595959")
@@ -796,7 +797,13 @@ def _h(s: object) -> str:
     return html_lib.escape(str(s), quote=True)
 
 
-def _html_meta(chantier: ChantierLike) -> str:
+def _date_arbre(arbre: Any, chantier: ChantierLike) -> str:
+    """Date du relevé courant de l'arbre (campagne ouverte pour lui seul),
+    sinon celle de la mission (cf. `model.date_releve_arbre`)."""
+    return getattr(arbre, "date_releve", "") or chantier.date_releve
+
+
+def _html_meta(chantier: ChantierLike, arbre: Any = None) -> str:
     """Ligne « Client · adresse · opérateur · relevé du » (HTML échappé)."""
     meta_chunks = []
     if chantier.client:
@@ -805,7 +812,9 @@ def _html_meta(chantier: ChantierLike) -> str:
         meta_chunks.append(_h(chantier.adresse))
     if chantier.operateur:
         meta_chunks.append(_("Opérateur") + f" : {_h(chantier.operateur)}")
-    meta_chunks.append(_("Relevé du") + f" {_h(chantier.date_releve or '—')}")
+    date = (_date_arbre(arbre, chantier) if arbre is not None
+            else chantier.date_releve)
+    meta_chunks.append(_("Relevé du") + f" {_h(date or '—')}")
     meta_html = " • ".join(meta_chunks)
 
     return meta_html
@@ -938,7 +947,7 @@ def export_prbs_html(arbre: ArbreLike, chantier: ChantierLike, path: str,
              f"{arbre.numero_arbre or ''}")
     page = _html_page(
         title, "Pénétromètre Silvavenir — " + (chantier.nom or _("Mission")),
-        _html_meta(chantier),
+        _html_meta(chantier, arbre),
         _html_arbre_section(arbre, couleur_classe, classer_prbs, bareme_desc),
         cabinet_name)
     with open(path, "w", encoding="utf-8") as f:

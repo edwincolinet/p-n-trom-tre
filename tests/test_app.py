@@ -1310,7 +1310,9 @@ class TestCampagnesApp(unittest.TestCase):
         assert a is not None
         self.assertEqual([s.a_confirmer for s in a.sondages], [True] * 3)
         self.assertEqual([r.date for r in a.campagnes], ["01/06/2023"])
-        self.assertEqual(self.app.var_ch_date.get(), "01/06/2025")
+        # La mission garde sa date ; seul l'arbre passe à la nouvelle visite.
+        self.assertEqual(self.app.var_ch_date.get(), "01/06/2023")
+        self.assertEqual(a.date_releve, "01/06/2025")
         row = self.app.pane_s._rows[0]
         self.assertEqual(row["sain"].get(), "20")
         self.assertEqual(row["prec"].cget("text"), "20 · à confirmer")
@@ -1321,6 +1323,32 @@ class TestCampagnesApp(unittest.TestCase):
         self.assertEqual((len(a.sondages), len(a.campagnes)), (3, 0))
         self.assertFalse(any(s.a_confirmer for s in a.sondages))
         self.assertEqual(self.app.var_ch_date.get(), "01/06/2023")
+
+    def test_nouvelle_campagne_ne_touche_que_l_arbre_choisi(self) -> None:
+        self.app.action_add_arbre()
+        autre = self.app._current_arbre()
+        assert autre is not None
+        autre.brins[0].rayon_tronc_cm = 30.0
+        autre.brins[0].sondages = [Sondage(numero=1, grade=0,
+                                           bois_sain_cm=10.0,
+                                           bois_altere_cm=20.0)]
+        self.app._select_arbre_relative(-1)
+        self._nouvelle()
+        a = self.app._current_arbre()
+        assert a is not None and a is not autre
+        self.assertEqual((len(a.campagnes), len(autre.campagnes)), (1, 0))
+        self.assertFalse(any(s.a_confirmer for s in autre.sondages))
+        # L'export de l'autre arbre n'est plus bloqué.
+        with mock.patch("app_export_actions.messagebox.showerror") as err:
+            self.assertFalse(self.app._non_actualises([autre]))
+        err.assert_not_called()
+        # Annuler la campagne rétablit le relevé archivé.
+        with mock.patch("app_fichier.messagebox.askyesno", return_value=True):
+            self.app.action_annuler_campagne()
+        a = self.app._current_arbre()
+        assert a is not None
+        self.assertEqual(a.campagnes, [])
+        self.assertFalse(any(s.a_confirmer for s in a.sondages))
 
     def test_confirmer_par_entree_clic_ou_nouvelle_saisie(self) -> None:
         self._nouvelle()

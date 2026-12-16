@@ -5,10 +5,12 @@ import json
 import unittest
 
 from campagnes import (
+    annuler_campagne,
     archiver,
     cals,
     importer,
     nouvelle_campagne,
+    peut_annuler_campagne,
     precedent,
     proposer_appariement,
     serie,
@@ -17,7 +19,7 @@ from diagnostic import plaies_recouvertes, prbs_par_grade
 from diagnostic_comparaison import comparaison_par_brin
 from evolution import Alerte, Campagne, Conclusion, comparer_campagnes, suivre
 from geometry import cal_outline, degradation_externe_outline
-from model import Arbre, Chantier, DegradationExterne, Sondage
+from model import Arbre, Chantier, DegradationExterne, Sondage, date_releve_arbre
 from persistence import chantier_from_dict, chantier_to_dict
 
 
@@ -274,9 +276,12 @@ class NouvelleCampagneTests(unittest.TestCase):
 
     def test_archive_et_reprend_tout_a_confirmer(self):
         c = self._mission()
-        self.assertEqual(nouvelle_campagne(c, "01/06/2025"), 1)
         a, vide = c.arbres
-        self.assertEqual(c.date_releve, "01/06/2025")
+        nouvelle_campagne(c, a, "01/06/2025")
+        # Seul l'arbre choisi change de relevé ; la mission garde sa date.
+        self.assertEqual(c.date_releve, "01/06/2023")
+        self.assertEqual(date_releve_arbre(a, c), "01/06/2025")
+        self.assertEqual(date_releve_arbre(vide, c), "01/06/2023")
         self.assertEqual(len(a.brins[0].sondages), 4)
         self.assertTrue(all(s.a_confirmer for s in a.brins[0].sondages))
         self.assertEqual((a.brins[0].diametres_locaux, a.preconisation,
@@ -288,36 +293,82 @@ class NouvelleCampagneTests(unittest.TestCase):
 
     def test_non_confirme_ne_compte_pas_et_n_est_pas_archive(self):
         c = self._mission()
-        nouvelle_campagne(c, "01/06/2025")
         a = c.arbres[0]
+        nouvelle_campagne(c, a, "01/06/2025")
         passe = a.campagnes[0]
         i = comparer_campagnes(Campagne(passe.date, passe.arbre),
-                               Campagne(c.date_releve, a))
+                               Campagne(date_releve_arbre(a, c), a))
         self.assertEqual(i.conclusion, Conclusion.NON_EVALUABLE)
         self.assertIn(Alerte.DIRECTION_NON_RESONDEE, i.brins[0].alertes)
         a.brins[0].sondages[0].a_confirmer = False
-        nouvelle_campagne(c, "01/06/2027")
+        nouvelle_campagne(c, a, "01/06/2027")
+        self.assertEqual([r.date for r in a.campagnes],
+                         ["01/06/2023", "01/06/2025"])
         self.assertEqual(
             [len(r.arbre.brins[0].sondages) for r in a.campagnes], [4, 1])
         self.assertEqual(len(a.brins[0].sondages), 4)
 
     def test_a_confirmer_survit_a_l_enregistrement(self):
         c = self._mission()
-        nouvelle_campagne(c, "01/06/2025")
-        relu = _aller_retour(c).arbres[0]
-        self.assertTrue(all(s.a_confirmer for s in relu.brins[0].sondages))
+        nouvelle_campagne(c, c.arbres[0], "01/06/2025")
+        relu = _aller_retour(c)
+        self.assertTrue(all(s.a_confirmer
+                            for s in relu.arbres[0].brins[0].sondages))
+        self.assertEqual([a.date_releve for a in relu.arbres],
+                         ["01/06/2025", ""])
+
+    def test_date_vide_non_ecrite(self):
+        d = chantier_to_dict(self._mission())
+        self.assertNotIn("date_releve", d["arbres"][0])
+
+    def test_annuler_retablit_le_releve(self):
+        c = self._mission()
+        a = c.arbres[0]
+        nouvelle_campagne(c, a, "01/06/2025")
+        self.assertTrue(peut_annuler_campagne(a))
+        self.assertEqual(annuler_campagne(a), "01/06/2023")
+        self.assertEqual(a.campagnes, [])
+        self.assertFalse(any(s.a_confirmer for s in a.brins[0].sondages))
+        self.assertEqual((len(a.brins[0].sondages), a.preconisation),
+                         (4, "abattre"))
+        self.assertEqual(date_releve_arbre(a, c), "01/06/2023")
+
+    def test_annuler_repare_une_campagne_ouverte_sur_toute_la_mission(self):
+        # Fichier produit avant le correctif : tous les arbres archivés, la
+        # mission passée à la nouvelle date.
+        c = self._mission()
+        a = c.arbres[0]
+        archiver(a, "01/06/2023")
+        for s in a.brins[0].sondages:
+            s.a_confirmer = True
+        c.date_releve = "01/06/2025"
+        annuler_campagne(a)
+        self.assertEqual(date_releve_arbre(a, c), "01/06/2023")
+        self.assertEqual(c.date_releve, "01/06/2025")
+
+    def test_annuler_refuse_apres_une_saisie(self):
+        c = self._mission()
+        a = c.arbres[0]
+        nouvelle_campagne(c, a, "01/06/2025")
+        a.brins[0].sondages[0].a_confirmer = False
+        self.assertFalse(peut_annuler_campagne(a))
+        avant = chantier_to_dict(c)
+        with self.assertRaises(ValueError):
+            annuler_campagne(a)
+        self.assertEqual(chantier_to_dict(c), avant)
 
     def test_refus_sans_rien_modifier(self):
         for date, preparer in (
                 ("01/06/2020", lambda c: None),
                 ("", lambda c: None),
                 ("01/06/2025", lambda c: setattr(c, "date_releve", "")),
-                ("01/06/2025", lambda c: archiver(c.arbres[0], "01/06/2023"))):
+                ("01/06/2025", lambda c: archiver(c.arbres[0], "01/06/2023")),
+                ("01/06/2025", lambda c: c.arbres.reverse())):
             c = self._mission()
             preparer(c)
             avant = chantier_to_dict(c)
             with self.subTest(date=date), self.assertRaises(ValueError):
-                nouvelle_campagne(c, date)
+                nouvelle_campagne(c, c.arbres[0], date)
             self.assertEqual(chantier_to_dict(c), avant)
 
 
