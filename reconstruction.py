@@ -255,6 +255,19 @@ def zones_par_categorie(section: SectionLike,
             for c in CATEGORIES}
 
 
+def zones_alterees(section: SectionLike,
+                   regle: str = REGLE_DEFAUT) -> List[Polygone]:
+    """Zone altérée (bois dégradé ∪ cavité) reconstituée d'UN SEUL tenant :
+    les deux catégories sont réunies direction par direction AVANT
+    l'interpolation. Pour comparer deux campagnes (dessin d'évolution) : une
+    cavité qui gagne sur le bois dégradé ne change pas la zone altérée,
+    alors que la réunion des deux catégories interpolées séparément
+    bougerait entre les sondages."""
+    data = intervalles_par_direction(section)
+    return _zones({g: _fusion(d[NATURE_DEGRADE] + d[NATURE_CAVITE])
+                   for g, d in data.items()}, regle, section.rayon_a_grade)
+
+
 def polygones_px(polys: List[List[PointPolaire]], cx: float, cy: float,
                  scale: float, rotation_grades: float = 0.0
                  ) -> List[List[Tuple[float, float]]]:

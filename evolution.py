@@ -40,9 +40,10 @@ from diagnostic import (
 )
 from dialogs_shared import annees_entre, normaliser_date
 from geometry import GRADES, WIND_LABELS
+from model import NATURE_CAVITE
 
 if TYPE_CHECKING:
-    from model import Arbre, Brin, DegradationExterne
+    from model import Arbre, Brin, DegradationExterne, Sondage
 
 # Résolution d'affichage (0,1 cm) : en deçà, deux valeurs sont identiques.
 # Ce n'est PAS une tolérance de mesure.
@@ -50,6 +51,14 @@ EPS_CM = 0.05
 
 # Intervalle minimal (années) pour qu'un taux annualisé soit pertinent.
 TAUX_ANNEES_MIN = 0.5
+
+# Tolérance (cm) des comparaisons entre deux PROFILS IMPORTÉS (.rgp) d'une
+# même direction : on ne refore jamais exactement le même trou et les
+# tronçons sont délimités à la main dans PD-Tools Pro. Un front qui bouge de
+# moins que cette valeur n'est ni une progression ni un écart de mesure.
+# Décision Edwin 2026-12-16 : 1 cm pour commencer, à ajuster ici. Les
+# sondages saisis à la main restent comparés sans tolérance.
+TOLERANCE_PROFIL_CM = 1.0
 
 
 class Conclusion(Enum):
@@ -122,12 +131,43 @@ class DirectionDelta(NamedTuple):
     # pas de conclure sur l'altération interne (ni progression prouvée, ni
     # stabilité).
     non_concluante: bool = False
+    # Profil importé aux DEUX dates : comparaison par tronçons, avec
+    # `TOLERANCE_PROFIL_CM`.
+    profils_2_dates: bool = False
+    # Avancée du front de la CAVITÉ vers l'extérieur (cm, repère fixe), sur
+    # la profondeur forée aux deux dates ; `None` si non comparable (pas de
+    # profil aux deux dates, ou aucune cavité ni avant ni maintenant).
+    prog_cavite: Optional[float] = None
+
+    @property
+    def _seuil(self) -> float:
+        """Écart minimal significatif : la tolérance des profils importés,
+        sinon la seule résolution d'affichage."""
+        return TOLERANCE_PROFIL_CM if self.profils_2_dates else EPS_CM
 
     @property
     def progression(self) -> float:
         """Bois sain **constaté** perdu depuis la référence (cm, ≥ 0)."""
         interne = self.prog_interne if self.interne_comparable else 0.0
+        if self.profils_2_dates and interne <= TOLERANCE_PROFIL_CM:
+            interne = 0.0
         return max(0.0, interne) + max(0.0, self.prog_externe)
+
+    @property
+    def extension_cavite(self) -> float:
+        """Avancée de la cavité dans le bois déjà dégradé (cm, ≥ 0) : le bois
+        sain n'en est pas réduit, mais la dégradation passe au stade de la
+        cavité. Seulement au-delà de `TOLERANCE_PROFIL_CM`."""
+        if not self.interne_comparable or self.prog_cavite is None:
+            return 0.0
+        return (self.prog_cavite if self.prog_cavite > TOLERANCE_PROFIL_CM
+                else 0.0)
+
+    @property
+    def aggravee(self) -> bool:
+        """La dégradation a progressé dans cette direction : bois sain perdu
+        ou cavité étendue."""
+        return self.progression > EPS_CM or self.extension_cavite > 0.0
 
     @property
     def interne_comparable(self) -> bool:
@@ -149,7 +189,10 @@ class DirectionDelta(NamedTuple):
 
     @property
     def cavite_en_recul(self) -> bool:
-        return self.interne_comparable and self.prog_interne < -EPS_CM
+        return self.interne_comparable and (
+            self.prog_interne < -self._seuil
+            or (self.prog_cavite is not None
+                and self.prog_cavite < -TOLERANCE_PROFIL_CM))
 
     @property
     def anomalie(self) -> bool:
@@ -218,6 +261,11 @@ def comparer_directions(ref_b: "Brin", cur_b: "Brin") -> List[DirectionDelta]:
             else:
                 prog_int = alt_c[i] - (ray_r[i] - borne_r)
                 non_concluante = prog_int <= EPS_CM
+        profils = (mesuree and bool(getattr(s_r, "profil", None))
+                   and bool(getattr(s_c, "profil", None)))
+        prog_cav = (_prog_cavite(ref_b, s_r, cur_b, s_c)
+                    if profils and s_r is not None and s_c is not None
+                    else None)
         out.append(DirectionDelta(
             grade=g, direction=WIND_LABELS.get(g, angle_units.fmt(g)),
             prbs_ref=prbs_r[i], prbs_cur=prbs_c[i],
@@ -239,8 +287,53 @@ def comparer_directions(ref_b: "Brin", cur_b: "Brin") -> List[DirectionDelta]:
             evaluee=((mesuree and not non_concluante)
                      or ext_r[i] > 0 or ext_c[i] > 0),
             borne_ref=borne_r, borne_cur=borne_c,
-            non_concluante=non_concluante))
+            non_concluante=non_concluante,
+            profils_2_dates=profils, prog_cavite=prog_cav))
     return out
+
+
+def _fond_forage(section: "Brin", s: "Sondage") -> float:
+    """Rayon (cm depuis la moelle) du fond du forage dans SA direction ;
+    0 si le forage a atteint ou dépassé la moelle."""
+    r_ext = section.rayon_ext_a_grade(s.grade)
+    prof = s.profondeur_forage_cm
+    if prof is None or prof <= 0:
+        prof = max((sg.fin_cm for sg in s.profil), default=0.0)
+    return max(0.0, r_ext - prof)
+
+
+def _front_cavite(section: "Brin", s: "Sondage",
+                  r_lim: float) -> Optional[float]:
+    """Bord extérieur (cm depuis la moelle) de la cavité vue par ce forage
+    dans sa direction, limitée à la zone forée aux deux dates (au-dessus de
+    `r_lim`) ; `None` si aucune cavité n'y est vue."""
+    r_ext = section.rayon_ext_a_grade(s.grade)
+    front: Optional[float] = None
+    for sg in s.profil:
+        if sg.nature != NATURE_CAVITE:
+            continue
+        r_haut = r_ext - sg.debut_cm      # côté surface
+        r_bas = r_ext - sg.fin_cm         # côté fond
+        if r_haut <= r_lim or r_haut <= 0:
+            continue                      # hors de la zone commune
+        r = r_haut if r_bas < r_haut else r_bas
+        front = r if front is None else max(front, r)
+    return front
+
+
+def _prog_cavite(ref_b: "Brin", s_r: "Sondage", cur_b: "Brin",
+                 s_c: "Sondage") -> Optional[float]:
+    """Avancée du front de la cavité (cm, repère fixe) entre deux profils
+    importés de la même direction, sur la profondeur forée aux DEUX dates.
+    Une cavité absente d'une date a son front au fond de la zone commune.
+    `None` si aucune cavité n'est vue dans cette zone."""
+    r_lim = max(_fond_forage(ref_b, s_r), _fond_forage(cur_b, s_c))
+    f_r = _front_cavite(ref_b, s_r, r_lim)
+    f_c = _front_cavite(cur_b, s_c, r_lim)
+    if f_r is None and f_c is None:
+        return None
+    return (f_c if f_c is not None else r_lim) - (
+        f_r if f_r is not None else r_lim)
 
 
 def _recouverte_par_grade(brin: "Brin") -> List[bool]:
@@ -269,7 +362,7 @@ def conclure(directions: Sequence[DirectionDelta],
     """Conclusion sur la dégradation. `refus` : comparaison interdite."""
     if refus or not directions:
         return Conclusion.NON_COMPARABLE
-    if any(d.progression > EPS_CM for d in directions):
+    if any(d.aggravee for d in directions):
         return Conclusion.PROGRESSION
     if not any(d.interne_comparable for d in directions):
         return Conclusion.NON_EVALUABLE

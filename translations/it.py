@@ -211,6 +211,8 @@ TRANSLATIONS = {
         'in corso',
     'non comparable':
         'non confrontabile',
+    '▲ cavité +{cm:.1f}':
+        '▲ cavità +{cm:.1f}',
     'non concluant':
         'non conclusivo',
     'non datée':

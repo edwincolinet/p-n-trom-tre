@@ -14,6 +14,7 @@ Module sans Tk (PIL pur). Les calculs viennent de `diagnostic_comparaison`
 from __future__ import annotations
 
 import dataclasses
+import math
 from typing import TYPE_CHECKING, Any, List, Optional, Tuple, cast
 
 import angle_units
@@ -23,7 +24,11 @@ from diagnostic_comparaison import (
     comparaison_par_brin,
     evolution_degradation,
 )
-from evolution import degradations_reference_recalees, hauteurs_incompatibles
+from evolution import (
+    TOLERANCE_PROFIL_CM,
+    degradations_reference_recalees,
+    hauteurs_incompatibles,
+)
 from geometry import (
     GRADES,
     cal_outline,
@@ -65,6 +70,7 @@ from reconstruction import (
     REGLE_PIRE,
     a_reconstituer,
     polygones_px,
+    zones_alterees,
     zones_par_categorie,
 )
 
@@ -477,6 +483,25 @@ def _sondages_communs(ref_b: "Brin", cur_b: "Brin"
             [s for s in mesures(cur_b) if s.grade in communs])
 
 
+def _sans_bandes_fines(masque: Any, largeur_px: float) -> Any:
+    """Retire d'un masque les bandes plus fines que `largeur_px`
+    (ouverture morphologique : érosion puis dilatation). Faite sur une
+    copie réduite (filtre de 5 px au plus) pour rester rapide sur un export
+    haute résolution, puis recoupée par le masque d'origine."""
+    from PIL import Image as _Image
+    from PIL import ImageChops, ImageFilter
+    if largeur_px < 1.0 or masque.getbbox() is None:
+        return masque
+    f = max(1, math.ceil((largeur_px + 1) / 5))
+    w, h = masque.size
+    petit = masque.resize((max(1, w // f), max(1, h // f)), _Image.Resampling.NEAREST)
+    k = int(largeur_px / f) + 1
+    k += 1 - k % 2                       # taille impaire
+    petit = petit.filter(ImageFilter.MinFilter(k)).filter(
+        ImageFilter.MaxFilter(k))
+    return ImageChops.multiply(masque, petit.resize((w, h), _Image.Resampling.NEAREST))
+
+
 def _evo_reconstitution(img: "PILImage", d: Any, ref_b: Optional["Brin"],
                         cur_b: "Brin", cx: float, cy: float, scale: float,
                         ds: float) -> "set[str]":
@@ -524,8 +549,8 @@ def _evo_reconstitution(img: "PILImage", d: Any, ref_b: Optional["Brin"],
         s_ref, s_cur = _sondages_communs(ref_b, cur_b)
         vue_ref = cast("Brin", _VueSondages(ref_b, s_ref))
         vue_cur = cast("Brin", _VueSondages(cur_b, s_cur))
-        z_ref, z_cur = zones_par_categorie(vue_ref), zones_par_categorie(vue_cur)
-        alt_ref, alt_cur = altere(z_ref), altere(z_cur)
+        alt_ref = masque(zones_alterees(vue_ref))
+        alt_cur = masque(zones_alterees(vue_cur))
         alt_actuel = altere(cur)
         # Partie non mesurée à l'une ou l'autre date, étendue à TOUT le
         # secteur voisin (règle « pire ») : l'interpolation linéaire
@@ -544,6 +569,22 @@ def _evo_reconstitution(img: "PILImage", d: Any, ref_b: Optional["Brin"],
         recul = ImageChops.subtract(
             ImageChops.subtract(ImageChops.subtract(alt_ref, alt_cur),
                                 non_mesure), alt_actuel)
+        # Tolérance des profils importés (`evolution.TOLERANCE_PROFIL_CM`) :
+        # une bande plus fine qu'elle n'est ni une progression ni un écart
+        # (ouverture morphologique : érosion puis dilatation), comme dans
+        # les chiffres et le verdict.
+        largeur_px = TOLERANCE_PROFIL_CM * scale
+        # Cavité étendue dans le bois déjà dégradé : aussi une progression
+        # (`DirectionDelta.extension_cavite`), en orange par-dessus le
+        # violet de la cavité actuelle.
+        cav = NATURE_CAVITE
+        ext_cav = ImageChops.multiply(ImageChops.subtract(ImageChops.subtract(
+            masque(zones_par_categorie(vue_cur)[cav]),
+            masque(zones_par_categorie(vue_ref)[cav])), non_mesure),
+            masque(cur[cav]))
+        ajout = ImageChops.lighter(ajout, ext_cav)
+        ajout = _sans_bandes_fines(ajout, largeur_px)
+        recul = _sans_bandes_fines(recul, largeur_px)
         if ajout.getbbox() is not None:
             img.paste(_ORANGE, mask=ajout)
             presents.add("progression")
@@ -726,6 +767,13 @@ def metric_rows(detail: "ComparaisonDetail") -> List[Tuple[str, str, str, str]]:
     # Compartimentation
     rows.append(("Compartimentation perdue (active→absente)", "—", "—",
                  f"{detail.compart_aggravees} direction(s)"))
+    # Cavité étendue dans le bois déjà dégradé (profils importés).
+    cavites = [d for d in detail.directions if d.extension_cavite > 0]
+    if cavites:
+        pire_cav = max(cavites, key=lambda d: d.extension_cavite)
+        rows.append(("Cavité étendue (profils importés)", "—", "—",
+                     f"{len(cavites)} direction(s), jusqu'à "
+                     f"{pire_cav.extension_cavite:+.1f} cm"))
     # Pire direction
     if detail.pire is not None:
         rows.append(("Direction la plus aggravée", "—", "—",

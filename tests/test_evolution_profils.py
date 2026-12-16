@@ -52,7 +52,7 @@ def _arbre(*sondages: Sondage) -> Arbre:
     return a
 
 
-def _cas_219(sain_nord: float = 24.0) -> Arbre:
+def _cas_219(sain_nord: float = 24.6) -> Arbre:
     return _arbre(
         _profile(1, 0, sain_nord, 36.0, NATURE_CAVITE),
         _profile(2, 100, 16.0, 30.0),
@@ -155,3 +155,109 @@ class NonConcluantTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _prof(numero: int, grade: int, segs, fond: float) -> Sondage:
+    """Forage importé à tronçons libres `(début, fin, nature)`."""
+    fin_sain = max(b for a, b, n in segs if n == NATURE_SAIN)
+    prbs = fin_sain - EP
+    return Sondage(numero=numero, grade=grade, bois_sain_cm=prbs,
+                   bois_altere_cm=R - prbs,
+                   profil=[SegmentProfil(a, b, n) for a, b, n in segs],
+                   profondeur_forage_cm=fond)
+
+
+class ToleranceProfilsTests(unittest.TestCase):
+    """Piste B (décision Edwin 2026-12-16) : comparaison par tronçons des
+    profils importés, tolérance `TOLERANCE_PROFIL_CM` (1 cm)."""
+
+    def _nord(self, ref: Arbre, cur: Arbre):
+        return next(d for d in comparer_directions(ref.brins[0], cur.brins[0])
+                    if d.grade == 0)
+
+    def test_tolerance_par_defaut(self) -> None:
+        from evolution import TOLERANCE_PROFIL_CM
+        self.assertEqual(TOLERANCE_PROFIL_CM, 1.0)
+
+    def test_front_dans_la_tolerance(self) -> None:
+        for decalage in (0.5, -0.5):
+            d = self._nord(_arbre(_profile(1, 0, 20.0, 30.0)),
+                           _arbre(_profile(1, 0, 20.0 - decalage, 30.0)))
+            self.assertTrue(d.profils_2_dates)
+            self.assertEqual(d.progression, 0.0)
+            self.assertFalse(d.anomalie)
+            self.assertEqual(conclure([d]), Conclusion.STABLE)
+
+    def test_front_au_dela_de_la_tolerance(self) -> None:
+        d = self._nord(_arbre(_profile(1, 0, 20.0, 30.0)),
+                       _arbre(_profile(1, 0, 18.0, 30.0)))
+        self.assertAlmostEqual(d.progression, 2.0)
+        self.assertEqual(conclure([d]), Conclusion.PROGRESSION)
+
+    def test_saisie_manuelle_sans_tolerance(self) -> None:
+        ref = _arbre(Sondage(numero=1, grade=0, bois_sain_cm=20.0,
+                             bois_altere_cm=R - 20.0))
+        cur = _arbre(Sondage(numero=1, grade=0, bois_sain_cm=19.5,
+                             bois_altere_cm=R - 19.5))
+        d = self._nord(ref, cur)
+        self.assertFalse(d.profils_2_dates)
+        self.assertAlmostEqual(d.progression, 0.5)
+
+    def test_cavite_etendue_dans_le_degrade(self) -> None:
+        ref = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 30, NATURE_DEGRADE),
+                                  (30, 36, NATURE_CAVITE)], 36))
+        cur = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 20, NATURE_DEGRADE),
+                                  (20, 36, NATURE_CAVITE)], 36))
+        d = self._nord(ref, cur)
+        self.assertEqual(d.progression, 0.0)          # paroi saine intacte
+        self.assertAlmostEqual(d.extension_cavite, 10.0)
+        self.assertEqual(conclure([d]), Conclusion.PROGRESSION)
+        detail = comparaison_detaillee(ref, cur, 2.0)
+        titre, precisions = verdict_lignes(detail)
+        self.assertIn("PROGRESSION", titre)
+        self.assertIn("Cavité étendue : N", precisions)
+        self.assertTrue(any(r[0].startswith("Cavité étendue")
+                            for r in metric_rows(detail)))
+
+    def test_cavite_hors_profondeur_commune_ignoree(self) -> None:
+        # Référence forée sur 25 cm seulement : la cavité vue à 30 cm
+        # aujourd'hui est dans une zone jamais forée à l'époque.
+        ref = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 25, NATURE_DEGRADE)], 25))
+        cur = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 30, NATURE_DEGRADE),
+                                  (30, 36, NATURE_CAVITE)], 36))
+        d = self._nord(ref, cur)
+        self.assertIsNone(d.prog_cavite)
+        self.assertEqual(conclure([d]), Conclusion.STABLE)
+
+    def test_cavite_en_recul_au_dela_de_la_tolerance(self) -> None:
+        ref = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 20, NATURE_DEGRADE),
+                                  (20, 36, NATURE_CAVITE)], 36))
+        cur = _arbre(_prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 14, NATURE_SAIN),
+                                  (14, 30, NATURE_DEGRADE),
+                                  (30, 36, NATURE_CAVITE)], 36))
+        d = self._nord(ref, cur)
+        self.assertTrue(d.anomalie)                   # écart de mesure
+        self.assertEqual(conclure([d]), Conclusion.STABLE)
+
+    def test_dessin_ignore_un_decalage_sous_la_tolerance(self) -> None:
+        self.assertNotIn("progression",
+                         _couches(_cas_219(), _cas_219(sain_nord=24.0)))
+        self.assertIn("progression",
+                      _couches(_cas_219(), _cas_219(sain_nord=21.0)))
+
+    def test_dessin_cavite_etendue_en_orange(self) -> None:
+        def a(cav: float) -> Arbre:
+            return _arbre(
+                _prof(1, 0, [(0, 2, NATURE_ECORCE), (2, 24, NATURE_SAIN),
+                             (24, cav, NATURE_DEGRADE),
+                             (cav, 38, NATURE_CAVITE)], 38),
+                _profile(2, 100, 16.0, 30.0),
+                _profile(3, 300, 26.0, 32.0))
+        presents = _couches(a(32.0), a(26.0))
+        self.assertIn("progression", presents)
+        self.assertNotIn("ecart", presents)
