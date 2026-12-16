@@ -309,6 +309,12 @@ penetrometre.py  (Tk + main) ← undo.py
   la boucle Tk (`dialogs.ProgressDialog`, `app_exports.export_pdf_mission`),
   jamais dans un worker (`after()` hors main loop, GC qui abort le process).
   Seule exception : `update_checker`, sans widget.
+  Ni `after()` depuis ce thread : résultat déposé dans une boîte relevée par
+  `ReglagesMixin._poll_update_result`.
+- **Bannières de barre d'état** (mise à jour, redémarrage) : toujours via
+  `_pack_banniere` (`before=self._paned`). Packées après le corps
+  `expand=True`, elles n'avaient aucune place sur un portable → bouton
+  « Installer maintenant » invisible (corrigé 2026-12-16).
 - **Perf rendu** : `pil_render._pil_font` sous `lru_cache` ; redraw **débouncé**
   partout (`SectionCanvas` 80 ms, `App._debounced_redraw`).
 - **Rendu de forme** : les primitives de `geometry` acceptent un `RadiusSpec`
