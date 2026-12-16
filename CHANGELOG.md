@@ -3,6 +3,23 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Mises à jour
+
+- **Le bouton « Installer maintenant » est de nouveau visible** : la
+  bannière « Nouvelle version disponible » s'affichait sous la zone de
+  travail et n'obtenait aucune place dès que la fenêtre était plus petite
+  que l'écran d'un grand moniteur (cas de tout ordinateur portable). La
+  mise à jour était détectée (message en barre d'état) mais impossible à
+  lancer depuis l'application. Elle s'affiche désormais toujours au-dessus
+  de la barre d'état ; même correction pour la bannière « Redémarrer
+  maintenant ».
+- **Vérification automatique au démarrage fiabilisée** : elle souffrait du
+  même défaut d'affichage, et le résultat de la vérification réseau n'est
+  plus remis à l'interface depuis le thread de fond (relevé sur la boucle
+  Tk à la place).
+
 ## 4.2.0 — 2026-12-13 (Délai, pré-remplissage de l'import .rgp)
 
 ### Préconisation
