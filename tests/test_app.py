@@ -1694,3 +1694,69 @@ class TestRedemarrageConserveMission(unittest.TestCase):
                         return_value=False) as ask:
             self.app._check_recovery_on_startup()
         ask.assert_called_once()
+
+
+@unittest.skipIf(_SKIP_TK, _SKIP_REASON)
+class TestBanniereMiseAJour(unittest.TestCase):
+    """Bannière « Nouvelle version disponible » : visible même quand la
+    fenêtre est plus petite que la taille demandée par le corps, et
+    alimentée par la vérification automatique au démarrage."""
+
+    def setUp(self) -> None:
+        import penetrometre
+        self.app = penetrometre.App()
+        # Fenêtre d'ordinateur portable : le corps (3 colonnes) demande
+        # plus de hauteur qu'il n'y en a.
+        self.app.geometry("1100x600")
+        self.app.update()
+
+    def tearDown(self) -> None:
+        try:
+            self.app.destroy()
+        except tk.TclError:
+            pass
+
+    def _attendre(self, cond, ms: int = 5000) -> None:
+        import time
+        fin = time.monotonic() + ms / 1000
+        while not cond() and time.monotonic() < fin:
+            self.app.update()
+            time.sleep(0.02)
+
+    def test_banniere_visible_sur_petite_fenetre(self) -> None:
+        self.app._on_update_result(
+            "v99.0.0",
+            "https://github.com/edwincolinet/p-n-trom-tre/releases/latest")
+        self.app.update()
+        b = self.app._update_banner
+        self.assertTrue(b.winfo_ismapped())
+        self.assertGreater(b.winfo_height(), 10)
+        # Au-dessus de la barre d'état, sous le corps.
+        self.assertLess(b.winfo_y() + b.winfo_height(),
+                        self.app.winfo_height())
+
+    def test_banniere_redemarrage_visible_sur_petite_fenetre(self) -> None:
+        self.app._show_restart_banner()
+        self.app.update()
+        self.assertTrue(self.app._restart_banner.winfo_ismapped())
+        self.assertGreater(self.app._restart_banner.winfo_height(), 10)
+
+    def test_verification_au_demarrage_affiche_la_banniere(self) -> None:
+        url = "https://github.com/edwincolinet/p-n-trom-tre/releases/latest"
+        with mock.patch.object(self.app._settings, "check_updates",
+                               return_value=True), \
+             mock.patch.object(self.app, "_chercher_mise_a_jour",
+                               return_value=("v99.0.0", url)):
+            self.app._check_for_update_async()
+            self._attendre(self.app._update_banner.winfo_ismapped)
+        self.assertTrue(self.app._update_banner.winfo_ismapped())
+        self.assertIn("v99.0.0", self.app._update_banner_lbl.cget("text"))
+
+    def test_verification_au_demarrage_sans_maj_ne_montre_rien(self) -> None:
+        with mock.patch.object(self.app._settings, "check_updates",
+                               return_value=True), \
+             mock.patch.object(self.app, "_chercher_mise_a_jour",
+                               return_value=None):
+            self.app._check_for_update_async()
+            self._attendre(lambda: False, ms=800)
+        self.assertFalse(self.app._update_banner.winfo_ismapped())

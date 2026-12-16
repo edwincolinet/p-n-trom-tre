@@ -45,6 +45,11 @@ from ui_fonts import resolve_brand_fonts, set_ui_scale
 
 log = logging.getLogger("penetrometre")
 
+# Relevé du résultat de la vérification automatique (thread) : toutes les
+# 250 ms, abandon après ~30 s (le thread a un timeout réseau de 3 s).
+_UPDATE_POLL_MS = 250
+_UPDATE_POLL_MAX = 120
+
 # Cf. note dans app_recovery : base `object` au runtime, `tk.Tk` pour mypy.
 if TYPE_CHECKING:
     from app_settings import SettingsStore
@@ -83,22 +88,43 @@ class ReglagesMixin(_MixinBase):
         """Lance la vérification de mise à jour dans un thread daemon.
 
         Appelé via `after(3000, …)` au démarrage, seulement si le réglage
-        « vérification automatique » est activé. Le résultat arrive dans
-        `_on_update_result` via `after(0, …)` depuis le thread (thread-safe)."""
+        « vérification automatique » est activé. Le thread ne touche à
+        RIEN de Tk (pas même `after()`, qui lève « main thread is not in
+        main loop » dès que la boucle principale ne dispatche pas — boîte
+        modale native ouverte sous Windows, p. ex. — et que le thread
+        daemon avalait sans trace) : il dépose son résultat dans une
+        boîte, relevée par `_poll_update_result` sur la boucle Tk."""
         if not self._settings.check_updates():
             return
         import threading
 
         from penetrometre import __version__
 
+        boite: dict[str, Any] = {}
+
         def _worker() -> None:
-            result = self._chercher_mise_a_jour(__version__)
-            if result is not None:
-                tag, url = result
-                self.after(0, lambda: self._on_update_result(tag, url))
+            try:
+                boite["resultat"] = self._chercher_mise_a_jour(__version__)
+            except Exception:
+                log.exception("Vérification automatique des mises à jour")
+                boite["resultat"] = None
 
         threading.Thread(target=_worker, daemon=True,
                          name="update-check").start()
+        self.after(_UPDATE_POLL_MS, self._poll_update_result, boite, 0)
+
+    def _poll_update_result(self, boite: dict[str, Any], essais: int) -> None:
+        """Relève (sur la boucle Tk) le résultat du thread de vérification.
+        Abandon silencieux après `_UPDATE_POLL_MAX` relevés sans réponse."""
+        if "resultat" not in boite:
+            if essais < _UPDATE_POLL_MAX:
+                self.after(_UPDATE_POLL_MS, self._poll_update_result,
+                           boite, essais + 1)
+            return
+        result = boite["resultat"]
+        if result is not None:
+            tag, url = result
+            self._on_update_result(tag, url)
 
     def _chercher_mise_a_jour(self, version: str, timeout: float = 3.0
                               ) -> Optional[tuple[str, str]]:
@@ -129,7 +155,7 @@ class ReglagesMixin(_MixinBase):
         self._update_banner_lbl.configure(
             text=f"🆕 Nouvelle version disponible : {tag}")
         if not self._update_banner.winfo_ismapped():
-            self._update_banner.pack(side="bottom", fill="x")
+            self._pack_banniere(self._update_banner)
 
     def _open_update_url(self) -> None:
         """Ouvre la page de téléchargement de la mise à jour dans le navigateur.
@@ -155,6 +181,23 @@ class ReglagesMixin(_MixinBase):
                 webbrowser.open(Path(url).as_uri())
             return
         webbrowser.open(url_de_release_sure(url))
+
+    def _pack_banniere(self, banniere: ttk.Frame) -> None:
+        """Affiche une bannière juste au-dessus de la barre d'état.
+
+        `before=self._paned` est indispensable : packée APRÈS le corps
+        (3 colonnes, `expand=True`), la bannière ne recevait que l'espace
+        restant — aucun dès que la fenêtre est plus petite que la taille
+        demandée par le corps (cas de tout écran d'ordinateur portable).
+        Elle n'était alors jamais mappée : la mise à jour était détectée
+        (message en barre d'état) mais le bouton « Installer maintenant »
+        restait invisible. Placée avant le corps dans l'ordre de packing,
+        c'est le corps qui cède la place."""
+        paned = getattr(self, "_paned", None)
+        if paned is not None:
+            banniere.pack(side="bottom", fill="x", before=paned)
+        else:
+            banniere.pack(side="bottom", fill="x")
 
     def _dismiss_update_banner(self) -> None:
         """Ferme la bannière pour la session courante (ne désactive pas le check)."""
@@ -317,7 +360,7 @@ class ReglagesMixin(_MixinBase):
         if not hasattr(self, "_restart_banner"):
             return
         if not self._restart_banner.winfo_ismapped():
-            self._restart_banner.pack(side="bottom", fill="x")
+            self._pack_banniere(self._restart_banner)
 
     def _dismiss_restart_banner(self) -> None:
         """Ferme la bande de redémarrage pour la session courante."""
