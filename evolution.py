@@ -34,6 +34,7 @@ from diagnostic import (
     _synthesis_row_for_section,
     compute_alteration_par_grade,
     degradation_externe_par_grade,
+    paroi_saine_foree_cm,
     prbs_par_grade,
     rayon_par_grade,
 )
@@ -92,7 +93,7 @@ class DirectionDelta(NamedTuple):
     # des deux PRBS est extrapolée).
     mesuree_2_dates: bool = False
     # Avancée de l'altération interne (rayon courant − référence, cm) ;
-    # n'a de valeur de constat que si `mesuree_2_dates`.
+    # n'a de valeur de constat que si `interne_comparable`.
     prog_interne: float = 0.0
     # Avancée du fond de la dégradation externe vers le centre (cm) ;
     # négatif = recouvrement par du bois neuf.
@@ -111,12 +112,28 @@ class DirectionDelta(NamedTuple):
     cal_forme: bool = False
     # Épaisseur de bois dégradé sous le cal en diminution : à vérifier.
     couche_reduite: bool = False
+    # Forage importé arrêté dans le bois sain avant le centre (cf.
+    # `diagnostic.paroi_saine_foree_cm`) : paroi saine réellement forée
+    # (cm) à chaque date, `None` sinon. La PRBS vaut alors le rayon « faute
+    # de mieux » : ce n'est qu'une BORNE BASSE.
+    borne_ref: Optional[float] = None
+    borne_cur: Optional[float] = None
+    # Sondée aux deux dates, mais un forage arrêté dans le sain ne permet
+    # pas de conclure sur l'altération interne (ni progression prouvée, ni
+    # stabilité).
+    non_concluante: bool = False
 
     @property
     def progression(self) -> float:
         """Bois sain **constaté** perdu depuis la référence (cm, ≥ 0)."""
-        interne = self.prog_interne if self.mesuree_2_dates else 0.0
+        interne = self.prog_interne if self.interne_comparable else 0.0
         return max(0.0, interne) + max(0.0, self.prog_externe)
+
+    @property
+    def interne_comparable(self) -> bool:
+        """L'altération interne de cette direction se compare : sondée aux
+        deux dates et pas non concluante."""
+        return self.mesuree_2_dates and not self.non_concluante
 
     @property
     def recouvrement(self) -> float:
@@ -132,7 +149,7 @@ class DirectionDelta(NamedTuple):
 
     @property
     def cavite_en_recul(self) -> bool:
-        return self.mesuree_2_dates and self.prog_interne < -EPS_CM
+        return self.interne_comparable and self.prog_interne < -EPS_CM
 
     @property
     def anomalie(self) -> bool:
@@ -183,6 +200,24 @@ def comparer_directions(ref_b: "Brin", cur_b: "Brin") -> List[DirectionDelta]:
             prog_ext = (ray_r[i] - ext_r[i]) - (ray_c[i] - ext_c[i])
             disparue = prog_ext < -EPS_CM and croissance <= EPS_CM
         mesuree = s_r is not None and s_c is not None
+        borne_r = paroi_saine_foree_cm(ref_b, s_r) if s_r else None
+        borne_c = paroi_saine_foree_cm(cur_b, s_c) if s_c else None
+        prog_int = alt_c[i] - alt_r[i]
+        non_concluante = False
+        if mesuree and borne_c is not None:
+            # Rien d'altéré jusqu'au fond du forage courant : ce qui est
+            # au-delà est inconnu, aucune conclusion.
+            non_concluante = True
+        elif mesuree and borne_r is not None:
+            # Référence arrêtée dans le sain : son front d'altération était
+            # au plus à `rayon − paroi forée` du centre. Seule une altération
+            # courante au-delà de cette limite prouve une progression ; une
+            # direction saine aujourd'hui l'était aussi (pas de guérison).
+            if alt_c[i] <= EPS_CM:
+                prog_int = 0.0
+            else:
+                prog_int = alt_c[i] - (ray_r[i] - borne_r)
+                non_concluante = prog_int <= EPS_CM
         out.append(DirectionDelta(
             grade=g, direction=WIND_LABELS.get(g, angle_units.fmt(g)),
             prbs_ref=prbs_r[i], prbs_cur=prbs_c[i],
@@ -190,7 +225,7 @@ def comparer_directions(ref_b: "Brin", cur_b: "Brin") -> List[DirectionDelta]:
             compart_ref=s_r.compartimentation if s_r else "",
             compart_cur=s_c.compartimentation if s_c else "",
             mesuree_2_dates=mesuree,
-            prog_interne=alt_c[i] - alt_r[i],
+            prog_interne=prog_int,
             prog_externe=prog_ext,
             externe_disparue=disparue,
             couche_reduite=reduite,
@@ -201,7 +236,10 @@ def comparer_directions(ref_b: "Brin", cur_b: "Brin") -> List[DirectionDelta]:
                 and abs(s_c.bois_sain_cm - s_r.bois_sain_cm) <= EPS_CM),
             croissance=croissance,
             non_resondee=s_r is not None and s_c is None,
-            evaluee=mesuree or ext_r[i] > 0 or ext_c[i] > 0))
+            evaluee=((mesuree and not non_concluante)
+                     or ext_r[i] > 0 or ext_c[i] > 0),
+            borne_ref=borne_r, borne_cur=borne_c,
+            non_concluante=non_concluante))
     return out
 
 
@@ -233,7 +271,7 @@ def conclure(directions: Sequence[DirectionDelta],
         return Conclusion.NON_COMPARABLE
     if any(d.progression > EPS_CM for d in directions):
         return Conclusion.PROGRESSION
-    if not any(d.mesuree_2_dates for d in directions):
+    if not any(d.interne_comparable for d in directions):
         return Conclusion.NON_EVALUABLE
     if any(d.recouverte for d in directions):
         return Conclusion.RECOUVREMENT

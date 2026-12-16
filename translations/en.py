@@ -210,6 +210,8 @@ TRANSLATIONS = {
         'in progress',
     'non comparable':
         'not comparable',
+    'non concluant':
+        'inconclusive',
     'non datée':
         'undated',
     'non publié':

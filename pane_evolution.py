@@ -37,6 +37,7 @@ from comparaison_render import (
 )
 from diagnostic_comparaison import (
     ComparaisonDetail,
+    bois_sain_aff,
     comparaison_par_brin,
     evolution_degradation,
     verdict_lignes,
@@ -99,6 +100,8 @@ def _cellule_cavite(d: DirectionDelta) -> str:
         return _("✓ recouverte")
     if d.non_resondee:
         return _("non re-sondée")
+    if d.non_concluante:
+        return _("non concluant")
     if not d.evaluee:
         return "—"
     return "="
@@ -333,10 +336,11 @@ class EvolutionPane(ttk.Frame):
 
         self._remplir(self._tbl_dir, [
             (f"{d.direction} ({angle_units.fmt(d.grade)})",
-             f"{d.prbs_ref:.1f}", f"{d.prbs_cur:.1f}",
+             bois_sain_aff(d.prbs_ref, d.borne_ref),
+             bois_sain_aff(d.prbs_cur, d.borne_cur),
              f"{d.croissance:+.1f}", _cellule_cavite(d))
             for d in detail.directions
-            if (d.evaluee or d.non_resondee)
+            if (d.evaluee or d.non_resondee or d.non_concluante)
             and not detail.hauteurs_incompatibles])
         self._remplir(self._tbl, list(metric_rows(detail)))
         self._rafraichir_chronologie(suivi.campagnes, suivi.intervalles)

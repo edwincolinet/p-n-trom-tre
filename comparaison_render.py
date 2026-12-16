@@ -14,7 +14,7 @@ Module sans Tk (PIL pur). Les calculs viennent de `diagnostic_comparaison`
 from __future__ import annotations
 
 import dataclasses
-from typing import TYPE_CHECKING, Any, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, List, Optional, Tuple, cast
 
 import angle_units
 from campagnes import cal_depuis
@@ -30,18 +30,24 @@ from geometry import (
     cavity_polygon,
     contour_polygon,
     degradation_externe_outline,
+    hachures,
 )
 from i18n import _
+from model import NATURE_CAVITE, NATURE_DEGRADE
 from palette import (
     COLOR_BARK,
     COLOR_CAVITE,
     COLOR_MUTED,
+    COLOR_NON_MESURE,
+    COLOR_NON_MESURE_TRAIT,
     COLOR_RENDER_ACCENT,
     COLOR_ROT,
     COLOR_WOOD,
 )
 from pil_render import (
     BULLET_RADIUS_PX,
+    HACHURE_PAS_PX,
+    HACHURE_TRAIT_PX,
     _draw_horizontal_legend_pil,
     _margin_top_titre,
     _pil_draw_cardinales,
@@ -53,6 +59,13 @@ from pil_render import (
     _titre_y,
     a_des_fleches,
     render_arbre_to_pil_image,
+)
+from reconstruction import (
+    NON_MESURE,
+    REGLE_PIRE,
+    a_reconstituer,
+    polygones_px,
+    zones_par_categorie,
 )
 
 if TYPE_CHECKING:
@@ -354,6 +367,17 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     if show_cernes:
         _pil_draw_cernes(d, cur_b, cx, cy, R, scale)
 
+    # Profils importés (.rgp) : même reconstitution que les colonnes
+    # Référence / Actuel (`pil_render._pil_draw_reconstitution`), au lieu de
+    # l'hypothèse « dégradé depuis la moelle » — et, comme dans la section
+    # réelle, SOUS les dégradations externes.
+    reconstitution = detail_profils() and (
+        a_reconstituer(cur_b)
+        or (ref_b is not None and a_reconstituer(ref_b)))
+    if reconstitution:
+        presents |= _evo_reconstitution(img, d, ref_b, cur_b, cx, cy,
+                                        scale, ds)
+
     # Dégradation externe : arcs EXACTS (`degradation_externe_outline`),
     # orange = approfondie depuis la réf., vert = résorbée depuis la réf.
     def _ext_polys(degs: List[Any], profondeurs_cal: List[float]
@@ -389,19 +413,20 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
                 d.polygon(bourrelet, fill=_VERT, outline=COLOR_BARK)
                 presents.add("recouvrement")
 
-    # Cavité interne (`cavity_polygon` = primitive du rendu réel, Catmull-Rom
-    # centrée) : orange = anneau creusé depuis la réf., gris hachuré = cavité
-    # en recul — impossible, donc écart de mesure ou d'extrapolation (compté
-    # comme stable dans les chiffres et le verdict).
-    recul, ajout, commun = _peindre_evolution(
-        img,
-        [cavity_polygon(ref_alt, cx, cy, scale, rotation_grades=rot)]
-        if any(a > 0 for a in ref_alt) else [],
-        [cavity_polygon(cur_alt, cx, cy, scale, rotation_grades=rot)]
-        if any(a > 0 for a in cur_alt) else [],
-        _hachures(img.size, max(8, int(8 * ds))))
-    presents |= {k for k, v in (("ecart", recul), ("progression", ajout),
-                                ("degrade", commun)) if v}
+    if not reconstitution:
+        # Cavité interne (`cavity_polygon` = primitive du rendu réel, Catmull-Rom
+        # centrée) : orange = anneau creusé depuis la réf., gris hachuré = cavité
+        # en recul — impossible, donc écart de mesure ou d'extrapolation (compté
+        # comme stable dans les chiffres et le verdict).
+        recul, ajout, commun = _peindre_evolution(
+            img,
+            [cavity_polygon(ref_alt, cx, cy, scale, rotation_grades=rot)]
+            if any(a > 0 for a in ref_alt) else [],
+            [cavity_polygon(cur_alt, cx, cy, scale, rotation_grades=rot)]
+            if any(a > 0 for a in cur_alt) else [],
+            _hachures(img.size, max(8, int(8 * ds))))
+        presents |= {k for k, v in (("ecart", recul), ("progression", ajout),
+                                    ("degrade", commun)) if v}
 
     d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(230, 230, 226))
 
@@ -427,6 +452,118 @@ def _evo_couches(img: "PILImage", d: Any, f: Any, ref_b: Optional["Brin"],
     return presents
 
 
+class _VueSondages:
+    """Le brin vu avec une partie seulement de ses sondages (mêmes
+    attributs par ailleurs) : la reconstitution des directions sondées aux
+    DEUX campagnes."""
+
+    def __init__(self, brin: "Brin", sondages: List[Any]) -> None:
+        self._brin = brin
+        self.sondages = sondages
+
+    def __getattr__(self, nom: str) -> Any:
+        return getattr(self._brin, nom)
+
+
+def _sondages_communs(ref_b: "Brin", cur_b: "Brin"
+                      ) -> Tuple[List[Any], List[Any]]:
+    """Sondages (réf., courant) des directions sondées aux deux dates. Une
+    valeur reprise et non confirmée n'est pas une mesure."""
+    def mesures(b: "Brin") -> List[Any]:
+        return [s for s in b.sondages if not s.a_confirmer]
+    communs = ({s.grade for s in mesures(ref_b)}
+               & {s.grade for s in mesures(cur_b)})
+    return ([s for s in mesures(ref_b) if s.grade in communs],
+            [s for s in mesures(cur_b) if s.grade in communs])
+
+
+def _evo_reconstitution(img: "PILImage", d: Any, ref_b: Optional["Brin"],
+                        cur_b: "Brin", cx: float, cy: float, scale: float,
+                        ds: float) -> "set[str]":
+    """Zones reconstituées (profils importés) de la section d'évolution.
+
+    - L'**état courant** est peint comme dans la colonne « Actuel » : bois
+      dégradé (`COLOR_ROT`), cavité (`COLOR_CAVITE`).
+    - La **progression** (orange) et l'**écart de mesure** (gris hachuré)
+      viennent de la différence des zones altérées (dégradé ∪ cavité) des
+      deux campagnes, reconstituées **sur les seules directions sondées aux
+      deux dates** (comme le dessin classique) — et jamais dans une partie
+      **non mesurée** à l'une ou l'autre date : un forage plus court ou
+      arrêté dans le bois sain ne prouve rien au-delà de son fond.
+    - La partie non mesurée de l'état courant est hachurée par-dessus,
+      comme dans la section réelle.
+
+    Les rayons sont comptés depuis la moelle (repère fixe) : la croissance
+    du tronc n'entre pas dans la différence. Renvoie les éléments peints."""
+    from PIL import Image as _Image
+    from PIL import ImageChops, ImageDraw
+
+    rot = cur_b.rotation_grades
+    presents: "set[str]" = set()
+
+    def masque(polys: List[Any]) -> Any:
+        m = _Image.new("L", img.size, 0)
+        dm = ImageDraw.Draw(m)
+        for pts in polygones_px(polys, cx, cy, scale, rotation_grades=rot):
+            dm.polygon(pts, fill=255)
+        return m
+
+    def altere(zones: Any) -> Any:
+        return ImageChops.lighter(masque(zones[NATURE_DEGRADE]),
+                                  masque(zones[NATURE_CAVITE]))
+
+    cur = zones_par_categorie(cur_b)
+    for cat, couleur, cle in ((NATURE_DEGRADE, COLOR_ROT, "degrade"),
+                              (NATURE_CAVITE, COLOR_CAVITE, "cavite")):
+        m = masque(cur[cat])
+        if m.getbbox() is not None:
+            img.paste(couleur, mask=m)
+            presents.add(cle)
+
+    if ref_b is not None:
+        s_ref, s_cur = _sondages_communs(ref_b, cur_b)
+        vue_ref = cast("Brin", _VueSondages(ref_b, s_ref))
+        vue_cur = cast("Brin", _VueSondages(cur_b, s_cur))
+        z_ref, z_cur = zones_par_categorie(vue_ref), zones_par_categorie(vue_cur)
+        alt_ref, alt_cur = altere(z_ref), altere(z_cur)
+        alt_actuel = altere(cur)
+        # Partie non mesurée à l'une ou l'autre date, étendue à TOUT le
+        # secteur voisin (règle « pire ») : l'interpolation linéaire
+        # l'effile à mi-chemin, ce qui laisserait conclure à une
+        # progression sur de l'extrapolé à côté d'un forage trop court.
+        non_mesure = masque(cur[NON_MESURE])
+        for vue in (vue_ref, vue_cur):
+            non_mesure = ImageChops.lighter(non_mesure, masque(
+                zones_par_categorie(vue, REGLE_PIRE)[NON_MESURE]))
+        # Progression : altéré maintenant (et dans l'état courant affiché),
+        # pas à la référence, et mesuré aux deux dates.
+        ajout = ImageChops.multiply(
+            ImageChops.subtract(ImageChops.subtract(alt_cur, alt_ref),
+                                non_mesure), alt_actuel)
+        # Recul : impossible ⟹ écart de mesure ou d'extrapolation.
+        recul = ImageChops.subtract(
+            ImageChops.subtract(ImageChops.subtract(alt_ref, alt_cur),
+                                non_mesure), alt_actuel)
+        if ajout.getbbox() is not None:
+            img.paste(_ORANGE, mask=ajout)
+            presents.add("progression")
+        if recul.getbbox() is not None:
+            img.paste(_hachures(img.size, max(8, int(8 * ds))), mask=recul)
+            presents.add("ecart")
+
+    polys = polygones_px(cur[NON_MESURE], cx, cy, scale, rotation_grades=rot)
+    pas = max(HACHURE_PAS_PX, int(HACHURE_PAS_PX * ds))
+    trait = max(HACHURE_TRAIT_PX, int(HACHURE_TRAIT_PX * ds))
+    for pts in polys:
+        d.polygon(pts, fill=COLOR_NON_MESURE, outline=None)
+    for pts in polys:
+        for p, q in hachures(pts, pas):
+            d.line([p, q], fill=COLOR_NON_MESURE_TRAIT, width=trait)
+    if polys:
+        presents.add("non_mesure")
+    return presents
+
+
 # Éléments propres à la section d'évolution, dans l'ordre de la légende :
 # clé de présence (`_evo_couches`) → (kind de pastille, libellé).
 _LEGENDE_EVO = (
@@ -435,6 +572,8 @@ _LEGENDE_EVO = (
     ("ecorce", "bark", "Écorce"),
     ("sondage", "arrow", "Sondage"),
     ("cavite", f"solid:{COLOR_CAVITE}", "Cavité"),
+    ("non_mesure", f"hatch:{COLOR_NON_MESURE}:{COLOR_NON_MESURE_TRAIT}",
+     "Non mesuré"),
     ("progression", f"solid:{_ORANGE_HEX}", "Progression"),
     ("recouvrement", f"solid:{_VERT_HEX}", "Recouvrement"),
     ("ecart", "hatch:{}:#{:02X}{:02X}{:02X}".format(_ECART_HEX, *_ECART_TRAIT),
@@ -580,6 +719,10 @@ def metric_rows(detail: "ComparaisonDetail") -> List[Tuple[str, str, str, str]]:
     if detail.n_mesurees_2_dates is not None:
         rows.append(("Directions sondées aux 2 dates", "—", "—",
                      f"{detail.n_mesurees_2_dates}/16"))
+        n_nc = sum(1 for d in detail.directions if d.non_concluante)
+        if n_nc:
+            rows.append(("dont non concluantes (forage arrêté dans le "
+                         "bois sain)", "—", "—", f"{n_nc}/16"))
     # Compartimentation
     rows.append(("Compartimentation perdue (active→absente)", "—", "—",
                  f"{detail.compart_aggravees} direction(s)"))
