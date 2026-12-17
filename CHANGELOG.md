@@ -14,6 +14,17 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   reconstitution est affichée, seul l'étalement reste ; le secteur
   revient avec la flèche classique (case « Détail des sondages importés »
   décochée). Dessin seulement : PRBS, t/R et classes inchangés.
+- **Import : seule l'analyse du technicien compte** (décision du
+  17/12/2026). Ce qui précède la première analyse n'appartient pas à
+  l'arbre : la surface est prise au début de l'analyse, ces centimètres
+  ne sont plus comptés comme de l'écorce (écorce pincée à presque rien
+  sur l'arbre 55). Ce qui suit la dernière analyse n'est pas mesuré :
+  « non mesuré » dans le dessin, et la règle « non concluant » ne compte
+  plus comme bois sain foré la fin de mesure non interprétée. Un trou au
+  milieu de l'analyse bloque l'import. Sans tronçon « Écorce », l'écorce
+  de la direction est celle de l'arbre et la dégradation dès la surface la
+  comprend. **Change le calcul** des nouveaux imports (rayon local, t/R ;
+  les missions déjà importées ne bougent pas).
 - **La bande d'un sondage montre sa propre mesure** : la fin d'un forage
   passé au-delà de la moelle tombe sur l'axe du sondage opposé et masquait
   sa bande (du dégradé affiché près de l'écorce alors que ce sondage y
