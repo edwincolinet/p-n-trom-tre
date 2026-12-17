@@ -76,6 +76,7 @@ from palette import (
 from reconstruction import (
     NON_MESURE,
     a_reconstituer,
+    degradation_reconstituee,
     polygones_px,
     zones_par_categorie,
 )
@@ -545,7 +546,10 @@ class SectionCanvas(tk.Canvas):
         self._draw_ecorce(brin, cx, cy, R, ep, scale)
         # Dégradations externes EN DERNIER (cf. CLAUDE.md).
         cal_par_deg = cals(self.arbre, brin) if self.arbre else {}
+        reconstitue = detail_profils() and a_reconstituer(brin)
         for idx, deg in enumerate(brin.degradations_externes):
+            if reconstitue and degradation_reconstituee(brin, deg):
+                continue    # déjà dessinée, étalée, par la reconstitution
             self._draw_degradation_externe_canvas(cx, cy, scale, r_of, ep_spec,
                                                    deg,
                                                    idx=idx,

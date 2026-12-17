@@ -155,46 +155,22 @@ def intervalles_par_direction(section: SectionLike
             if r_f > c_tr:
                 d[NON_MESURE].append((c_tr, r_f))
         out[g] = {c: _fusion(v) for c, v in d.items()}
-    return _sans_degradation_externe(section, out)
-
-
-def _rayon_coupe_externe(section: SectionLike, g: int) -> Optional[float]:
-    """Rayon du fond de la dégradation externe la plus profonde qui couvre
-    la direction `g` (None si aucune). Même départ que le dessin
-    (`geometry.degradation_externe_outline`) : profondeur de bois perdu
-    mesurée depuis la surface du bois."""
-    ep_of = getattr(section, "ep_a_grade", None)
-    ep = float(ep_of(g)) if ep_of else 0.0
-    profondeurs = [float(deg.profondeur_bois_cm(ep))
-                   for deg in getattr(section, "degradations_externes", [])
-                   if deg.couvre_grade(g) and deg.profondeur_cm > 0]
-    if not profondeurs:
-        return None
-    return max(0.0, section.rayon_a_grade(g) - max(profondeurs))
-
-
-def _sans_degradation_externe(section: SectionLike,
-                              data: Dict[int, Donnees]
-                              ) -> Dict[int, Donnees]:
-    """Retire de chaque direction la partie déjà dessinée par une
-    dégradation externe (de la surface du bois jusqu'à son fond).
-
-    Le tronçon « dégradé dès l'écorce » d'un profil importé devient une
-    `DegradationExterne` limitée à sa direction (décision Edwin
-    2026-12-12) et se dessine à part, centrée sur elle. Le laisser aussi
-    dans la reconstitution l'étalait vers les voisins (biseau jusqu'à
-    mi-chemin) PAR-DESSOUS le secteur de la dégradation : deux formes
-    mêlées, en escalier. Seule la partie plus profonde que la dégradation
-    externe reste reconstituée entre les sondages. Dessin seulement."""
-    out: Dict[int, Donnees] = {}
-    for g, d in data.items():
-        coupe = _rayon_coupe_externe(section, g)
-        if coupe is None:
-            out[g] = d
-            continue
-        out[g] = {c: [(a, min(b, coupe)) for a, b in v if a < coupe - 1e-9]
-                  for c, v in d.items()}
     return out
+
+
+def degradation_reconstituee(section: SectionLike, deg: object) -> bool:
+    """Vrai si une dégradation externe « 1 direction » posée par l'import
+    d'un profil est déjà dessinée par la reconstitution : le tronçon
+    dégradé dès l'écorce y figure, étalé vers les voisins. Les renderers ne
+    dessinent alors pas en plus son secteur (± 12,5 gr), qui se mêlait à
+    l'étalement en escalier (choix Edwin 2026-12-17). Dessin seulement : la
+    dégradation reste comptée dans le diagnostic."""
+    if (not getattr(deg, "direction_unique", False)
+            or getattr(deg, "recouverte", False)):
+        return False
+    g = getattr(deg, "grade_debut", None)
+    return any(s.grade == g and getattr(s, "profil", None)
+               for s in section.sondages)
 
 
 def _apparier(a: List[Intervalle], b: List[Intervalle]

@@ -22,6 +22,7 @@ from reconstruction import (
     REGLE_PIRE,
     REGLE_PROCHE,
     a_reconstituer,
+    degradation_reconstituee,
     intervalles_par_direction,
     zones_par_categorie,
 )
@@ -95,44 +96,52 @@ class IntervallesTests(unittest.TestCase):
         self.assertEqual(iv[NON_MESURE], [(0.0, 8.0)])
 
 
-class DegradationExterneTests(unittest.TestCase):
-    """Le tronçon dégradé dès l'écorce est dessiné par la dégradation
-    externe (limitée à sa direction) : il n'est plus étalé vers les
-    voisins par la reconstitution (dessin mêlé, en escalier)."""
+class DegradationExterneImporteeTests(unittest.TestCase):
+    """Le tronçon dégradé dès l'écorce d'un profil importé est dessiné par
+    la reconstitution (étalé vers les voisins) : le secteur de sa
+    dégradation externe « 1 direction » n'est pas dessiné en plus."""
 
-    def _arbre_deg_externe(self, comprend_ecorce: bool = False) -> Arbre:
+    def _arbre(self, **kw: object) -> Arbre:
         a = _arbre(_prof(0, (0, 2, NATURE_ECORCE), (2, 8, NATURE_DEGRADE),
-                         (8, 12, NATURE_SAIN), (12, 17, NATURE_DEGRADE),
-                         (17, 22, NATURE_SAIN)),
-                   _prof(50, (0, 2, NATURE_ECORCE), (2, 22, NATURE_SAIN)))
-        a.brins[0].degradations_externes = [DegradationExterne(
-            grade_debut=0, grade_fin=0, profondeur_cm=6.0,
-            comprend_ecorce=comprend_ecorce, direction_unique=True)]
+                         (8, 22, NATURE_SAIN)),
+                   _prof(100, (0, 2, NATURE_ECORCE), (2, 22, NATURE_SAIN)))
+        opts = dict(grade_debut=0, grade_fin=0, profondeur_cm=6.0,
+                    comprend_ecorce=False, direction_unique=True)
+        opts.update(kw)
+        a.brins[0].degradations_externes = [DegradationExterne(**opts)]
         return a
 
-    def test_partie_externe_retiree_partie_interne_gardee(self) -> None:
-        iv = intervalles_par_direction(self._arbre_deg_externe())
-        # R = 20 : la dégradation externe va de 20 à 14 ; l'altération
-        # interne (r 5 → 10) reste reconstituée.
-        self.assertEqual(iv[0][NATURE_DEGRADE], [(5.0, 10.0)])
+    def test_cas_reconnus(self) -> None:
+        a = self._arbre()
+        b = a.brins[0]
+        self.assertTrue(degradation_reconstituee(b, b.degradations_externes[0]))
+        # Arc ordinaire, plaie recouverte (cal à dessiner) ou direction
+        # sans profil : secteur toujours dessiné.
+        for kw in ({"direction_unique": False, "grade_fin": 25},
+                   {"recouverte": True}, {"grade_debut": 200,
+                                          "grade_fin": 200}):
+            b2 = self._arbre(**kw).brins[0]
+            self.assertFalse(degradation_reconstituee(
+                b2, b2.degradations_externes[0]), kw)
 
-    def test_profondeur_mesuree_depuis_l_ecorce(self) -> None:
-        # Comprend l'écorce (2 cm) : 6 cm depuis la surface = 4 cm de bois.
-        a = self._arbre_deg_externe(comprend_ecorce=True)
-        a.brins[0].degradations_externes[0].profondeur_cm = 8.0
-        self.assertEqual(intervalles_par_direction(a)[0][NATURE_DEGRADE],
-                         [(5.0, 10.0)])
+    def test_secteur_non_dessine_avec_le_detail(self) -> None:
+        from PIL import Image, ImageDraw
 
-    def test_rien_n_atteint_l_ecorce_entre_les_sondages(self) -> None:
-        a = self._arbre_deg_externe()
-        for poly in _deg(a):
-            self.assertTrue(all(r <= 10.0 + 1e-9 for _g, r in poly))
+        from pil_render import _pil_draw_degradations
 
-    def test_sans_degradation_externe_inchange(self) -> None:
-        a = self._arbre_deg_externe()
-        a.brins[0].degradations_externes = []
-        self.assertEqual(intervalles_par_direction(a)[0][NATURE_DEGRADE],
-                         [(14.0, 20.0), (5.0, 10.0)])
+        def pixels(a: Arbre) -> int:
+            img = Image.new("RGB", (400, 400), (0, 255, 0))
+            _pil_draw_degradations(ImageDraw.Draw(img), a.brins[0],
+                                   200, 200, 2.0, 8.0)
+            return sum(n for n, c in img.getcolors(1 << 20)
+                       if c == _rgb(COLOR_ROT))
+        a = self._arbre()
+        self.assertEqual(pixels(a), 0)
+        set_detail_profils(False)
+        try:
+            self.assertGreater(pixels(a), 0)   # flèche classique : secteur
+        finally:
+            set_detail_profils(True)
 
 
 class ZonesTests(unittest.TestCase):

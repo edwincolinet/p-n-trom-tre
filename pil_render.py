@@ -79,6 +79,7 @@ from palette import (
 from reconstruction import (
     NON_MESURE,
     a_reconstituer,
+    degradation_reconstituee,
     polygones_px,
     zones_par_categorie,
 )
@@ -728,7 +729,10 @@ def _pil_draw_degradations(d: "ImageDraw.ImageDraw", brin: "Brin",
                            cals: "Optional[Mapping[int, float]]" = None
                            ) -> None:
     # Le bord externe du polygone suit la surface réelle (rayon local + ep).
+    reconstitue = detail_profils() and a_reconstituer(brin)
     for i, deg in enumerate(brin.degradations_externes):
+        if reconstitue and degradation_reconstituee(brin, deg):
+            continue    # déjà dessinée, étalée, par la reconstitution
         pts_arc = degradation_externe_outline(deg,
                                                brin.rayon_a_grade,
                                                _ep_spec(brin, ep),

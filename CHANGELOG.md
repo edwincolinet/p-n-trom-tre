@@ -7,14 +7,13 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 
 ### Dessin des courbes PD-Tools Pro importées
 
-- **Dégradation externe dessinée seule, sans extrapolation mêlée** : le
-  tronçon « dégradé dès l'écorce » d'un sondage importé devient une
-  dégradation externe limitée à sa direction, mais il était aussi étalé
-  vers les sondages voisins par la reconstitution. Les deux formes se
-  superposaient (bords en escalier, biseaux le long de l'écorce). Seule la
-  partie plus profonde que la dégradation externe est désormais
-  reconstituée entre les sondages. Dessin seulement : PRBS, t/R et classes
-  inchangés.
+- **Plus de mélange dégradation externe / extrapolation** : le tronçon
+  « dégradé dès l'écorce » d'un sondage importé était dessiné deux fois,
+  étalé vers les sondages voisins par la reconstitution ET en secteur sur
+  sa seule direction par-dessus (bords en escalier). Quand la
+  reconstitution est affichée, seul l'étalement reste ; le secteur
+  revient avec la flèche classique (case « Détail des sondages importés »
+  décochée). Dessin seulement : PRBS, t/R et classes inchangés.
 - **La bande d'un sondage montre sa propre mesure** : la fin d'un forage
   passé au-delà de la moelle tombe sur l'axe du sondage opposé et masquait
   sa bande (du dégradé affiché près de l'écorce alors que ce sondage y
