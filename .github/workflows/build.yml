@@ -368,19 +368,23 @@ jobs:
   # ──────────────────────────────────────────────
   release:
     needs: [build-windows]
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    # Branche de PUBLICATION 4.3.0 (pas de tag poussable) : le lancement
+    # manuel publie la release, tag posé sur le commit de main 98faa91.
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          merge-multiple: true
+          name: windows-installer
           path: artifacts
 
       - name: Créer la release GitHub
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          tag_name: v4.3.0
+          target_commitish: 98faa9132f314eea25b5f53bb6e8c8ed2a04b020
+          make_latest: true
           files: artifacts/**
           generate_release_notes: true
           fail_on_unmatched_files: true
