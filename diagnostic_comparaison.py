@@ -116,8 +116,19 @@ def directions_en_progression(
     Vide si la comparaison est refusée (hauteurs de sondage différentes)."""
     if detail.hauteurs_incompatibles:
         return []
-    return sorted((d for d in detail.directions if d.progression > EPS_CM),
-                  key=lambda d: -d.progression)
+    return sorted((d for d in detail.directions if d.aggravee),
+                  key=lambda d: (-d.progression, -d.extension_cavite))
+
+
+def directions_cavite_etendue(
+        detail: "ComparaisonDetail") -> List["DirectionDelta"]:
+    """Directions où la cavité s'est étendue dans le bois déjà dégradé
+    (profils importés aux deux dates, au-delà de la tolérance), de la plus
+    forte à la plus faible."""
+    if detail.hauteurs_incompatibles:
+        return []
+    return sorted((d for d in detail.directions if d.extension_cavite > 0),
+                  key=lambda d: -d.extension_cavite)
 
 
 def directions_ecart_mesure(
@@ -227,10 +238,14 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
         titre = "= PAS DE PROGRESSION CONSTATÉE"
 
     parts = [_ligne_tr(detail)]
-    if progression:
+    if progression and progression[0].progression > EPS_CM:
         pire = progression[0]
         parts.append(f"Progression la plus forte : {pire.direction} "
                      f"({pire.progression:+.1f} cm).")
+    cavites = directions_cavite_etendue(detail)
+    if cavites:
+        parts.append(f"Cavité étendue : {_liste(cavites)} (jusqu'à "
+                     f"{cavites[0].extension_cavite:+.1f} cm).")
     if recouvertes:
         parts.append(f"Recouvrement : {_liste(recouvertes)}.")
     reconduites = [d for d in detail.directions if d.reconduite]

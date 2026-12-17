@@ -386,7 +386,7 @@ penetrometre.py  (Tk + main) ← undo.py
 - **Autres** : comparaison inter-missions (calcul `diagnostic_comparaison`, rendu
   `comparaison_render` ; verdict sur la **progression de la dégradation** en
   repère fixe (la croissance n'est pas une évolution), directions sondées aux
-  deux dates, **aucune tolérance de mesure**, bois dégradé jamais « redevenu sain » : un recul est un **écart de mesure** (gris hachuré, compté stable dans verdict et moyennes, signalé dans le tableau), plaie recouverte = progrès, **hauteurs de sondage
+  deux dates, **aucune tolérance de mesure** sauf entre deux **profils importés** de la même direction (`evolution.TOLERANCE_PROFIL_CM`, 1 cm, décision Edwin 2026-12-16 — aussi appliquée au dessin par `_sans_bandes_fines`), qui se comparent aussi par le **front de la cavité** sur la profondeur forée aux deux dates (`DirectionDelta.prog_cavite`/`extension_cavite` : cavité étendue = progression même à paroi saine intacte), bois dégradé jamais « redevenu sain » : un recul est un **écart de mesure** (gris hachuré, compté stable dans verdict et moyennes, signalé dans le tableau), plaie recouverte = progrès, **hauteurs de sondage
   différentes = refus de conclure** ; UI = onglet Évolution (plus de fenêtre
   séparée ni de référence en session) ; le **dessin d'évolution suit les
   cases « Afficher sondages » et « Afficher les cernes »** comme la section

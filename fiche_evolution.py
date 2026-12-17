@@ -145,6 +145,8 @@ def _etat(classe: Optional[str], tr: Optional[float]) -> str:
 def _cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ progression {d.progression:+.1f} cm"
+    if d.extension_cavite > 0:
+        return f"▲ cavité {d.extension_cavite:+.1f} cm"
     if d.recouverte:
         return "✓ recouverte"
     if d.non_resondee:
