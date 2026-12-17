@@ -24,6 +24,7 @@ from reconstruction import (
     a_reconstituer,
     degradation_reconstituee,
     intervalles_par_direction,
+    zones_dans_ecorce,
     zones_par_categorie,
 )
 
@@ -142,6 +143,28 @@ class DegradationExterneImporteeTests(unittest.TestCase):
             self.assertGreater(pixels(a), 0)   # flèche classique : secteur
         finally:
             set_detail_profils(True)
+
+
+class DegradationDansEcorceTests(unittest.TestCase):
+    """Profil sans tronçon « Écorce », dégradé dès la surface : l'écorce
+    est dégradée, la zone reconstituée la traverse et se peint après elle
+    (sinon l'écorce paraît saine par-dessus)."""
+
+    def test_seule_la_direction_sans_ecorce_traverse(self) -> None:
+        a = _arbre(_prof(0, (0, 10, NATURE_DEGRADE), (10, 22, NATURE_SAIN)),
+                   _prof(100, (0, 2, NATURE_ECORCE), (2, 5, NATURE_DEGRADE),
+                         (5, 22, NATURE_SAIN)))
+        zones = zones_dans_ecorce(a)[NATURE_DEGRADE]
+        self.assertTrue(zones)
+        r_max = max(r for poly in zones for _g, r in poly)
+        self.assertAlmostEqual(r_max, 22.0)        # jusqu'à la surface
+        for poly in zones:                         # bornées à l'écorce
+            self.assertTrue(all(r <= 22.0 + 1e-9 for _g, r in poly))
+        # Le dégradé sous l'écorce mesurée (100 gr) ne la traverse pas.
+        a.brins[0].sondages = a.brins[0].sondages[1:] + [
+            _prof(0, (0, 2, NATURE_ECORCE), (2, 10, NATURE_DEGRADE),
+                  (10, 22, NATURE_SAIN))]
+        self.assertEqual(zones_dans_ecorce(a)[NATURE_DEGRADE], [])
 
 
 class ZonesTests(unittest.TestCase):

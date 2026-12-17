@@ -25,6 +25,10 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   de la direction est celle de l'arbre et la dégradation dès la surface la
   comprend. **Change le calcul** des nouveaux imports (rayon local, t/R ;
   les missions déjà importées ne bougent pas).
+- **Écorce dégradée dessinée comme telle** : quand l'analyse commence
+  par du dégradé sans tronçon « Écorce », la zone reconstituée traverse
+  l'écorce et se peint après elle. Avant, l'écorce restait dessinée
+  intacte par-dessus et pouvait faire croire à une écorce saine.
 - **La bande d'un sondage montre sa propre mesure** : la fin d'un forage
   passé au-delà de la moelle tombe sur l'axe du sondage opposé et masquait
   sa bande (du dégradé affiché près de l'écorce alors que ce sondage y
