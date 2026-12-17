@@ -3,6 +3,14 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## 4.2.4 — 2026-12-17
+
+### Interface
+
+- **Redimensionnement des panneaux plus fluide (Windows)** : pendant le
+  glissé d'une poignée, seul un trait suit la souris ; les panneaux et le
+  dessin sont redimensionnés une seule fois au relâchement.
+
 ## 4.2.3 — 2026-12-16 (mise à jour en un clic réparée)
 
 Les versions 4.2.1 et 4.2.2, publiées le même jour, étaient des versions
