@@ -151,6 +151,24 @@ def evolution_degradation(detail: "ComparaisonDetail") -> Optional[int]:
             Conclusion.STABLE: 0}.get(_conclusion(detail))
 
 
+def bois_sain_aff(prbs: float, borne: Optional[float]) -> str:
+    """Bois sain d'une direction pour les tableaux « Par direction » (cm,
+    sans unité) : un forage arrêté dans le bois sain ne donne qu'une borne
+    basse (« ≥ paroi forée »), jamais le rayon affiché comme une mesure."""
+    if borne is not None:
+        return f"≥ {borne:.1f}"
+    return f"{prbs:.1f}"
+
+
+def directions_non_concluantes(
+        detail: "ComparaisonDetail") -> List["DirectionDelta"]:
+    """Directions sondées aux deux dates sans conclusion possible sur
+    l'altération interne (forage arrêté dans le bois sain)."""
+    if detail.hauteurs_incompatibles:
+        return []
+    return [d for d in detail.directions if d.non_concluante]
+
+
 def _n_directions(n: int) -> str:
     return f"{n} direction{'s' if n > 1 else ''}"
 
@@ -195,6 +213,10 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
     if conclusion is Conclusion.PROGRESSION:
         titre = (f"▲ DÉGRADATION EN PROGRESSION — "
                  f"{_n_directions(len(progression))}")
+    elif (conclusion is Conclusion.NON_EVALUABLE
+          and directions_non_concluantes(detail)):
+        titre = ("? PROGRESSION NON ÉVALUABLE — forages arrêtés dans le "
+                 "bois sain")
     elif conclusion is Conclusion.NON_EVALUABLE:
         titre = ("? PROGRESSION NON ÉVALUABLE — aucune direction sondée "
                  "aux deux dates")
@@ -218,6 +240,10 @@ def verdict_lignes(detail: "ComparaisonDetail") -> Tuple[str, str]:
     if detail.n_mesurees_2_dates is not None:
         parts.append(f"Sondées aux deux dates : "
                      f"{detail.n_mesurees_2_dates}/16 directions.")
+    non_concl = directions_non_concluantes(detail)
+    if non_concl:
+        parts.append(f"Forage arrêté dans le bois sain, sans conclusion : "
+                     f"{_liste(non_concl)}.")
     return titre, "   ".join(parts)
 
 

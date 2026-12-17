@@ -18,6 +18,19 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   nouvelle visite, le relevé archivé redevient le relevé actuel, à sa
   date. Sert à réparer les missions où la campagne avait été ouverte sur
   tous les arbres.
+- **Le dessin « Évolution » suit les courbes importées (.rgp)** : il
+  reprenait l'ancienne hypothèse « bois dégradé depuis le centre » alors que
+  les dessins Référence et Actuel montrent la reconstitution des profils
+  (bois dégradé, cavité, non mesuré). Les trois dessins concordent
+  désormais ; la progression (orange) n'est jamais dessinée dans une partie
+  non mesurée à l'une ou l'autre date.
+- **Forage arrêté dans le bois sain = non concluant** : la comparaison ne
+  conclut plus « pas de progression » sur une direction dont le forage
+  s'est arrêté dans le bois sain avant le centre. Le tableau « Par
+  direction » affiche la paroi réellement forée (« ≥ 20.0 cm ») au lieu du
+  rayon, la direction est marquée « non concluant », et une progression
+  n'est retenue que si l'altération actuelle dépasse la zone forée à la
+  référence.
 
 ## 4.2.4 — 2026-12-17
 

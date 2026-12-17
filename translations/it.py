@@ -231,6 +231,8 @@ TRANSLATIONS = {
         'in corso',
     'non comparable':
         'non confrontabile',
+    'non concluant':
+        'non conclusivo',
     'non datée':
         'senza data',
     'non publié':

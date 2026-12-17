@@ -391,7 +391,12 @@ penetrometre.py  (Tk + main) ← undo.py
   séparée ni de référence en session) ; le **dessin d'évolution suit les
   cases « Afficher sondages » et « Afficher les cernes »** comme la section
   réelle (tout appelant de `render_evolution_section_brin` doit passer
-  `show_sondages`/`show_cernes`/`port`/`meche`, défauts à `False`) ; export
+  `show_sondages`/`show_cernes`/`port`/`meche`, défauts à `False`) ; avec
+  des profils importés, il compare la **reconstitution** des deux dates
+  (`comparaison_render._evo_reconstitution`, directions sondées aux deux
+  dates, jamais de progression dans le non mesuré étendu au secteur) ; un
+  forage arrêté dans le sain = **borne basse** dans `evolution.comparer_directions`
+  (`DirectionDelta.borne_*`/`non_concluante`, « ≥ x cm » dans les tableaux) ; export
   de l'évolution : arbre courant (PDF/PNG/JPEG, dates de l'onglet) ou **toute
   la mission** (PDF unique, PNG/JPEG un fichier par arbre suivi —
   `campagnes.derniere_paire` = dernier relevé archivé vs actuel) ; plan :
