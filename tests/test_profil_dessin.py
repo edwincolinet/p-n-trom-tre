@@ -75,14 +75,38 @@ class ProfilRenderDataTests(unittest.TestCase):
               for sg in segs]
         # Nord = y négatif ; R_ext = 22. Passé la moelle (r < 0), le
         # tronçon continue au sud et s'arrête à l'écorce opposée (−22).
-        self.assertEqual(ys, [(-22.0, -20.0, NATURE_ECORCE),
+        # La partie passée au-delà de la moelle vient EN PREMIER (dessinée
+        # dessous) : elle ne masque pas la mesure d'un sondage opposé.
+        self.assertEqual(ys, [(0.0, 8.0, NATURE_CAVITE),
+                              (8.0, 22.0, NATURE_DEGRADE),
+                              (-22.0, -20.0, NATURE_ECORCE),
                               (-20.0, -12.0, NATURE_SAIN),
-                              (-12.0, 8.0, NATURE_CAVITE),
-                              (8.0, 22.0, NATURE_DEGRADE)])
+                              (-12.0, 0.0, NATURE_CAVITE)])
+
+    def test_traversee_sous_la_mesure_du_sondage_oppose(self) -> None:
+        # Nord : forage traversant, dégradé à 34–40 cm = près de l'écorce
+        # sud. Sud : son propre forage y trouve du bois sain → c'est lui
+        # qui reste visible (dessiné après), comme dans la section.
+        a = Arbre(numero_arbre="52")
+        b = a.brins[0]
+        b.rayon_tronc_cm = 20.0
+        b.sondages = [
+            Sondage(grade=0, bois_sain_cm=5.0, profil=[
+                SegmentProfil(0, 5, NATURE_SAIN),
+                SegmentProfil(5, 34, NATURE_DEGRADE),
+                SegmentProfil(34, 40, NATURE_DEGRADE)]),
+            Sondage(grade=200, bois_sain_cm=20.0, profil=[
+                SegmentProfil(0, 20, NATURE_SAIN)])]
+        segs = profil_render_data(b, 0, 0, 1.0)
+        dernier_au_sud = [sg.nature for sg in segs
+                          if sg.p0[1] > 0 or sg.p1[1] > 0][-1]
+        self.assertEqual(dernier_au_sud, NATURE_SAIN)
 
     def test_rotation_de_brin(self) -> None:
         b = _arbre().brins[0]
-        sg = profil_render_data(b, 0, 0, 1.0, rotation_grades=100)[0]
+        sg = next(x for x in profil_render_data(b, 0, 0, 1.0,
+                                                rotation_grades=100)
+                  if x.nature == NATURE_ECORCE)
         self.assertAlmostEqual(sg.p0[0], 22.0)   # tourné vers l'est
         self.assertAlmostEqual(sg.p0[1], 0.0)
 

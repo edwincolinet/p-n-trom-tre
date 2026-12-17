@@ -12,6 +12,7 @@ from model import (
     NATURE_ECORCE,
     NATURE_SAIN,
     Arbre,
+    DegradationExterne,
     SegmentProfil,
     Sondage,
 )
@@ -92,6 +93,46 @@ class IntervallesTests(unittest.TestCase):
         s.profondeur_forage_cm = 14.0
         iv = intervalles_par_direction(_arbre(s))[0]
         self.assertEqual(iv[NON_MESURE], [(0.0, 8.0)])
+
+
+class DegradationExterneTests(unittest.TestCase):
+    """Le tronçon dégradé dès l'écorce est dessiné par la dégradation
+    externe (limitée à sa direction) : il n'est plus étalé vers les
+    voisins par la reconstitution (dessin mêlé, en escalier)."""
+
+    def _arbre_deg_externe(self, comprend_ecorce: bool = False) -> Arbre:
+        a = _arbre(_prof(0, (0, 2, NATURE_ECORCE), (2, 8, NATURE_DEGRADE),
+                         (8, 12, NATURE_SAIN), (12, 17, NATURE_DEGRADE),
+                         (17, 22, NATURE_SAIN)),
+                   _prof(50, (0, 2, NATURE_ECORCE), (2, 22, NATURE_SAIN)))
+        a.brins[0].degradations_externes = [DegradationExterne(
+            grade_debut=0, grade_fin=0, profondeur_cm=6.0,
+            comprend_ecorce=comprend_ecorce, direction_unique=True)]
+        return a
+
+    def test_partie_externe_retiree_partie_interne_gardee(self) -> None:
+        iv = intervalles_par_direction(self._arbre_deg_externe())
+        # R = 20 : la dégradation externe va de 20 à 14 ; l'altération
+        # interne (r 5 → 10) reste reconstituée.
+        self.assertEqual(iv[0][NATURE_DEGRADE], [(5.0, 10.0)])
+
+    def test_profondeur_mesuree_depuis_l_ecorce(self) -> None:
+        # Comprend l'écorce (2 cm) : 6 cm depuis la surface = 4 cm de bois.
+        a = self._arbre_deg_externe(comprend_ecorce=True)
+        a.brins[0].degradations_externes[0].profondeur_cm = 8.0
+        self.assertEqual(intervalles_par_direction(a)[0][NATURE_DEGRADE],
+                         [(5.0, 10.0)])
+
+    def test_rien_n_atteint_l_ecorce_entre_les_sondages(self) -> None:
+        a = self._arbre_deg_externe()
+        for poly in _deg(a):
+            self.assertTrue(all(r <= 10.0 + 1e-9 for _g, r in poly))
+
+    def test_sans_degradation_externe_inchange(self) -> None:
+        a = self._arbre_deg_externe()
+        a.brins[0].degradations_externes = []
+        self.assertEqual(intervalles_par_direction(a)[0][NATURE_DEGRADE],
+                         [(14.0, 20.0), (5.0, 10.0)])
 
 
 class ZonesTests(unittest.TestCase):

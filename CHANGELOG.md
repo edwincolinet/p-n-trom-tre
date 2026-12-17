@@ -3,6 +3,24 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Dessin des courbes PD-Tools Pro importées
+
+- **Dégradation externe dessinée seule, sans extrapolation mêlée** : le
+  tronçon « dégradé dès l'écorce » d'un sondage importé devient une
+  dégradation externe limitée à sa direction, mais il était aussi étalé
+  vers les sondages voisins par la reconstitution. Les deux formes se
+  superposaient (bords en escalier, biseaux le long de l'écorce). Seule la
+  partie plus profonde que la dégradation externe est désormais
+  reconstituée entre les sondages. Dessin seulement : PRBS, t/R et classes
+  inchangés.
+- **La bande d'un sondage montre sa propre mesure** : la fin d'un forage
+  passé au-delà de la moelle tombe sur l'axe du sondage opposé et masquait
+  sa bande (du dégradé affiché près de l'écorce alors que ce sondage y
+  mesure du bois sain, et que la section n'en dessine pas). Elle est
+  désormais dessinée dessous.
+
 ## 4.2.3 — 2026-12-16 (mise à jour en un clic réparée)
 
 Les versions 4.2.1 et 4.2.2, publiées le même jour, étaient des versions
