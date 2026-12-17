@@ -51,6 +51,7 @@ class AppLike(Protocol):
     def _current_arbre(self) -> Any: ...
     chantier: Any   # pour activer l'export d'évolution (arbres suivis)
     def action_nouvelle_campagne(self) -> None: ...
+    def action_annuler_campagne(self) -> None: ...
     def action_importer_releve(self) -> None: ...
     def action_import_rgp(self) -> None: ...
 
@@ -155,6 +156,8 @@ def build_menu(app: AppLike) -> None:
     c = tk.Menu(m, tearoff=0)
     c.add_command(label=_("Nouvelle campagne…"),
                   command=app.action_nouvelle_campagne)
+    c.add_command(label=_("Annuler la dernière campagne…"),
+                  command=app.action_annuler_campagne)
     c.add_command(label=_("Importer un relevé antérieur…"),
                   command=app.action_importer_releve)
     c.add_separator()

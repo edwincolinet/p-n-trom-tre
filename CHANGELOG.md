@@ -3,6 +3,22 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+### Évolution (ré-inspection)
+
+- **« Nouvelle campagne » ne concerne plus que l'arbre sélectionné** :
+  elle archivait le relevé de tous les arbres mesurés de la mission et
+  marquait tous leurs sondages « à confirmer », ce qui bloquait l'export
+  (PDF, PNG…) des arbres qui n'étaient pas re-sondés. Chaque arbre porte
+  désormais la date de son propre relevé (reprise sur sa fiche PDF et ses
+  exports PRBS) ; la date de la mission ne change plus.
+- **« Annuler la dernière campagne… »** (onglet Évolution et menu
+  Comparaison) : tant qu'aucun sondage n'a été saisi ou validé pour la
+  nouvelle visite, le relevé archivé redevient le relevé actuel, à sa
+  date. Sert à réparer les missions où la campagne avait été ouverte sur
+  tous les arbres.
+
 ## 4.2.4 — 2026-12-17
 
 ### Interface
