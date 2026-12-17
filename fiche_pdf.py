@@ -386,10 +386,11 @@ class _PlanFiche(NamedTuple):
 
 def _draw_en_tete(pg: _Page, chantier: "Chantier", logo_path: "str | None",
                   margin: int, y: float,
-                  titre: str = "Fiche d'examen approfondis — Pénétromètre"
-                  ) -> float:
+                  titre: str = "Fiche d'examen approfondis — Pénétromètre",
+                  date: str = "") -> float:
     """Bandeau d'en-tête de la fiche (titre, adresse/client, date/opérateur,
-    logo du cabinet). Renvoie l'ordonnée sous le bandeau."""
+    logo du cabinet). Renvoie l'ordonnée sous le bandeau. `date` remplace
+    celle de la mission (relevé propre à l'arbre)."""
     W = pg.pdf.w   # portrait ou paysage (page courante)
     from PIL import Image
 
@@ -430,7 +431,7 @@ def _draw_en_tete(pg: _Page, chantier: "Chantier", logo_path: "str | None",
         19, "sans", header_text_w)
     pg.text(margin + 20, y + 64, mission_txt, 19, "sans", "white")
     pg.text(margin + 20, y + 92,
-            f"{chantier.date_releve}   •   " + _("Opérateur")
+            f"{date or chantier.date_releve}   •   " + _("Opérateur")
             + f" : {chantier.operateur}",
             17, "sans", "white")
     y += header_h + 18
@@ -809,7 +810,8 @@ def render_fiche_arbre(pdf: FPDF,
     margin = 60
     y: float = margin
 
-    y = _draw_en_tete(pg, chantier, logo_path, margin, y)
+    y = _draw_en_tete(pg, chantier, logo_path, margin, y,
+                      date=getattr(arbre, "date_releve", ""))
     y = _draw_identite(pg, arbre, margin, y)
     plan = _plan_fiche(pg, arbre, margin, y)
     y = _draw_dessin(pg, arbre, plan, y, show_sondages, show_cernes)

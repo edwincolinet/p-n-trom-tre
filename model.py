@@ -762,6 +762,11 @@ class Arbre:
     # Relevés antérieurs de CET arbre, figés, du plus ancien au plus récent.
     # L'arbre lui-même est le relevé courant (cf. `campagnes`).
     campagnes: "List[Releve]" = field(default_factory=list)
+    # Date (JJ/MM/AAAA) du relevé COURANT de cet arbre quand elle diffère de
+    # celle de la mission : une nouvelle campagne est ouverte arbre par
+    # arbre (cf. `campagnes.nouvelle_campagne`). "" = date de la mission.
+    # Lire via `date_releve_arbre`.
+    date_releve: str = ""
 
     def __init__(
         self,
@@ -785,6 +790,7 @@ class Arbre:
         photos_comparaison_cur: "Optional[List[str]]" = None,
         id: "Optional[str]" = None,
         campagnes: "Optional[List[Releve]]" = None,
+        date_releve: str = "",
         # --- Compat : kwargs de géométrie/mesures hérités de l'API pré-brins.
         # Routés vers le premier brin (brins[0]) pour la compatibilité fichiers.
         rayon_tronc_cm: "Optional[float]" = None,
@@ -820,6 +826,7 @@ class Arbre:
         self.id = id or nouvel_id()
         self.campagnes: "List[Releve]" = (
             list(campagnes) if campagnes is not None else [])
+        self.date_releve = date_releve
         b = self.brins[0]
         if rayon_tronc_cm is not None:
             b.rayon_tronc_cm = rayon_tronc_cm
@@ -1015,6 +1022,12 @@ class Releve:
     # `Chantier.bareme_seuils` ; vide = inconnu).
     bareme_seuils: "List[Dict[str, Any]]" = field(default_factory=list)
     arbre: Arbre = field(default_factory=lambda: Arbre())
+
+
+def date_releve_arbre(arbre: Arbre, chantier: "Chantier") -> str:
+    """Date du relevé courant de `arbre` : la sienne si une campagne a été
+    ouverte pour lui seul, sinon celle de la mission."""
+    return arbre.date_releve or chantier.date_releve
 
 
 @dataclass

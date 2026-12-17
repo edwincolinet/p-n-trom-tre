@@ -8,6 +8,7 @@ sont figés dans `Arbre.campagnes`.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from typing import TYPE_CHECKING, Any, Dict, List, NamedTuple, Optional, Sequence
 
 from dialogs_shared import annees_entre, normaliser_date
@@ -19,7 +20,7 @@ from evolution import (
     hauteurs_incompatibles,
 )
 from geometry import GRADES
-from model import Releve
+from model import Releve, date_releve_arbre
 
 if TYPE_CHECKING:
     from model import Arbre, Brin, Chantier, DegradationExterne
@@ -214,18 +215,19 @@ def _reprendre_releve(arbre: "Arbre") -> None:
             sondage.a_confirmer = True
 
 
-def nouvelle_campagne(chantier: "Chantier", date: str,
+def nouvelle_campagne(chantier: "Chantier", arbre: "Arbre", date: str,
                       bareme_seuils: "Optional[List[Dict[str, Any]]]" = None
-                      ) -> int:
-    """Archive le relevé actuel de chaque arbre mesuré, puis prépare la
-    saisie à la date `date`. Renvoie le nombre d'arbres archivés.
+                      ) -> None:
+    """Archive le relevé actuel de `arbre` (et de lui seul), puis prépare sa
+    saisie à la date `date`, qui devient la date de son relevé courant. La
+    mission et ses autres arbres ne sont pas touchés.
 
     Un sondage resté « à confirmer » n'a pas été mesuré à la date archivée :
     il est absent de l'archive (et reste proposé pour la visite suivante).
 
     Lève `ValueError` **sans rien modifier** si les dates ne permettent pas
     d'ordonner les relevés ou s'il n'y a rien à archiver."""
-    ancienne = normaliser_date(chantier.date_releve)
+    ancienne = normaliser_date(date_releve_arbre(arbre, chantier))
     nouvelle = normaliser_date(date)
     if not ancienne:
         raise ValueError("La date du relevé actuel n'est pas renseignée.")
@@ -235,21 +237,52 @@ def nouvelle_campagne(chantier: "Chantier", date: str,
     if ecart is None or ecart <= 0:
         raise ValueError(f"La nouvelle campagne doit être postérieure au "
                          f"{ancienne}.")
-    arbres = [a for a in chantier.arbres if _a_des_mesures(a)]
-    if not arbres:
-        raise ValueError("Aucun arbre ne porte de mesures à archiver.")
-    for a in arbres:
-        if any(normaliser_date(r.date) == ancienne for r in a.campagnes):
-            raise ValueError(f"Arbre n° {a.numero_arbre} : un relevé du "
-                             f"{ancienne} est déjà archivé.")
-    for a in arbres:
-        releve = archiver(a, ancienne, chantier.operateur, bareme_seuils)
-        for b in releve.arbre.brins:
-            b.sondages = [x for x in b.sondages if not x.a_confirmer]
-            b.renumeroter_sondages()
-        _reprendre_releve(a)
-    chantier.date_releve = nouvelle
-    return len(arbres)
+    if not _a_des_mesures(arbre):
+        raise ValueError("Cet arbre ne porte aucune mesure à archiver.")
+    if any(normaliser_date(r.date) == ancienne for r in arbre.campagnes):
+        raise ValueError(f"Un relevé du {ancienne} est déjà archivé pour "
+                         f"cet arbre.")
+    releve = archiver(arbre, ancienne, chantier.operateur, bareme_seuils)
+    releve.arbre.date_releve = ""
+    for b in releve.arbre.brins:
+        b.sondages = [x for x in b.sondages if not x.a_confirmer]
+        b.renumeroter_sondages()
+    _reprendre_releve(arbre)
+    arbre.date_releve = nouvelle
+
+
+# Champs propres à l'arbre COURANT, conservés quand on annule une campagne.
+_HORS_RELEVE = ("id", "campagnes", "date_releve",
+                "photos_comparaison_ref", "photos_comparaison_cur")
+
+
+def peut_annuler_campagne(arbre: "Arbre") -> bool:
+    """Vrai si la dernière campagne de `arbre` peut être annulée : un relevé
+    est archivé et rien n'a encore été mesuré pour la nouvelle visite (au
+    moins un sondage, tous encore « à confirmer »)."""
+    sondages = [s for b in arbre.brins for s in b.sondages]
+    return (bool(arbre.campagnes) and bool(sondages)
+            and all(s.a_confirmer for s in sondages))
+
+
+def annuler_campagne(arbre: "Arbre") -> str:
+    """Annule la dernière campagne de `arbre` : son dernier relevé archivé
+    redevient le relevé courant, à sa date. Sert surtout à réparer un arbre
+    archivé par erreur (aucune nouvelle mesure). Renvoie la date rétablie.
+
+    Lève `ValueError` sans rien modifier si `peut_annuler_campagne` est
+    faux."""
+    if not peut_annuler_campagne(arbre):
+        raise ValueError("Des sondages ont déjà été saisis pour la nouvelle "
+                         "visite de cet arbre.")
+    releve = arbre.campagnes[-1]
+    ancien = copy.deepcopy(releve.arbre)
+    for f in dataclasses.fields(arbre):
+        if f.name not in _HORS_RELEVE:
+            setattr(arbre, f.name, getattr(ancien, f.name))
+    arbre.campagnes = arbre.campagnes[:-1]
+    arbre.date_releve = normaliser_date(releve.date) or releve.date
+    return arbre.date_releve
 
 
 def en_progression(arbre: "Arbre", date_courante: str) -> bool:

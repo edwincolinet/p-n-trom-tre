@@ -55,7 +55,7 @@ from export_synthesis import (
 from fiche_pdf import HAS_FPDF, _new_pdf, render_fiche_arbre
 from geometry import DIRECTION_LABELS, GRADES
 from i18n import _
-from model import Arbre, Chantier, label_brin
+from model import Arbre, Chantier, date_releve_arbre, label_brin
 from palette import COULEUR_CLASSE
 from pil_render import HAS_PIL, render_arbre_to_pil_image
 
@@ -292,7 +292,7 @@ def _paire_mission(a: Arbre, chantier: Chantier) -> "Any":
     """`(ref, cur, annees)` de la comparaison par défaut de `a`."""
     from campagnes import derniere_paire
     from dialogs_shared import annees_entre
-    paire = derniere_paire(a, chantier.date_releve)
+    paire = derniere_paire(a, date_releve_arbre(a, chantier))
     assert paire is not None
     ref, cur = paire
     return ref, cur, annees_entre(ref.date, cur.date)

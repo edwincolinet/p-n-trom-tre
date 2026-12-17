@@ -5,8 +5,19 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 
 ## À venir
 
-### Évolution (comparaison de deux relevés)
+### Évolution (ré-inspection)
 
+- **« Nouvelle campagne » ne concerne plus que l'arbre sélectionné** :
+  elle archivait le relevé de tous les arbres mesurés de la mission et
+  marquait tous leurs sondages « à confirmer », ce qui bloquait l'export
+  (PDF, PNG…) des arbres qui n'étaient pas re-sondés. Chaque arbre porte
+  désormais la date de son propre relevé (reprise sur sa fiche PDF et ses
+  exports PRBS) ; la date de la mission ne change plus.
+- **« Annuler la dernière campagne… »** (onglet Évolution et menu
+  Comparaison) : tant qu'aucun sondage n'a été saisi ou validé pour la
+  nouvelle visite, le relevé archivé redevient le relevé actuel, à sa
+  date. Sert à réparer les missions où la campagne avait été ouverte sur
+  tous les arbres.
 - **Le dessin « Évolution » suit les courbes importées (.rgp)** : il
   reprenait l'ancienne hypothèse « bois dégradé depuis le centre » alors que
   les dessins Référence et Actuel montrent la reconstitution des profils
@@ -20,6 +31,14 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   rayon, la direction est marquée « non concluant », et une progression
   n'est retenue que si l'altération actuelle dépasse la zone forée à la
   référence.
+
+## 4.2.4 — 2026-12-17
+
+### Interface
+
+- **Redimensionnement des panneaux plus fluide (Windows)** : pendant le
+  glissé d'une poignée, seul un trait suit la souris ; les panneaux et le
+  dessin sont redimensionnés une seule fois au relâchement.
 
 ## 4.2.3 — 2026-12-16 (mise à jour en un clic réparée)
 
