@@ -133,10 +133,30 @@ TRANSLATIONS = {
         'Nuova campagna',
     'Nouvelle campagne…':
         'Nuova campagna…',
+    'Annuler la dernière campagne':
+        "Annulla l'ultima campagna",
+    'Annuler la dernière campagne…':
+        "Annulla l'ultima campagna…",
+    "Sélectionnez d'abord un arbre.":
+        'Selezionare prima un albero.',
+    'Des sondages ont déjà été saisis ou validés pour la nouvelle visite de'
+    ' cet arbre : la campagne ne peut plus être annulée (Ctrl+Z reste '
+    'possible juste après une saisie).':
+        'Sono già stati inseriti o confermati sondaggi per la nuova visita di '
+        'questo albero: la campagna non può più essere annullata (Ctrl+Z resta '
+        'possibile subito dopo un inserimento).',
+    '{arbre} : le relevé du {date} redevient le relevé actuel et disparaît '
+    "de l'historique. Ce qui a été modifié depuis la nouvelle campagne sur "
+    'cet arbre est perdu.\n\nContinuer ?':
+        '{arbre}: il rilievo del {date} torna a essere il rilievo attuale ed '
+        'esce dallo storico. Le modifiche fatte a questo albero dopo la nuova '
+        'campagna vanno perse.\n\nContinuare?',
+    '{arbre} : relevé du {date} rétabli (Ctrl+Z pour annuler).':
+        '{arbre}: rilievo del {date} ripristinato (Ctrl+Z per annullare).',
     'Préc. / écart':
         'Prec. / scarto',
-    'Relevé actuel : {date}.':
-        'Rilievo attuale: {date}.',
+    '{arbre} — relevé actuel : {date}.':
+        '{arbre} — rilievo attuale: {date}.',
     'Relevé précédent : {date} — Ø sur écorce {d:g} cm (à re-mesurer).':
         'Rilievo precedente: {date} — Ø sopra corteccia {d:g} cm (da rimisurare).',
     "Un même arbre de l'ancienne mission est choisi deux fois.":
@@ -147,8 +167,8 @@ TRANSLATIONS = {
         '{arbre}: {n} fusto/i senza corrispondenza.',
     '{n} arbre(s) : relevé du {date} importé.':
         '{n} albero/i: rilievo del {date} importato.',
-    '{n} arbre(s) archivé(s). Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
-        '{n} albero/i archiviato/i. Inserire la nuova visita (Ctrl+Z per annullare).',
+    '{arbre} archivé. Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
+        '{arbre} archiviato. Inserire la nuova visita (Ctrl+Z per annullare).',
     'à sonder':
         'da sondare',
     '⚠ Hauteur de sondage différente ({a:g} cm au lieu de {b:g} cm) : pas de comparaison.':
@@ -243,12 +263,14 @@ TRANSLATIONS = {
         'da confermare',
     'Valeurs grisées : retapez-les, ou validez avec Entrée ou un clic sur « à confirmer ».':
         'Valori in grigio: ridigitarli, o confermare con Invio o un clic su «da confermare».',
-    'Le relevé actuel sera archivé dans la mission.\n\nTout reste prérempli '
+    "Le relevé actuel de cet arbre sera archivé. Les autres arbres de la "
+    "mission ne changent pas.\n\nTout reste prérempli "
     'pour la nouvelle visite. Les sondages sont marqués « à confirmer » : '
     "ils ne comptent pas dans la comparaison tant qu'ils ne sont pas "
     'retapés ou validés.\nPensez à revoir le diamètre, les diamètres '
     'locaux, la préconisation, le suivi et les photos.\n\nContinuer ?':
-        'Il rilievo attuale sarà archiviato nella missione.\n\nTutto resta '
+        'Il rilievo attuale di questo albero sarà archiviato. Gli altri alberi '
+        'della missione non cambiano.\n\nTutto resta '
         'precompilato per la nuova visita. I sondaggi sono segnati «da '
         'confermare»: non contano nel confronto finché non vengono '
         'ridigitati o confermati.\nRicordarsi di rivedere diametro, '

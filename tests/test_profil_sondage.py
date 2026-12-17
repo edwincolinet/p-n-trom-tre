@@ -97,7 +97,7 @@ class PersistanceTests(unittest.TestCase):
         ch = _chantier(Sondage(grade=0, bois_sain_cm=12.0,
                                bois_altere_cm=18.0, profil=_profil(),
                                profondeur_forage_cm=28.0))
-        nouvelle_campagne(ch, "01/02/2027")
+        nouvelle_campagne(ch, ch.arbres[0], "01/02/2027")
         d = json.loads(json.dumps(chantier_to_dict(ch)))
         a = chantier_from_dict(d).arbres[0]
         attendu = sorted(_profil(), key=lambda sg: sg.debut_cm)

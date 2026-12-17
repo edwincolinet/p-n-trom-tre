@@ -36,15 +36,17 @@ from bareme import (
     seuils_depuis_brut,
 )
 from campagnes import (
+    annuler_campagne,
     importer,
     nouvelle_campagne,
+    peut_annuler_campagne,
     proposer_appariement,
 )
 from dialogs_campagne import ask_appariement, libelle_arbre
 from dialogs_shared import annees_entre, normaliser_date
 from evolution import appariement_par_defaut
 from i18n import _
-from model import Arbre, Chantier
+from model import Arbre, Chantier, date_releve_arbre
 from palette import COLOR_BG
 from persistence import (
     chantier_to_dict,
@@ -428,22 +430,29 @@ class FichierMixin(_MixinBase):
             messagebox.showerror(_("Erreur"), str(e))
 
     def action_nouvelle_campagne(self) -> None:
-        """Archive le relevé actuel de chaque arbre mesuré dans la mission ;
-        la nouvelle visite repart des mêmes valeurs, à confirmer."""
+        """Archive le relevé actuel de l'arbre sélectionné (et de lui seul) ;
+        sa nouvelle visite repart des mêmes valeurs, à confirmer."""
         from datetime import datetime
 
         from dialogs import ask_date
 
         titre = _("Nouvelle campagne")
+        arbre = self._current_arbre()
+        if arbre is None:
+            messagebox.showinfo(titre, _("Sélectionnez d'abord un arbre."))
+            return
         date = ask_date(
             self, datetime.now().strftime("%d/%m/%Y"), title=titre,
             prompt=_("Date de la nouvelle visite"),
-            info=_("Relevé actuel : {date}.").format(
-                date=self.chantier.date_releve or _("non renseignée")))
+            info=_("{arbre} — relevé actuel : {date}.").format(
+                arbre=libelle_arbre(arbre),
+                date=date_releve_arbre(arbre, self.chantier)
+                or _("non renseignée")))
         if not date:
             return
         if not messagebox.askyesno(titre, _(
-                "Le relevé actuel sera archivé dans la mission.\n\n"
+                "Le relevé actuel de cet arbre sera archivé. Les autres "
+                "arbres de la mission ne changent pas.\n\n"
                 "Tout reste prérempli pour la nouvelle visite. Les sondages "
                 "sont marqués « à confirmer » : ils ne comptent pas dans la "
                 "comparaison tant qu'ils ne sont pas retapés ou validés.\n"
@@ -453,16 +462,49 @@ class FichierMixin(_MixinBase):
             return
         avant = chantier_to_dict(self.chantier)
         try:
-            n = nouvelle_campagne(
-                self.chantier, date,
+            nouvelle_campagne(
+                self.chantier, arbre, date,
                 self.chantier.bareme_seuils or groupes_vers_brut(get_groupes()))
         except ValueError as e:
             messagebox.showerror(titre, str(e))
             return
         self.push_undo_snapshot(avant)
         self._apres_changement_historique()
-        self.set_status(_("{n} arbre(s) archivé(s). Saisissez la nouvelle "
-                          "visite (Ctrl+Z pour annuler).").format(n=n))
+        self.set_status(_("{arbre} archivé. Saisissez la nouvelle visite "
+                          "(Ctrl+Z pour annuler).").format(
+                              arbre=libelle_arbre(arbre)))
+
+    def action_annuler_campagne(self) -> None:
+        """Annule la dernière campagne de l'arbre sélectionné tant que rien
+        n'a été mesuré pour la nouvelle visite : le relevé archivé redevient
+        le relevé courant (répare un arbre archivé par erreur)."""
+        titre = _("Annuler la dernière campagne")
+        arbre = self._current_arbre()
+        if arbre is None or not arbre.campagnes:
+            messagebox.showinfo(titre, _("Cet arbre n'a pas de relevé "
+                                         "antérieur."))
+            return
+        if not peut_annuler_campagne(arbre):
+            messagebox.showerror(titre, _(
+                "Des sondages ont déjà été saisis ou validés pour la "
+                "nouvelle visite de cet arbre : la campagne ne peut plus "
+                "être annulée (Ctrl+Z reste possible juste après une "
+                "saisie)."))
+            return
+        if not messagebox.askyesno(titre, _(
+                "{arbre} : le relevé du {date} redevient le relevé actuel et "
+                "disparaît de l'historique. Ce qui a été modifié depuis la "
+                "nouvelle campagne sur cet arbre est perdu.\n\n"
+                "Continuer ?").format(arbre=libelle_arbre(arbre),
+                                      date=arbre.campagnes[-1].date)):
+            return
+        avant = chantier_to_dict(self.chantier)
+        date = annuler_campagne(arbre)
+        self.push_undo_snapshot(avant)
+        self._apres_changement_historique()
+        self.set_status(_("{arbre} : relevé du {date} rétabli (Ctrl+Z pour "
+                          "annuler).").format(arbre=libelle_arbre(arbre),
+                                              date=date))
 
     def action_importer_releve(self) -> None:
         """Rattache aux arbres de la mission les relevés d'une ancienne
