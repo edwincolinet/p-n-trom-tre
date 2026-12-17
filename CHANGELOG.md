@@ -3,7 +3,7 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## À venir
+## 4.3.0 — 2026-12-17 (courbes importées : évolution, dessin près de l'écorce, seule l'analyse compte)
 
 ### Évolution (ré-inspection)
 
