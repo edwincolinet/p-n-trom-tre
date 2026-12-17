@@ -24,7 +24,7 @@ from campagnes import en_progression
 from diagnostic import SONDAGES_MIN_FIABLE, genet_diagnostic, n_sondages_concluants
 from dialogs import ask_string
 from i18n import _, untranslate_value
-from model import URGENCE_NIVEAUX, Arbre
+from model import URGENCE_NIVEAUX, Arbre, date_releve_arbre
 
 # Cf. note dans `app_recovery` : base `tk.Tk` pour mypy (self = widget),
 # `object` au runtime.
@@ -219,7 +219,7 @@ class ArbreListMixin(_MixinBase):
                         return False
         pf = getattr(self, "var_progression_filter", None)
         if pf is not None and pf.get():
-            if not en_progression(a, self.chantier.date_releve):
+            if not en_progression(a, date_releve_arbre(a, self.chantier)):
                 return False
         # Filtre par complétude
         cf = getattr(self, "var_complet_filter", None)
@@ -237,7 +237,7 @@ class ArbreListMixin(_MixinBase):
         """« n° 12 », suivi de ▲ si la dégradation a progressé depuis le
         dernier relevé archivé."""
         label = f"n° {a.numero_arbre}" if a.numero_arbre else "(sans n°)"
-        if en_progression(a, self.chantier.date_releve):
+        if en_progression(a, date_releve_arbre(a, self.chantier)):
             label += " ▲"
         return label
 

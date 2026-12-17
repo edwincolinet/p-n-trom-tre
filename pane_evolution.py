@@ -26,7 +26,7 @@ from typing import Any, Callable, List, Optional, Protocol, Sequence, Tuple
 
 import angle_units
 from aide_repliable import AideRepliable
-from campagnes import serie
+from campagnes import peut_annuler_campagne, serie
 from comparaison_render import (
     PTS_LEGENDE,
     metric_rows,
@@ -37,6 +37,7 @@ from comparaison_render import (
 )
 from diagnostic_comparaison import (
     ComparaisonDetail,
+    bois_sain_aff,
     comparaison_par_brin,
     evolution_degradation,
     verdict_lignes,
@@ -54,7 +55,7 @@ from evolution import (
 )
 from fiche_evolution import PHOTOS_COMPARAISON_MAX, construire_pdf_evolution
 from i18n import _
-from model import Arbre, Brin, Chantier
+from model import Arbre, Brin, Chantier, date_releve_arbre
 from palette import COLOR_ACCENT, COLOR_INK, COLOR_MUTED, COLOR_PANEL
 from photo_gallery import PhotoGallery
 from ui_fonts import font_body_bold, font_small_bold, font_subheading
@@ -74,6 +75,7 @@ class _EvolutionHost(Protocol):
     def on_identification_changed(self, *, rayon_adjusted: bool) -> None: ...
     def on_evolution_dates_changed(self) -> None: ...
     def action_nouvelle_campagne(self) -> None: ...
+    def action_annuler_campagne(self) -> None: ...
     def action_importer_releve(self) -> None: ...
 
 
@@ -94,11 +96,15 @@ def _paire_du_brin(ref: Campagne, cur: Campagne, brin: Optional[Brin]
 def _cellule_cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ +{d.progression:.1f}"
+    if d.extension_cavite > 0:
+        return _("▲ cavité +{cm:.1f}").format(cm=d.extension_cavite)
     # Un écart de mesure (recul impossible) compte comme stable : « = ».
     if d.recouverte:
         return _("✓ recouverte")
     if d.non_resondee:
         return _("non re-sondée")
+    if d.non_concluante:
+        return _("non concluant")
     if not d.evaluee:
         return "—"
     return "="
@@ -124,7 +130,7 @@ class EvolutionPane(ttk.Frame):
         a = self._host._current_arbre()
         if a is None or not a.campagnes:
             return []
-        return serie(a, self._host.chantier.date_releve)
+        return serie(a, date_releve_arbre(a, self._host.chantier))
 
     def selection(self) -> Optional[Tuple[Campagne, Campagne]]:
         """Les deux relevés comparés (ancien, récent), ou `None` sans
@@ -213,6 +219,18 @@ class EvolutionPane(ttk.Frame):
         for cmb in (self._cmb_ref, self._cmb_cur):
             cmb.bind("<<ComboboxSelected>>", lambda _e: self.choisir(
                 self._cmb_ref.current(), self._cmb_cur.current()))
+
+        # Campagnes de CET arbre : une nouvelle visite, ou l'annulation de
+        # la dernière tant que rien n'y a été mesuré.
+        actions = ttk.Frame(corps, style="Panel.TFrame")
+        actions.pack(fill="x", pady=(8, 0))
+        ttk.Button(actions, text=_("Nouvelle campagne…"),
+                   command=self._host.action_nouvelle_campagne
+                   ).pack(side="left")
+        self._btn_annuler = ttk.Button(
+            actions, text=_("Annuler la dernière campagne…"),
+            command=self._host.action_annuler_campagne)
+        self._btn_annuler.pack(side="left", padx=(6, 0))
 
         def _titre(texte: str) -> None:
             ttk.Label(corps, text=texte, style="Panel.TLabel",
@@ -306,6 +324,10 @@ class EvolutionPane(ttk.Frame):
         self._vide.pack_forget()
         self._corps.pack(fill="x")
         ref, cur = choisis
+        arbre = self._host._current_arbre()
+        self._btn_annuler.state(
+            ["!disabled"] if arbre is not None and peut_annuler_campagne(arbre)
+            else ["disabled"])
         campagnes = self._serie()
         libelles = [_libelle_date(c, i == len(campagnes) - 1)
                     for i, c in enumerate(campagnes)]
@@ -333,10 +355,11 @@ class EvolutionPane(ttk.Frame):
 
         self._remplir(self._tbl_dir, [
             (f"{d.direction} ({angle_units.fmt(d.grade)})",
-             f"{d.prbs_ref:.1f}", f"{d.prbs_cur:.1f}",
+             bois_sain_aff(d.prbs_ref, d.borne_ref),
+             bois_sain_aff(d.prbs_cur, d.borne_cur),
              f"{d.croissance:+.1f}", _cellule_cavite(d))
             for d in detail.directions
-            if (d.evaluee or d.non_resondee)
+            if (d.evaluee or d.non_resondee or d.non_concluante)
             and not detail.hauteurs_incompatibles])
         self._remplir(self._tbl, list(metric_rows(detail)))
         self._rafraichir_chronologie(suivi.campagnes, suivi.intervalles)

@@ -5,6 +5,42 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 
 ## À venir
 
+### Évolution (ré-inspection)
+
+- **« Nouvelle campagne » ne concerne plus que l'arbre sélectionné** :
+  elle archivait le relevé de tous les arbres mesurés de la mission et
+  marquait tous leurs sondages « à confirmer », ce qui bloquait l'export
+  (PDF, PNG…) des arbres qui n'étaient pas re-sondés. Chaque arbre porte
+  désormais la date de son propre relevé (reprise sur sa fiche PDF et ses
+  exports PRBS) ; la date de la mission ne change plus.
+- **« Annuler la dernière campagne… »** (onglet Évolution et menu
+  Comparaison) : tant qu'aucun sondage n'a été saisi ou validé pour la
+  nouvelle visite, le relevé archivé redevient le relevé actuel, à sa
+  date. Sert à réparer les missions où la campagne avait été ouverte sur
+  tous les arbres.
+- **Le dessin « Évolution » suit les courbes importées (.rgp)** : il
+  reprenait l'ancienne hypothèse « bois dégradé depuis le centre » alors que
+  les dessins Référence et Actuel montrent la reconstitution des profils
+  (bois dégradé, cavité, non mesuré). Les trois dessins concordent
+  désormais ; la progression (orange) n'est jamais dessinée dans une partie
+  non mesurée à l'une ou l'autre date.
+- **Forage arrêté dans le bois sain = non concluant** : la comparaison ne
+  conclut plus « pas de progression » sur une direction dont le forage
+  s'est arrêté dans le bois sain avant le centre. Le tableau « Par
+  direction » affiche la paroi réellement forée (« ≥ 20.0 cm ») au lieu du
+  rayon, la direction est marquée « non concluant », et une progression
+  n'est retenue que si l'altération actuelle dépasse la zone forée à la
+  référence.
+- **Comparaison des courbes importées, direction par direction** : quand
+  une direction a été forée et importée aux deux dates, la comparaison lit
+  les tronçons des deux profils. Elle tolère un écart de 1 cm (on ne refore
+  jamais exactement le même trou) : en deçà, ni progression ni écart de
+  mesure, dans les chiffres comme sur le dessin. Elle signale aussi une
+  **cavité qui s'étend** dans le bois déjà dégradé, sur la profondeur forée
+  aux deux dates (« ▲ cavité +x cm », ligne « Cavité étendue »), même quand
+  la paroi saine n'a pas bougé. Les sondages saisis à la main restent
+  comparés sans tolérance.
+
 ### Dessin des courbes PD-Tools Pro importées
 
 - **Plus de mélange dégradation externe / extrapolation** : le tronçon
@@ -34,6 +70,14 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   sa bande (du dégradé affiché près de l'écorce alors que ce sondage y
   mesure du bois sain, et que la section n'en dessine pas). Elle est
   désormais dessinée dessous.
+
+## 4.2.4 — 2026-12-17
+
+### Interface
+
+- **Redimensionnement des panneaux plus fluide (Windows)** : pendant le
+  glissé d'une poignée, seul un trait suit la souris ; les panneaux et le
+  dessin sont redimensionnés une seule fois au relâchement.
 
 ## 4.2.3 — 2026-12-16 (mise à jour en un clic réparée)
 

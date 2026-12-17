@@ -135,7 +135,20 @@ def chantier_to_dict(chantier: Chantier) -> Dict[str, Any]:
             "operateur": chantier.operateur,
             "date_releve": chantier.date_releve,
             "bareme_seuils": groupes_vers_brut(seuils),
-            "arbres": [_sans_profil_vide(asdict(a)) for a in chantier.arbres]}
+            "arbres": [_sans_date_vide(_sans_profil_vide(asdict(a)))
+                       for a in chantier.arbres]}
+
+
+def _sans_date_vide(arbre: Dict[str, Any]) -> Dict[str, Any]:
+    """Retire `date_releve` (ajout 2026-12) de l'arbre et de ses relevés
+    archivés quand elle est vide (= date de la mission) : une mission sans
+    campagne par arbre s'écrit comme avant."""
+    if arbre.get("date_releve") == "":
+        del arbre["date_releve"]
+    for r in arbre.get("campagnes", []):
+        if isinstance(r.get("arbre"), dict):
+            _sans_date_vide(r["arbre"])
+    return arbre
 
 
 # Champs du profil importé (`Sondage.profil*`, ajout 2026-12) : omis quand

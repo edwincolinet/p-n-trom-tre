@@ -264,9 +264,15 @@ class LayoutMixin(_MixinBase):
         # écran. `tk.PanedWindow` (classique) car il gère un `minsize` par
         # panneau ; le dessin (`SectionCanvas`) se redessine sur <Configure>.
         # Positions de sash restaurées/persistées via SettingsStore.
+        # `opaqueresize=False` : pendant le glissé, seule la poignée (trait)
+        # bouge ; les panneaux ne sont redimensionnés qu'au relâchement.
+        # En mode opaque, chaque pixel de glissement relayoute en direct la
+        # grille 16 directions, le Treeview, le reflow des boutons de brin
+        # et les canvas à fenêtre — très coûteux sous Windows (Tk/GDI), d'où
+        # le lag à la souris. Un seul relayout + un seul redessin au final.
         body = tk.PanedWindow(self, orient="horizontal", bg=COLOR_BG,
                               sashwidth=8, sashrelief="flat", bd=0,
-                              opaqueresize=True)
+                              opaqueresize=False)
         body.pack(fill="both", expand=True, padx=18, pady=(0, 14))
         self._paned = body
         self._build_left(body)

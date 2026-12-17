@@ -133,10 +133,30 @@ TRANSLATIONS = {
         'New campaign',
     'Nouvelle campagne…':
         'New campaign…',
+    'Annuler la dernière campagne':
+        'Undo the last campaign',
+    'Annuler la dernière campagne…':
+        'Undo the last campaign…',
+    "Sélectionnez d'abord un arbre.":
+        'Select a tree first.',
+    'Des sondages ont déjà été saisis ou validés pour la nouvelle visite de'
+    ' cet arbre : la campagne ne peut plus être annulée (Ctrl+Z reste '
+    'possible juste après une saisie).':
+        "Soundings have already been entered or validated for this tree's new "
+        'visit: the campaign can no longer be undone (Ctrl+Z still works right '
+        'after an entry).',
+    '{arbre} : le relevé du {date} redevient le relevé actuel et disparaît '
+    "de l'historique. Ce qui a été modifié depuis la nouvelle campagne sur "
+    'cet arbre est perdu.\n\nContinuer ?':
+        '{arbre}: the survey of {date} becomes the current survey again and '
+        'leaves the history. Changes made to this tree since the new campaign '
+        'are lost.\n\nContinue?',
+    '{arbre} : relevé du {date} rétabli (Ctrl+Z pour annuler).':
+        '{arbre}: survey of {date} restored (Ctrl+Z to undo).',
     'Préc. / écart':
         'Prev. / change',
-    'Relevé actuel : {date}.':
-        'Current survey: {date}.',
+    '{arbre} — relevé actuel : {date}.':
+        '{arbre} — current survey: {date}.',
     'Relevé précédent : {date} — Ø sur écorce {d:g} cm (à re-mesurer).':
         'Previous survey: {date} — Ø over bark {d:g} cm (measure again).',
     "Un même arbre de l'ancienne mission est choisi deux fois.":
@@ -147,8 +167,8 @@ TRANSLATIONS = {
         '{arbre}: {n} stem(s) without a match.',
     '{n} arbre(s) : relevé du {date} importé.':
         '{n} tree(s): survey of {date} imported.',
-    '{n} arbre(s) archivé(s). Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
-        '{n} tree(s) archived. Enter the new visit (Ctrl+Z to undo).',
+    '{arbre} archivé. Saisissez la nouvelle visite (Ctrl+Z pour annuler).':
+        '{arbre} archived. Enter the new visit (Ctrl+Z to undo).',
     'à sonder':
         'to probe',
     '⚠ Hauteur de sondage différente ({a:g} cm au lieu de {b:g} cm) : pas de comparaison.':
@@ -210,6 +230,10 @@ TRANSLATIONS = {
         'in progress',
     'non comparable':
         'not comparable',
+    '▲ cavité +{cm:.1f}':
+        '▲ cavity +{cm:.1f}',
+    'non concluant':
+        'inconclusive',
     'non datée':
         'undated',
     'non publié':
@@ -238,12 +262,14 @@ TRANSLATIONS = {
         'to confirm',
     'Valeurs grisées : retapez-les, ou validez avec Entrée ou un clic sur « à confirmer ».':
         'Greyed values: type them again, or validate with Enter or a click on “to confirm”.',
-    'Le relevé actuel sera archivé dans la mission.\n\nTout reste prérempli '
+    "Le relevé actuel de cet arbre sera archivé. Les autres arbres de la "
+    "mission ne changent pas.\n\nTout reste prérempli "
     'pour la nouvelle visite. Les sondages sont marqués « à confirmer » : '
     "ils ne comptent pas dans la comparaison tant qu'ils ne sont pas "
     'retapés ou validés.\nPensez à revoir le diamètre, les diamètres '
     'locaux, la préconisation, le suivi et les photos.\n\nContinuer ?':
-        'The current survey will be archived in the mission.\n\nEverything '
+        'The current survey of this tree will be archived. The other trees '
+        'of the mission do not change.\n\nEverything '
         'stays pre-filled for the new visit. Soundings are marked “to '
         'confirm”: they do not count in the comparison until typed again '
         'or validated.\nRemember to review the diameter, local diameters, '

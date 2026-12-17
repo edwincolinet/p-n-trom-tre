@@ -28,6 +28,7 @@ from comparaison_render import (
 from diagnostic import plaies_recouvertes
 from diagnostic_comparaison import (
     ComparaisonDetail,
+    bois_sain_aff,
     comparaison_par_brin,
     verdict_lignes,
 )
@@ -144,10 +145,14 @@ def _etat(classe: Optional[str], tr: Optional[float]) -> str:
 def _cavite(d: DirectionDelta) -> str:
     if d.progression > EPS_CM:
         return f"▲ progression {d.progression:+.1f} cm"
+    if d.extension_cavite > 0:
+        return f"▲ cavité {d.extension_cavite:+.1f} cm"
     if d.recouverte:
         return "✓ recouverte"
     if d.non_resondee:
         return "non re-sondée"
+    if d.non_concluante:
+        return "non concluant"
     return "="
 
 
@@ -242,14 +247,15 @@ def _page_chiffres(ctx: _Contexte, sous_titre: str, cur_arbre: "Arbre",
     y = _texte(pg, y + 8, PTS_LEGENDE, 13, couleur=COLOR_MUTED) + 16
 
     directions = [d for d in detail.directions
-                  if d.evaluee or d.non_resondee]
+                  if d.evaluee or d.non_resondee or d.non_concluante]
     if directions and not detail.hauteurs_incompatibles:
         y = _titre_section(pg, y, "Par direction")
         y = _tableau(
             pg, y, ("Direction", "Bois sain réf.", "Bois sain actuel",
                     "Croissance", "Cavité"),
             [(f"{d.direction} ({angle_units.fmt(d.grade)})",
-              f"{d.prbs_ref:.1f} cm", f"{d.prbs_cur:.1f} cm",
+              f"{bois_sain_aff(d.prbs_ref, d.borne_ref)} cm",
+              f"{bois_sain_aff(d.prbs_cur, d.borne_cur)} cm",
               f"{d.croissance:+.1f} cm", _cavite(d)) for d in directions],
             (2.4, 1.8, 1.8, 1.6, 3.0), row_h=30) + 20
 
