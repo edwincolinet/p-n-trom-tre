@@ -220,7 +220,7 @@ rejoue le lecteur sur une vraie campagne, hors dépôt).
 ## `import_sondages.py` — de la mesure lue au sondage (pur, étape 2)
 
 - `convertir_profil(segments, rayon_local)` : segments contigus fusionnés ;
-  écorce de tête = écorce (trou non analysé en tête compté écorce + note) ;
+  seule l'analyse compte (Edwin 2026-12-17) : début non analysé = hors de l'arbre (`segments_analyses`), fin non analysée = non mesurée (`profondeur_analysee_cm`), trou au milieu = bloquant (`trous_analyse`) ; écorce de tête = écorce, sinon écorce de l'arbre et dégradation qui la comprend ;
   bois dégradé/cavité dès la surface ⟹ dégradation externe (`comprend_ecorce`
   seulement s'il n'y a pas d'écorce) ; PRBS = la 1re plage saine contiguë
   (paroi totale, profondeur de dégradation externe incluse) ; sain jusqu'au

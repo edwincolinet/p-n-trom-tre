@@ -124,7 +124,9 @@ class ImportTests(unittest.TestCase):
                           for sg in s0.profil],
                          [(0, 2, NATURE_ECORCE, "E"), (2, 14, NATURE_SAIN, "S"),
                           (14, 30, NATURE_DEGRADE, "D")])
-        self.assertEqual(s0.profondeur_forage_cm, 40.0)
+        # Mesure de 40 cm, analyse arrêtée à 30 cm : la suite n'est pas
+        # mesurée (décision Edwin 2026-12-17).
+        self.assertEqual(s0.profondeur_forage_cm, 30.0)
         self.assertIn("12P1", s0.profil_source)
 
 

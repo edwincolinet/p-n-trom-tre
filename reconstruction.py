@@ -158,6 +158,21 @@ def intervalles_par_direction(section: SectionLike
     return out
 
 
+def degradation_reconstituee(section: SectionLike, deg: object) -> bool:
+    """Vrai si une dégradation externe « 1 direction » posée par l'import
+    d'un profil est déjà dessinée par la reconstitution : le tronçon
+    dégradé dès l'écorce y figure, étalé vers les voisins. Les renderers ne
+    dessinent alors pas en plus son secteur (± 12,5 gr), qui se mêlait à
+    l'étalement en escalier (choix Edwin 2026-12-17). Dessin seulement : la
+    dégradation reste comptée dans le diagnostic."""
+    if (not getattr(deg, "direction_unique", False)
+            or getattr(deg, "recouverte", False)):
+        return False
+    g = getattr(deg, "grade_debut", None)
+    return any(s.grade == g and getattr(s, "profil", None)
+               for s in section.sondages)
+
+
 def _apparier(a: List[Intervalle], b: List[Intervalle]
               ) -> List[Tuple[Intervalle, Intervalle]]:
     """Associe les intervalles de deux directions voisines par recouvrement
@@ -185,7 +200,7 @@ def _apparier(a: List[Intervalle], b: List[Intervalle]
     return paires
 
 
-def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle,
+def _secteur_borne(g0: float, g1: float, i0: Intervalle, i1: Intervalle,
              limite: Optional[Callable[[float], float]] = None
              ) -> List[PointPolaire]:
     """Polygone polaire entre g0 et g1, limites interpolées linéairement
@@ -209,11 +224,26 @@ def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle,
 
 
 def _zones(data: Dict[int, List[Intervalle]], regle: str,
-           limite: Optional[Callable[[float], float]] = None
+           limite: Optional[Callable[[float], float]] = None,
+           limite_ecorce: Optional[Callable[[float], float]] = None
            ) -> List[Polygone]:
+    """Polygones reconstitués. Avec `limite_ecorce` (rayon extérieur),
+    seuls les secteurs dont un bout dépasse le bois (`limite`) sont rendus,
+    bornés à l'écorce : la partie de la dégradation qui traverse l'écorce
+    (profil sans tronçon « Écorce », dégradé dès la surface)."""
     grades = sorted(data)
     if len(grades) < 2:
         return []
+    def _secteur(g0: float, g1: float, i0: Intervalle, i1: Intervalle,
+                 lim: Optional[Callable[[float], float]]
+                 ) -> List[PointPolaire]:
+        if limite_ecorce is None or lim is None:
+            return _secteur_borne(g0, g1, i0, i1, lim)
+        if not (i0[1] > lim(g0 % 400.0) + 1e-6
+                or i1[1] > lim(g1 % 400.0) + 1e-6):
+            return []                  # reste dans le bois
+        return _secteur_borne(g0, g1, i0, i1, limite_ecorce)
+
     polys: List[Polygone] = []
     for k, ga in enumerate(grades):
         gb = grades[(k + 1) % len(grades)]
@@ -240,7 +270,7 @@ def _zones(data: Dict[int, List[Intervalle]], regle: str,
                 else:
                     polys.append(_secteur(ga, g1, ia, ib, limite))
     return [p for p in polys
-            if any(r > 1e-9 for _g, r in p)]
+            if p and any(r > 1e-9 for _g, r in p)]
 
 
 def zones_par_categorie(section: SectionLike,
@@ -266,6 +296,23 @@ def zones_alterees(section: SectionLike,
     data = intervalles_par_direction(section)
     return _zones({g: _fusion(d[NATURE_DEGRADE] + d[NATURE_CAVITE])
                    for g, d in data.items()}, regle, section.rayon_a_grade)
+
+
+def zones_dans_ecorce(section: SectionLike,
+                      regle: str = REGLE_DEFAUT
+                      ) -> Dict[str, List[Polygone]]:
+    """Bois dégradé / cavité qui traversent l'écorce : profil sans tronçon
+    « Écorce » dégradé dès la surface (écorce dégradée, décision Edwin
+    2026-12-17). Mêmes secteurs que `zones_par_categorie`, bornés au rayon
+    extérieur ; à dessiner APRÈS l'écorce, sinon elle paraît saine
+    par-dessus la dégradation."""
+    data = intervalles_par_direction(section)
+    ext = getattr(section, "rayon_ext_a_grade", None)
+    if ext is None:
+        return {c: [] for c in (NATURE_DEGRADE, NATURE_CAVITE)}
+    return {c: _zones({g: d[c] for g, d in data.items()}, regle,
+                      section.rayon_a_grade, ext)
+            for c in (NATURE_DEGRADE, NATURE_CAVITE)}
 
 
 def polygones_px(polys: List[List[PointPolaire]], cx: float, cy: float,

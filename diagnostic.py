@@ -1080,6 +1080,11 @@ def profil_render_data(
     out: List[ProfilRenderSegment] = []
     if scale <= 0 or not _detail_profils:
         return out
+    # Parties passées au-delà de la moelle d'abord : elles tombent sur
+    # l'axe du sondage opposé et ne doivent pas masquer SA mesure, qui seule
+    # fait foi dans sa direction (`reconstruction.intervalles_par_direction`)
+    # — sinon la bande montrait du dégradé que la section ne dessine pas.
+    traversees: List[ProfilRenderSegment] = []
     r_ext_of = getattr(section, "rayon_ext_a_grade", None) \
         or section.rayon_a_grade
     for s in section.sondages:
@@ -1096,10 +1101,13 @@ def profil_render_data(
             r1 = max(r_min, r_ext - seg.fin_cm)
             if r0 - r1 <= 1e-9:
                 continue
-            out.append(ProfilRenderSegment(
-                polar_to_xy(cx, cy, scale, r0, g),
-                polar_to_xy(cx, cy, scale, r1, g), seg.nature))
-    return out
+            for a, b, cible in ((r0, max(r1, 0.0), out),
+                                (min(r0, 0.0), r1, traversees)):
+                if a - b > 1e-9:
+                    cible.append(ProfilRenderSegment(
+                        polar_to_xy(cx, cy, scale, a, g),
+                        polar_to_xy(cx, cy, scale, b, g), seg.nature))
+    return traversees + out
 
 
 def sondage_render_data(

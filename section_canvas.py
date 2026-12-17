@@ -76,7 +76,9 @@ from palette import (
 from reconstruction import (
     NON_MESURE,
     a_reconstituer,
+    degradation_reconstituee,
     polygones_px,
+    zones_dans_ecorce,
     zones_par_categorie,
 )
 from ui_fonts import family_body, family_title, font
@@ -538,14 +540,20 @@ class SectionCanvas(tk.Canvas):
         self._draw_bois_sain(brin, cx, cy, R, scale)
         if self.show_cernes:
             self._draw_cernes(brin, cx, cy, R, scale)
-        if detail_profils() and a_reconstituer(brin):
+        reconstitue = detail_profils() and a_reconstituer(brin)
+        if reconstitue:
             self._draw_reconstitution(brin, cx, cy, scale)
         else:
             self._draw_cavite(brin, cx, cy, scale)
         self._draw_ecorce(brin, cx, cy, R, ep, scale)
+        if reconstitue:
+            self._draw_reconstitution_ecorce(brin, cx, cy, scale)
         # Dégradations externes EN DERNIER (cf. CLAUDE.md).
         cal_par_deg = cals(self.arbre, brin) if self.arbre else {}
+        reconstitue = detail_profils() and a_reconstituer(brin)
         for idx, deg in enumerate(brin.degradations_externes):
+            if reconstitue and degradation_reconstituee(brin, deg):
+                continue    # déjà dessinée, étalée, par la reconstitution
             self._draw_degradation_externe_canvas(cx, cy, scale, r_of, ep_spec,
                                                    deg,
                                                    idx=idx,
@@ -816,6 +824,18 @@ class SectionCanvas(tk.Canvas):
             for p, q in hachures(poly, 8):
                 self.create_line(*p, *q, fill=COLOR_NON_MESURE_TRAIT,
                                  width=1)
+
+    def _draw_reconstitution_ecorce(self, brin: "Brin", cx: float,
+                                    cy: float, scale: float) -> None:
+        """Pendant de `pil_render._pil_draw_reconstitution_ecorce` :
+        dégradation qui traverse l'écorce, peinte après elle."""
+        zones = zones_dans_ecorce(brin)
+        for cat, couleur in ((NATURE_DEGRADE, COLOR_ROT),
+                             (NATURE_CAVITE, COLOR_CAVITE)):
+            for poly in polygones_px(zones[cat], cx, cy, scale,
+                                     rotation_grades=brin.rotation_grades):
+                self.create_polygon(*[c for p in poly for c in p],
+                                    fill=couleur, outline="")
 
     def _draw_ecorce(self, brin: "Brin", cx: float, cy: float, R: float,
                      ep: float, scale: float) -> None:

@@ -29,6 +29,8 @@ from import_sondages import (
     problemes_ligne,
     proposer_direction,
     resume_segments,
+    segments_analyses,
+    trous_analyse,
 )
 from model import Arbre, Brin, Chantier, DegradationExterne, Sondage
 
@@ -89,10 +91,16 @@ class ConvertirProfilTests(unittest.TestCase):
         self.assertFalse(p.degradation_comprend_ecorce)
 
     def test_degrade_sans_ecorce(self) -> None:
-        p = convertir_profil(segs((0.02, 16.8, "D"), (16.8, 40, "S")), 30.0)
-        self.assertEqual(p.ecorce_cm, 0.0)
-        self.assertAlmostEqual(p.degradation_externe_cm, 16.8)
+        # Pas de tronçon « Écorce » : écorce inconnue → écorce de l'arbre
+        # (2 cm) ; l'analyse commence à 0,02 cm = surface de l'arbre.
+        p = convertir_profil(segs((0.02, 16.8, "D"), (16.8, 40, "S")), 30.0,
+                             2.0)
+        self.assertEqual(p.ecorce_cm, 2.0)
+        self.assertFalse(p.ecorce_mesuree)
         self.assertTrue(p.degradation_comprend_ecorce)
+        # Profondeur depuis la surface (écorce comprise) : 16,78 cm, soit
+        # 14,78 cm de bois perdu.
+        self.assertAlmostEqual(p.degradation_externe_cm, 16.78)
         self.assertEqual(p.bois_sain_cm, 30.0)   # sain jusqu'au centre
 
     def test_sain_jusqu_au_bout_sans_centre(self) -> None:
@@ -100,10 +108,24 @@ class ConvertirProfilTests(unittest.TestCase):
         self.assertEqual(p.bois_sain_cm, 50.0)
         self.assertTrue(any("Centre non atteint" in n for n in p.notes))
 
-    def test_debut_non_analyse_compte_comme_ecorce(self) -> None:
-        p = convertir_profil(segs((3.02, 33, "S")), 40.0)
-        self.assertEqual(p.ecorce_cm, 3.02)
-        self.assertTrue(p.notes)
+    def test_debut_non_analyse_hors_de_l_arbre(self) -> None:
+        # Décision Edwin 2026-12-17 : ce qui précède la 1re analyse
+        # n'appartient pas à l'arbre — jamais compté comme écorce.
+        p = convertir_profil(segs((3.02, 4, "E"), (4, 33, "S")), 40.0)
+        self.assertAlmostEqual(p.ecorce_cm, 0.98)
+        self.assertTrue(p.ecorce_mesuree)
+        p = convertir_profil(segs((3.02, 33, "S")), 40.0, 1.5)
+        self.assertEqual(p.ecorce_cm, 1.5)
+        self.assertFalse(p.ecorce_mesuree)
+
+    def test_segments_ramenes_a_la_surface_et_trous(self) -> None:
+        s = segments_analyses(segs((0.2, 10, "D"), (10, 39.3, "S")))
+        self.assertEqual([(round(x.debut_cm, 4), round(x.fin_cm, 4))
+                          for x in s], [(0.0, 9.8), (9.8, 39.1)])
+        self.assertEqual(trous_analyse(segs((0, 1, "E"), (1, 10, "S"),
+                                            (12, 30, "D"))), [(10, 12)])
+        self.assertEqual(trous_analyse(segs((0.2, 1, "E"), (1, 10, "S"))),
+                         [])
 
     def test_libelle_inconnu_arrete_la_paroi(self) -> None:
         p = convertir_profil(segs((0, 1, "E"), (1, 10, "S"),
@@ -149,6 +171,11 @@ class ProblemesLigneTests(unittest.TestCase):
         li.direction_saisie = 190.0
         p = problemes_ligne(li, UNITE_DEGRE)
         self.assertTrue(any("200 gr" in x for x in p))
+
+    def test_trou_dans_l_analyse_bloque(self) -> None:
+        li = ligne("12P1", segs((0, 1, "E"), (1, 10, "S"), (12, 20, "D")))
+        p = problemes_ligne(li, UNITE_GRADE)
+        self.assertTrue(any("Trou dans l'analyse" in x for x in p))
 
     def test_hauteur_et_libelle(self) -> None:
         li = ligne("12P1", segs((0, 1, "E"), (1, 9, "?")), hauteur=None)
@@ -252,6 +279,33 @@ class AppliquerTests(unittest.TestCase):
         self.assertEqual((deg.grade_debut, deg.grade_fin, deg.profondeur_cm,
                           deg.comprend_ecorce, deg.direction_unique),
                          (100, 100, 20.0, False, True))
+
+    def test_debut_et_fin_non_analyses(self) -> None:
+        # P2 : analyse de 0,2 à 30 cm sur une mesure de 40 cm, sans tronçon
+        # « Écorce » : surface à 0,2 cm, écorce de l'arbre, forage compté
+        # jusqu'à la fin de l'analyse seulement.
+        ch = Chantier()
+        lignes = [
+            ligne("12P1", segs((0, 2, "E"), (2, 14, "S"), (14, 30, "D")), 0,
+                  130, numero=1),
+            ligne("12P2", segs((0.2, 10.2, "D"), (10.2, 30.2, "S")), 100,
+                  130, numero=2),
+            ligne("12P3", segs((0, 1, "E"), (1, 40, "S")), 200, 130,
+                  numero=3),
+        ]
+        r = appliquer_import(ch, lignes, self._params(), UNITE_GRADE)
+        self.assertEqual(r.nb_sondages, 3)
+        b = ch.arbres[0].brins[0]
+        self.assertEqual(b.epaisseur_ecorce_cm, 1.5)       # médiane 2 et 1
+        self.assertNotIn(100, b.epaisseurs_ecorce_locales)  # pas mesurée
+        s2 = next(s for s in b.sondages if s.grade == 100)
+        self.assertEqual(s2.profil[0].debut_cm, 0.0)
+        self.assertAlmostEqual(s2.profondeur_forage_cm, 30.0)
+        deg = b.degradations_externes[0]
+        self.assertTrue(deg.comprend_ecorce)
+        self.assertAlmostEqual(deg.profondeur_cm, 10.0)
+        self.assertAlmostEqual(deg.profondeur_bois_cm(b.ep_a_grade(100)),
+                               10.0 - b.ep_a_grade(100))
 
     def test_complete_un_arbre_existant(self) -> None:
         ch = Chantier()

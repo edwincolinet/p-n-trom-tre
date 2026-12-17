@@ -42,8 +42,16 @@ toutes les règles vivent ici, testées sans affichage :
 
 **Choix d'implémentation (signalés à Edwin)** :
 
-- Analyse qui ne commence pas à 0 sans segment « Écorce » : la partie non
-  analysée est **comptée comme écorce** (avertissement).
+- **Seule l'analyse compte** (décision Edwin 2026-12-17) : ce qui précède
+  la première analyse n'appartient pas à l'arbre (la surface est au début
+  de l'analyse, `segments_analyses`) ; ce qui suit la dernière n'est pas
+  mesuré (`profondeur_analysee_cm`, et non la longueur de la mesure) ; un
+  trou au milieu de l'analyse **bloque** l'import.
+- Pas de tronçon « Écorce » en tête : épaisseur d'écorce **inconnue** dans
+  cette direction → écorce de l'arbre (médiane des écorces mesurées,
+  interpolée entre directions mesurées) ; une dégradation dès la surface
+  **comprend** alors l'écorce (décision Edwin 2026-12-17 : les 0,2 cm d'un
+  début non analysé ne sont pas une écorce).
 - Bois sain jusqu'au bout du forage sans atteindre le centre : aucune
   altération détectée → PRBS = rayon local, avec un avertissement dans le
   commentaire (« centre non atteint »).
@@ -175,7 +183,41 @@ class LigneImport:
 
     @property
     def segments(self) -> List[Segment]:
-        return self.triee.mesure.segments
+        """Tronçons analysés, profondeurs comptées depuis la surface de
+        l'arbre (= début de la première analyse)."""
+        return segments_analyses(self.triee.mesure.segments)
+
+    @property
+    def profondeur_analysee_cm(self) -> float:
+        """Profondeur réellement interprétée par le technicien, depuis la
+        surface de l'arbre : au-delà, rien n'est mesuré."""
+        return max((sg.fin_cm for sg in self.segments), default=0.0)
+
+
+def segments_analyses(segments: Sequence[Segment]) -> List[Segment]:
+    """Ramène les tronçons à la surface de l'arbre : ce qui précède la
+    première analyse n'appartient pas à l'arbre (décision Edwin
+    2026-12-17), le début de l'analyse devient la profondeur 0."""
+    segs = sorted(segments, key=lambda x: (x.debut_cm, x.fin_cm))
+    if not segs or segs[0].debut_cm <= 0:
+        return list(segs)
+    d0 = segs[0].debut_cm
+    return [Segment(sg.debut_cm - d0, sg.fin_cm - d0, sg.nature, sg.libelle)
+            for sg in segs]
+
+
+def trous_analyse(segments: Sequence[Segment]
+                  ) -> List[Tuple[float, float]]:
+    """Intervalles non analysés ENTRE deux tronçons (cm le long du
+    forage). Un trou au milieu de l'analyse n'est pas normal : il bloque
+    l'import (décision Edwin 2026-12-17)."""
+    out: List[Tuple[float, float]] = []
+    fin = None
+    for sg in sorted(segments, key=lambda x: (x.debut_cm, x.fin_cm)):
+        if fin is not None and sg.debut_cm > fin + _JOINT_CM:
+            out.append((fin, sg.debut_cm))
+        fin = sg.fin_cm if fin is None else max(fin, sg.fin_cm)
+    return out
 
 
 def proposer_direction(valeur: Optional[float], unite: Optional[str]
@@ -208,11 +250,16 @@ def resume_segments(segments: Sequence[Segment]) -> str:
 @dataclass
 class ProfilConverti:
     """Ce qu'un profil devient dans le modèle actuel (une direction)."""
-    ecorce_cm: float                 # épaisseur d'écorce locale
+    ecorce_cm: float                 # épaisseur d'écorce de la direction
     bois_sain_cm: float              # PRBS stockée (paroi totale)
-    degradation_externe_cm: float    # 0 = aucune
+    # Profondeur de la dégradation externe à enregistrer (0 = aucune),
+    # depuis la surface d'où elle part (`degradation_comprend_ecorce`).
+    degradation_externe_cm: float
     degradation_comprend_ecorce: bool
     notes: List[str] = field(default_factory=list)
+    # Faux : pas de tronçon « Écorce » en tête, `ecorce_cm` est l'écorce de
+    # l'arbre passée en défaut (jamais retenue comme mesure locale).
+    ecorce_mesuree: bool = True
 
 
 def _fusionner(segments: Sequence[Segment]) -> List[Segment]:
@@ -230,30 +277,35 @@ def _fusionner(segments: Sequence[Segment]) -> List[Segment]:
 
 
 def convertir_profil(segments: Sequence[Segment],
-                     rayon_local_cm: float) -> ProfilConverti:
+                     rayon_local_cm: float,
+                     ecorce_defaut_cm: float = 0.0) -> ProfilConverti:
     """Convertit l'analyse d'une mesure (le long du forage, depuis la
     surface) en écorce locale + PRBS + éventuelle dégradation externe.
+
+    Ce qui précède la première analyse n'appartient pas à l'arbre
+    (`segments_analyses`). Sans tronçon « Écorce » en tête, l'écorce de
+    cette direction est inconnue : `ecorce_defaut_cm` (écorce de l'arbre)
+    est retenue et une dégradation dès la surface comprend l'écorce.
 
     Suppose les libellés reconnus (`NON_RECONNU` est bloquant en amont) ;
     un segment non reconnu arrête la paroi saine par prudence.
     """
-    segs = _fusionner(segments)
+    segs = _fusionner(segments_analyses(segments))
     notes: List[str] = []
     if not segs:
-        return ProfilConverti(0.0, 0.0, 0.0, True, ["Aucune analyse"])
+        return ProfilConverti(0.0, 0.0, 0.0, True, ["Aucune analyse"],
+                              ecorce_mesuree=False)
 
-    # 1. Écorce : segments « écorce » en tête ; sinon, la partie non
-    #    analysée au début du forage est comptée comme écorce.
+    # 1. Écorce : segment « écorce » en tête, sinon écorce de l'arbre.
     i = 0
-    ecorce = 0.0
-    if segs[0].nature == ECORCE:
+    a_segment_ecorce = segs[0].nature == ECORCE
+    if a_segment_ecorce:
         ecorce = segs[0].fin_cm
         i = 1
-    elif segs[0].debut_cm > _JOINT_CM:
-        ecorce = segs[0].debut_cm
-        notes.append(f"Début du forage non analysé ({ecorce:.2f} cm) "
-                     "compté comme écorce")
-    a_segment_ecorce = segs[0].nature == ECORCE
+    else:
+        ecorce = max(0.0, ecorce_defaut_cm)
+        notes.append(f"Pas de tronçon « Écorce » : écorce de l'arbre "
+                     f"retenue ({ecorce:.2f} cm)")
     bois = [(max(0.0, s.debut_cm - ecorce), max(0.0, s.fin_cm - ecorce),
              s.nature) for s in segs[i:]]
     R = max(0.0, rayon_local_cm)
@@ -268,7 +320,7 @@ def convertir_profil(segments: Sequence[Segment],
         j += 1
     if j > 0:
         deg_ext = min(pos, R) if R > 0 else pos
-        notes.append(f"Dégradé dès l'écorce sur {deg_ext:.2f} cm : "
+        notes.append(f"Dégradé dès l'écorce sur {deg_ext:.2f} cm de bois : "
                      "dégradation externe créée")
 
     # 3. Paroi saine contiguë qui suit.
@@ -293,12 +345,17 @@ def convertir_profil(segments: Sequence[Segment],
         paroi = sain_fin
     if R > 0:
         paroi = min(paroi, R)
+    # Sans écorce mesurée, la dégradation part de la surface de l'arbre :
+    # sa profondeur se compte depuis l'écorce, qu'elle comprend.
+    comprend = not a_segment_ecorce
+    prof_deg = deg_ext + ecorce if (comprend and deg_ext > 0) else deg_ext
     return ProfilConverti(
         ecorce_cm=round(ecorce, 4),
         bois_sain_cm=round(paroi, 4),
-        degradation_externe_cm=round(deg_ext, 4),
-        degradation_comprend_ecorce=not a_segment_ecorce and ecorce <= 0,
-        notes=notes)
+        degradation_externe_cm=round(prof_deg, 4),
+        degradation_comprend_ecorce=comprend,
+        notes=notes,
+        ecorce_mesuree=a_segment_ecorce)
 
 
 # ----------------------------------------------------------------------
@@ -317,6 +374,9 @@ def problemes_ligne(ligne: LigneImport, unite: Optional[str]) -> List[str]:
         out.append("Sondage de référence (REF) : à décocher")
     if not ligne.segments:
         out.append("Aucune analyse saisie dans PD-Tools Pro")
+    for a, b in trous_analyse(ligne.triee.mesure.segments):
+        out.append(f"Trou dans l'analyse entre {a:.2f} et {b:.2f} cm : "
+                   "à compléter dans PD-Tools Pro")
     if ligne.triee.mesure.libelles_non_reconnus:
         libs = ", ".join(f"« {x} »"
                          for x in ligne.triee.mesure.libelles_non_reconnus)
@@ -406,8 +466,9 @@ def problemes_arbre(numero: str, lignes: Sequence[LigneImport],
             if li.grade is None:
                 continue
             d_li = li.diametre_sur_ecorce_cm or d
-            ep = convertir_profil(li.segments, d_li / 2.0).ecorce_cm
-            if d_li - 2.0 * ep <= 0:
+            p_li = convertir_profil(li.segments, d_li / 2.0)
+            ep = p_li.ecorce_cm
+            if p_li.ecorce_mesuree and d_li - 2.0 * ep <= 0:
                 bloq.append(f"{li.nom} : diamètre trop petit pour "
                             f"l'écorce mesurée ({ep:.2f} cm)")
     hauteurs: List[Optional[float]] = [li.hauteur_cm for li in lignes]
@@ -497,6 +558,14 @@ def _commentaire(li: LigneImport, profil: ProfilConverti) -> str:
     lignes = [f"Import PD-Tools Pro {li.nom} (mesure {m.numero_mesure}, "
               f"{_date_txt(li)}, forage {m.profondeur_cm:.2f} cm)",
               "Profil : " + resume_segments(m.segments)]
+    if m.segments and m.segments[0].debut_cm > _JOINT_CM:
+        lignes.append(f"Analyse commençant à {m.segments[0].debut_cm:.2f} cm"
+                      " : la surface de l'arbre est prise à ce point")
+    fin = li.profondeur_analysee_cm
+    if m.profondeur_cm - (m.segments[0].debut_cm if m.segments else 0.0) \
+            > fin + _JOINT_CM:
+        lignes.append(f"Analyse arrêtée à {fin:.2f} cm de la surface : "
+                      "la suite du forage n'est pas mesurée")
     lignes.extend(profil.notes)
     return "\n".join(lignes)
 
@@ -506,7 +575,7 @@ def profil_du_sondage(li: LigneImport) -> List[SegmentProfil]:
     conservés dans le sondage pour le dessin et le diagnostic à venir)."""
     return [SegmentProfil(debut_cm=sg.debut_cm, fin_cm=sg.fin_cm,
                           nature=sg.nature, libelle=sg.libelle)
-            for sg in li.triee.mesure.segments]
+            for sg in li.segments]
 
 
 def _source(li: LigneImport) -> str:
@@ -519,11 +588,16 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
                   params: ParametresArbre, rapport: RapportImport) -> None:
     brin: Brin = arbre.brins[0]
     d_sur = float(params.diametre_sur_ecorce_cm or 0.0)
-    # 1er passage : l'écorce ne dépend pas du rayon.
-    ecorces = {id(li): convertir_profil(li.segments, 0.0).ecorce_cm
-               for li in lignes}
+    # 1er passage : l'écorce ne dépend pas du rayon. Seules les écorces
+    # MESURÉES (tronçon « Écorce » en tête) comptent.
+    ecorces: Dict[int, float] = {}
+    for li in lignes:
+        p0 = convertir_profil(li.segments, 0.0)
+        if p0.ecorce_mesuree:
+            ecorces[id(li)] = p0.ecorce_cm
     # Écorce générale = médiane des écorces mesurées (rayon du bois
-    # général) ; chaque direction importée garde son écorce locale exacte.
+    # général) ; chaque direction mesurée garde son écorce locale exacte,
+    # les autres suivent l'écorce de l'arbre (`Brin.ep_a_grade`).
     ep_gen = _mediane(list(ecorces.values()))
     brin.epaisseur_ecorce_cm = round(ep_gen, 4)
     sous = round(d_sur - 2.0 * ep_gen, 6)
@@ -538,12 +612,17 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
     ok, h, _msg = controler_hauteurs(hauteurs)
     if ok and h is not None:
         arbre.hauteur_sondage_cm = h
-    # Tous les Ø locaux d'abord : un Ø vaut sur tout l'axe (direction
+    # Écorces d'abord : une direction sans écorce mesurée lit celle de
+    # l'arbre, interpolée entre TOUTES les directions mesurées.
+    for li in lignes:
+        assert li.grade is not None
+        if id(li) in ecorces:
+            brin.set_epaisseur_locale(li.grade, ecorces[id(li)])
+    # Puis tous les Ø locaux : un Ø vaut sur tout l'axe (direction
     # opposée comprise), le rayon local d'un sondage ne doit plus bouger
     # une fois sa PRBS convertie.
     for li in lignes:
         assert li.grade is not None
-        brin.set_epaisseur_locale(li.grade, ecorces[id(li)])
         if li.diametre_sur_ecorce_cm and li.diametre_sur_ecorce_cm > 0:
             # Ø mesuré dans l'axe de CE sondage = Ø local de sa direction
             # (déduit de l'écorce locale, jamais de la PRBS).
@@ -555,14 +634,14 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
         brin.sondages = [s for s in brin.sondages if s.grade != g]
         r_loc = brin.rayon_a_grade(g)
         # 2e passage, au rayon local du bois de cette direction.
-        profil = convertir_profil(li.segments, r_loc)
+        profil = convertir_profil(li.segments, r_loc, brin.ep_a_grade(g))
         sain = min(profil.bois_sain_cm, r_loc)
         brin.sondages.append(Sondage(
             grade=g, bois_sain_cm=sain,
             bois_altere_cm=max(0.0, r_loc - sain),
             commentaire=_commentaire(li, profil),
             profil=profil_du_sondage(li),
-            profondeur_forage_cm=li.triee.mesure.profondeur_cm,
+            profondeur_forage_cm=li.profondeur_analysee_cm,
             profil_source=_source(li)))
         rapport.nb_sondages += 1
         if profil.degradation_externe_cm > 0:

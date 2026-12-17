@@ -79,7 +79,9 @@ from palette import (
 from reconstruction import (
     NON_MESURE,
     a_reconstituer,
+    degradation_reconstituee,
     polygones_px,
+    zones_dans_ecorce,
     zones_par_categorie,
 )
 
@@ -364,11 +366,14 @@ def _pil_draw_brin(d: "ImageDraw.ImageDraw", f: FontFn, brin: "Brin",
     _pil_draw_bois_sain(d, brin, cx, cy, R, scale)
     if show_cernes:
         _pil_draw_cernes(d, brin, cx, cy, R, scale)
-    if detail_profils() and a_reconstituer(brin):
+    reconstitue = detail_profils() and a_reconstituer(brin)
+    if reconstitue:
         _pil_draw_reconstitution(d, brin, cx, cy, scale)
     else:
         _pil_draw_cavite(d, brin, cx, cy, scale)
     _pil_draw_ecorce(d, brin, cx, cy, R, ep, R_ext, scale)
+    if reconstitue:
+        _pil_draw_reconstitution_ecorce(d, brin, cx, cy, scale)
     # Dégradations EN DERNIER des couches de surface (cf. CLAUDE.md).
     _pil_draw_degradations(d, brin, cx, cy, ep, scale, cals)
     _pil_draw_ticks(d, cx, cy, r_ext_of, scale)
@@ -679,6 +684,20 @@ def _pil_draw_reconstitution(d: "ImageDraw.ImageDraw", brin: "Brin",
                    width=HACHURE_TRAIT_PX)
 
 
+def _pil_draw_reconstitution_ecorce(d: "ImageDraw.ImageDraw", brin: "Brin",
+                                    cx: float, cy: float,
+                                    scale: float) -> None:
+    """Dégradation reconstituée qui traverse l'écorce (profil sans tronçon
+    « Écorce », dégradé dès la surface), peinte APRÈS l'écorce : sinon
+    l'écorce paraît saine par-dessus (retour Edwin 2026-12-17)."""
+    zones = zones_dans_ecorce(brin)
+    for cat, couleur in ((NATURE_DEGRADE, COLOR_ROT),
+                         (NATURE_CAVITE, COLOR_CAVITE)):
+        for poly in polygones_px(zones[cat], cx, cy, scale,
+                                 rotation_grades=brin.rotation_grades):
+            d.polygon(poly, fill=couleur, outline=None)
+
+
 def _pil_draw_ecorce(d: "ImageDraw.ImageDraw", brin: "Brin",
                      cx: float, cy: float,
                      R: float, ep: float, R_ext: float,
@@ -728,7 +747,10 @@ def _pil_draw_degradations(d: "ImageDraw.ImageDraw", brin: "Brin",
                            cals: "Optional[Mapping[int, float]]" = None
                            ) -> None:
     # Le bord externe du polygone suit la surface réelle (rayon local + ep).
+    reconstitue = detail_profils() and a_reconstituer(brin)
     for i, deg in enumerate(brin.degradations_externes):
+        if reconstitue and degradation_reconstituee(brin, deg):
+            continue    # déjà dessinée, étalée, par la reconstitution
         pts_arc = degradation_externe_outline(deg,
                                                brin.rayon_a_grade,
                                                _ep_spec(brin, ep),
