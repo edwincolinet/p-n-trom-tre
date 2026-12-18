@@ -103,7 +103,6 @@ class Sondage:
     bois_altere_cm: float = 0.0
     compartimentation: str = "non renseignée"
     commentaire: str = ""
-    incertain: bool = False   # sondage douteux (angle, pression, accès)
     # Valeur reprise du relevé précédent, pas encore re-mesurée : elle ne
     # compte pas comme mesure dans la comparaison (cf. `evolution`).
     a_confirmer: bool = False
