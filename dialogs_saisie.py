@@ -85,7 +85,6 @@ def edit_sondage(parent: tk.Misc, arbre: Optional[Section],
     v_alt = tk.StringVar(value=f"{sondage.bois_altere_cm:g}")
     v_comp = tk.StringVar(value=compart_label(sondage.compartimentation))
     v_com = tk.StringVar(value=sondage.commentaire)
-    v_inc = tk.BooleanVar(value=sondage.incertain)
     result = {"ok": False}
     syncing: List[bool] = [False]
 
@@ -170,10 +169,6 @@ def edit_sondage(parent: tk.Misc, arbre: Optional[Section],
               ).grid(row=5, column=0, sticky="w", padx=10, pady=6)
     ttk.Entry(dlg, textvariable=v_com, width=28
               ).grid(row=5, column=1, sticky="we", padx=10, pady=6)
-    ttk.Checkbutton(dlg, text=_("Sondage incertain (mesure douteuse)"),
-                    variable=v_inc, style="Panel.TCheckbutton"
-                    ).grid(row=6, column=0, columnspan=2,
-                           sticky="w", padx=10, pady=(0, 4))
 
     def ok() -> None:
         try:
@@ -211,7 +206,6 @@ def edit_sondage(parent: tk.Misc, arbre: Optional[Section],
             sondage.bois_altere_cm = alt
             sondage.compartimentation = compart_from_label(v_comp.get())
             sondage.commentaire = v_com.get()
-            sondage.incertain = v_inc.get()
             result["ok"] = True
             dlg.destroy()
         except ValueError as e:

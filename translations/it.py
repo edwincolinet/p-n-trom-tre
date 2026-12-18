@@ -636,24 +636,6 @@ TRANSLATIONS = {
         "(un tronco non è mai perfettamente cilindrico). Lasciare vuoto "
         "per usare il diametro generale della scheda Identificazione.",
 
-    "Sondage incertain (angle de mèche, pression, accès difficile…). "
-    "Reste compté dans le diagnostic, mais préfixé « ~ » dans les "
-    "exports (PDF, XLSX, CSV) pour signaler la mesure comme moins "
-    "fiable.":
-        "Sondaggio incerto (angolo di sonda, pressione, accesso "
-        "difficile…). Resta conteggiato nella diagnosi, ma preceduto da "
-        "« ~ » negli export (PDF, XLSX, CSV) per segnalare la misura come "
-        "meno affidabile.",
-
-    "Case « Douteux (~) » : marque un sondage incertain (angle de "
-    "mèche, pression, accès difficile…). La valeur reste comptée "
-    "dans le diagnostic, mais est préfixée « ~ » dans les exports "
-    "(PDF, XLSX, CSV) pour signaler la mesure comme moins fiable.":
-        "Casella « Incerto (~) »: segna un sondaggio come incerto (angolo "
-        "di sonda, pressione, accesso difficile…). Il valore resta "
-        "conteggiato nella diagnosi, ma è preceduto da « ~ » negli "
-        "export (PDF, XLSX, CSV) per segnalarlo.",
-
     "Double-cliquez pour le détail (commentaire, grade)":
         "Doppio clic per i dettagli (commento, grado)",
 
@@ -823,8 +805,6 @@ TRANSLATIONS = {
     'Export PDF annulé — aucun fichier écrit.': 'Esportazione PDF annullata — nessun file scritto.',
     "Le fichier a été déplacé ou supprimé.": "Il file è stato spostato o eliminato.",
 
-    "Douteux (~)":                        "Incerto (~)",
-    "Sondage incertain (mesure douteuse)": "Sondaggio incerto (misura dubbia)",
 
     "Enregistrer comme modèle…":          "Salva come modello…",
     "Nouvelle mission depuis un modèle…": "Nuovo progetto da modello…",

@@ -114,7 +114,7 @@ class SondagesPane(ttk.Frame):
         self._ep_undo_snap: Optional[dict] = None
         self._ep_focus_in_value = ""
         # Par grade : {"sain","alt","comp","com","diam": StringVar ;
-        # "entry","combo","com_entry","diam_entry","alt_lbl","inc","chk_inc"}.
+        # "entry","combo","com_entry","diam_entry","alt_lbl"}.
         self._rows: Dict[int, Dict[str, Any]] = {}
         self._entries_order: list[ttk.Entry] = []
         self._com_entries_order: list[ttk.Entry] = []
@@ -222,24 +222,11 @@ class SondagesPane(ttk.Frame):
         grid.pack(fill="both", expand=True)
         self._grid = grid
 
-        # Colonne 7 (« Douteux (~) ») : en-tête en toutes lettres plutôt que
-        # le seul « ~ » (repéré comme trop cryptique à l'usage — rien
-        # n'indique à qui ne connaît pas déjà la fonctionnalité qu'une case
-        # à cocher se cache derrière un tiret). Le symbole reste affiché
-        # entre parenthèses pour le lien visuel avec le préfixe « ~ » que
-        # portent les exports (PDF/XLSX/CSV) pour une mesure incertaine.
-        _COL_INCERTAIN = 9
         heads = [_("Direction"), angle_head(), _("Ø sur écorce (cm)"),
                  _("Ép. écorce (cm)"),
                  _("Bois sain (cm)"), _("Altéré (cm)"), _("Préc. / écart"),
                  _("Compart."),
-                 _("Commentaire"), _("Douteux (~)")]
-        # Réutilisée par la case à cocher de chaque ligne (§ ci-dessous).
-        _tip_incertain = _(
-            "Sondage incertain (angle de mèche, pression, accès difficile…). "
-            "Reste compté dans le diagnostic, mais préfixé « ~ » dans les "
-            "exports (PDF, XLSX, CSV) pour signaler la mesure comme moins "
-            "fiable.")
+                 _("Commentaire")]
         self._lbls_gr: Dict[int, ttk.Label] = {}
         for c, h in enumerate(heads):
             lbl_head = ttk.Label(grid, text=h, style="Panel.TLabel",
@@ -254,8 +241,6 @@ class SondagesPane(ttk.Frame):
                     "cavité : ▲ elle a grandi, = inchangée, ≈ elle semble "
                     "avoir reculé — impossible, donc écart de mesure, compté "
                     "comme inchangé."))
-            if c == _COL_INCERTAIN:
-                Tooltip(lbl_head, _tip_incertain)
             if c == 2:
                 Tooltip(lbl_head, _(
                     "Diamètre mesuré au ruban SUR l'écorce, à cette "
@@ -317,23 +302,9 @@ class SondagesPane(ttk.Frame):
                             state="disabled")
             com.grid(row=r, column=8, sticky="we", padx=6, pady=1)
 
-            var_inc = tk.BooleanVar(value=False)
-            # `textvariable` (et non `variable` seul) affichait la valeur du
-            # BooleanVar comme LIBELLÉ de la case (« 0 »/« 1 » visible à
-            # côté du carré) — la case avait donc l'air d'une étiquette
-            # figée plutôt que d'un contrôle cliquable. Seul `variable`
-            # pilote l'état coché/décoché ; pas de texte affiché.
-            chk_inc = ttk.Checkbutton(grid, variable=var_inc,
-                                      style="Panel.TCheckbutton")
-            chk_inc.grid(row=r, column=9, sticky="w", padx=2, pady=1)
-            chk_inc.configure(state="disabled")
-            Tooltip(chk_inc, _tip_incertain)
-            var_inc.trace_add("write", lambda *a, gr=g: self._on_incertain_changed(gr))
-
             self._rows[g] = {"sain": var_sain, "alt": var_alt,
                              "comp": var_comp, "entry": ent, "combo": cmb,
-                             "alt_lbl": lbl_alt, "inc": var_inc,
-                             "chk_inc": chk_inc, "com": var_com,
+                             "alt_lbl": lbl_alt, "com": var_com,
                              "com_entry": com, "diam": var_diam,
                              "diam_entry": ent_diam, "ep": var_ep,
                              "ep_entry": ent_ep, "prec": lbl_prec}
@@ -422,10 +393,6 @@ class SondagesPane(ttk.Frame):
             _("Ép. écorce : épaisseur d'écorce propre à cette direction "
               "(vide = épaisseur générale). La modifier conserve le Ø sur "
               "écorce mesuré : c'est le bois sous l'écorce qui est recalculé."),
-            _("Case « Douteux (~) » : marque un sondage incertain (angle de "
-              "mèche, pression, accès difficile…). La valeur reste comptée "
-              "dans le diagnostic, mais est préfixée « ~ » dans les exports "
-              "(PDF, XLSX, CSV) pour signaler la mesure comme moins fiable."),
             wraplength=420,
         )
         self._aide.pack(anchor="w", pady=(8, 0))
@@ -518,8 +485,6 @@ class SondagesPane(ttk.Frame):
                     row["combo"].configure(state="disabled")
                     row["com"].set("")
                     row["com_entry"].configure(state="disabled")
-                    row["inc"].set(False)
-                    row["chk_inc"].configure(state="disabled")
                 else:
                     row["sain"].set(f"{s.bois_sain_cm:g}")
                     row["alt"].set(f"{s.bois_altere_cm:g}" if R > 0 else "—")
@@ -530,8 +495,6 @@ class SondagesPane(ttk.Frame):
                     row["combo"].configure(state="readonly")
                     row["com"].set(s.commentaire)
                     row["com_entry"].configure(state="normal")
-                    row["inc"].set(s.incertain)
-                    row["chk_inc"].configure(state="normal")
         finally:
             self._suspend = False
         self.refresh_precedent()
@@ -691,8 +654,6 @@ class SondagesPane(ttk.Frame):
             row["combo"].configure(state="readonly")
         if str(row["com_entry"].cget("state")) == "disabled":
             row["com_entry"].configure(state="normal")
-        if str(row["chk_inc"].cget("state")) == "disabled":
-            row["chk_inc"].configure(state="normal")
         self._host.on_sondages_changed()
 
     def confirmer(self, g: int) -> None:
@@ -740,8 +701,6 @@ class SondagesPane(ttk.Frame):
                 row["combo"].configure(state="disabled")
                 row["com"].set("")
                 row["com_entry"].configure(state="disabled")
-                row["inc"].set(False)
-                row["chk_inc"].configure(state="disabled")
                 self._host.on_sondages_changed()
                 if self._undo_snap is not None:
                     self._host.push_undo_snapshot(self._undo_snap)
@@ -787,23 +746,6 @@ class SondagesPane(ttk.Frame):
         if capped_to is not None:
             self._host.set_status(
                 _("Bois sain limité au rayon ({r:g} cm) : la PRBS ne peut pas dépasser le rayon.").format(r=capped_to))
-
-    def _on_incertain_changed(self, g: int) -> None:
-        """Toggle du flag 'sondage incertain' sur la checkbox de la ligne."""
-        if self._suspend:
-            return
-        b = self._host._current_brin()
-        if not b:
-            return
-        s = self._find_sondage(b, g)
-        if s is None:
-            return
-        new_val = bool(self._rows[g]["inc"].get())
-        if new_val == s.incertain:
-            return
-        self._host.push_undo()
-        s.incertain = new_val
-        self._host.on_sondages_changed()
 
     def _on_comp_changed(self, g: int) -> None:
         b = self._host._current_brin()

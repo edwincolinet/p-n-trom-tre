@@ -231,7 +231,6 @@ def _brin_table_rows(section: Any, R: float, port: str, label: str,
             "classe": (_DIAG_NON_CONCLUANT if nc
                        else classer_prbs(ratio, port)),
             "commentaire": s.commentaire,
-            "incertain": getattr(s, "incertain", False),
         })
     return rows
 
@@ -479,10 +478,7 @@ def _fill_prbs_sheet(ws: Any, arbre: ArbreLike, chantier: ChantierLike,
             ws.cell(row=row, column=k + 1).border = BORDER
         row += 1
     for row_idx, r in enumerate(rows_data):
-        # Préfixe "~" si sondage incertain
         _id = r["sondage_id"]
-        if r.get("incertain"):
-            _id = f"~{_id}"
         values = [
             _id,
             WIND_LABELS.get(r["grade"], ""),
@@ -657,8 +653,6 @@ def prbs_sheet(arbre: ArbreLike, chantier: ChantierLike,
                           span=last)])
     for k, r in enumerate(data):
         ident = r["sondage_id"]
-        if r.get("incertain"):
-            ident = f"~{ident}"
         classe_hex = couleur_classe.get(r["classe"], "CCCCCC").lstrip("#")
         glyph, glyph_hex = _compart_visual(r["compartimentation"])
         alt = "F4F2EC" if k % 2 == 1 else None

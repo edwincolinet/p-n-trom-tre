@@ -642,9 +642,8 @@ def _draw_tableau_prbs(pdf: FPDF, pg: _Page, arbre: "Arbre",
                     pg.rect(cols_x[0], y, cols_x[-1], y + row_h, COLOR_BG)
                 k += 1
                 prbs_txt = f"{prbs_adj:g}"
-                _pfx = "~" if getattr(s, "incertain", False) else ""
-                num_txt = (_pfx + (f"{b.label}{s.numero}" if multi_brins and b.label
-                           else str(s.numero)))
+                num_txt = (f"{b.label}{s.numero}" if multi_brins and b.label
+                           else str(s.numero))
                 # Colonne Compart. = glyphe coloré ✓/✗/– (source unique).
                 vals = [num_txt, direction, prbs_txt,
                         ("—" if classe == CLASSE_NON_CONCLUANT
