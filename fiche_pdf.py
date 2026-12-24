@@ -61,6 +61,7 @@ from diagnostic import (
     degradation_externe_par_grade,
     genet_diagnostic,
     plaies_recouvertes,
+    ratio_tR_par_grade,
     repartition_classes,
     repartition_classes_brin,
     sondage_non_concluant,
@@ -610,10 +611,12 @@ def _draw_tableau_prbs(pdf: FPDF, pg: _Page, arbre: "Arbre",
         y = int(_draw_table_head(y))
         k = 0
         for b in arbre.brins:
-            R_b = b.rayon_tronc_cm
-            if R_b <= 0:
+            if b.rayon_tronc_cm <= 0:
                 continue
             deg_ext_par_grade = degradation_externe_par_grade(b)
+            # t/R au rayon LOCAL : même source que les exports tableur et
+            # le t/R minimal.
+            ratios = ratio_tR_par_grade(b)
             for s in b.sondages:
                 if y + row_h > table_y_limit:
                     _draw_footer(pg, arbre, chantier, cabinet_name, margin)
@@ -631,7 +634,7 @@ def _draw_tableau_prbs(pdf: FPDF, pg: _Page, arbre: "Arbre",
                 idx_g = GRADES.index(s.grade) if s.grade in GRADES else 0
                 deg_ext = deg_ext_par_grade[idx_g]
                 prbs_adj = max(0.0, s.prbs_cm - deg_ext)
-                ratio = prbs_adj / R_b
+                ratio = ratios[idx_g]
                 if sondage_non_concluant(b, s, arbre.port_arbre):
                     classe = CLASSE_NON_CONCLUANT
                     col_c = COLOR_NON_CONCLUANT
