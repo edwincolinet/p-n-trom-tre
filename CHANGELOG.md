@@ -3,6 +3,14 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## Non publié
+
+- **Case « Douteux (~) » retirée** de l'onglet Sondages et de la fenêtre
+  d'édition d'un sondage : simple marquage, sans effet sur le t/R, la classe
+  ni le dessin. Les exports (PDF, XLSX, HTML, CSV) ne préfixent plus le n° de
+  sondage d'un « ~ ». Les missions existantes s'ouvrent normalement (la clé
+  `incertain` du JSON est ignorée) ; le marquage déjà saisi est perdu.
+
 ## 4.3.0 — 2026-12-17 (courbes importées : évolution, dessin près de l'écorce, seule l'analyse compte)
 
 ### Évolution (ré-inspection)
