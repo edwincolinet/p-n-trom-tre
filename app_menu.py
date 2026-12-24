@@ -54,6 +54,7 @@ class AppLike(Protocol):
     def action_annuler_campagne(self) -> None: ...
     def action_importer_releve(self) -> None: ...
     def action_import_rgp(self) -> None: ...
+    def action_recalculer_bois_sain(self) -> None: ...
 
     # Exports — menu dédié, une entrée par TYPE d'export ; portée et format
     # sont choisis dans un dialogue (cf. `export_registry`,
@@ -137,6 +138,8 @@ def build_menu(app: AppLike) -> None:
                   command=app.action_open_demo)
     f.add_command(label=_("Importer des sondages (.rgp)…"),
                   command=app.action_import_rgp)
+    f.add_command(label=_("Recalculer les sondages importés…"),
+                  command=app.action_recalculer_bois_sain)
     _section(f, _("Modèles"))
     f.add_command(label=_("Nouvelle mission depuis un modèle…"),
                   command=app.action_new_from_template)

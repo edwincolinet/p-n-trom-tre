@@ -28,11 +28,20 @@ from import_sondages import (
     problemes_arbre,
     problemes_ligne,
     proposer_direction,
+    recalculer_bois_sain,
     resume_segments,
     segments_analyses,
     trous_analyse,
 )
-from model import Arbre, Brin, Chantier, DegradationExterne, Sondage
+from model import (
+    Arbre,
+    Brin,
+    Chantier,
+    DegradationExterne,
+    Releve,
+    SegmentProfil,
+    Sondage,
+)
 
 _NATURE = {"E": ECORCE, "S": SAIN, "D": DEGRADE, "C": CAVITE,
            "?": NON_RECONNU}
@@ -69,11 +78,41 @@ class ConvertirProfilTests(unittest.TestCase):
         self.assertEqual((p.ecorce_cm, p.bois_sain_cm,
                           p.degradation_externe_cm), (1.5, 12.0, 0.0))
 
-    def test_alternance_paroi_externe_seule(self) -> None:
+    def test_alternance_tout_le_bois_sain(self) -> None:
         p = convertir_profil(segs((0, 1.4, "E"), (1.4, 26, "S"),
                                   (26, 28.5, "D"), (28.5, 40, "S")), 40.0)
-        self.assertAlmostEqual(p.bois_sain_cm, 24.6)
-        self.assertTrue(any("Îlots" in n for n in p.notes))
+        self.assertAlmostEqual(p.bois_sain_cm, 24.6 + 11.5)
+        self.assertTrue(any("additionné" in n for n in p.notes))
+
+    def test_petit_defaut_pres_de_l_ecorce(self) -> None:
+        # Arbre 343, sondage 2 : 1,37 cm de dégradé à 2,7 cm de l'écorce.
+        p = convertir_profil(segs((0, 3.91, "E"), (3.91, 6.61, "S"),
+                                  (6.61, 7.98, "D"), (7.98, 39.95, "S")),
+                             42.59)
+        self.assertAlmostEqual(p.bois_sain_cm, 2.7 + 31.97)
+
+    def test_bois_sain_derriere_une_cavite(self) -> None:
+        # Décision 2026-12-24 : sans exception d'épaisseur ni de nature.
+        p = convertir_profil(segs((0, 1, "E"), (1, 6, "S"), (6, 16, "C"),
+                                  (16, 26, "S")), 30.0)
+        self.assertAlmostEqual(p.bois_sain_cm, 15.0)
+
+    def test_bois_sain_compte_jusqu_au_centre(self) -> None:
+        # Au-delà de la moelle, le forage est dans la paroi opposée.
+        p = convertir_profil(segs((0, 1, "E"), (1, 6, "S"), (6, 11, "D"),
+                                  (11, 36, "S")), 20.0)
+        self.assertAlmostEqual(p.bois_sain_cm, 5 + 10)
+        p = convertir_profil(segs((0, 1, "E"), (1, 6, "S"), (6, 26, "D"),
+                                  (26, 36, "S")), 20.0)
+        self.assertAlmostEqual(p.bois_sain_cm, 5)
+
+    def test_degradation_externe_et_defaut_interne(self) -> None:
+        # Arbre 344, sondage 1 : la paroi totale garde la dégradation
+        # externe, déduite ensuite par le diagnostic.
+        p = convertir_profil(segs((0, 2, "E"), (2, 12, "D"), (12, 24, "S"),
+                                  (24, 27, "D"), (27, 37, "S")), 40.0)
+        self.assertAlmostEqual(p.degradation_externe_cm, 10.0)
+        self.assertAlmostEqual(p.bois_sain_cm, 22.0 + 10.0)
 
     def test_cavite_et_degrade_meme_traitement(self) -> None:
         a = convertir_profil(segs((0, 2, "E"), (2, 16, "S"),
@@ -136,6 +175,43 @@ class ConvertirProfilTests(unittest.TestCase):
         p = convertir_profil(segs((0, 1, "E"), (1, 35, "S"),
                                   (35, 40, "D")), 20.0)
         self.assertEqual(p.bois_sain_cm, 20.0)
+
+
+class RecalculTests(unittest.TestCase):
+    """Missions importées avant la règle « tout le bois sain »."""
+
+    def _arbre(self) -> Arbre:
+        a = Arbre(numero_arbre="343")
+        b = a.brins[0]
+        b.rayon_tronc_cm, b.diametre_sous_ecorce_cm = 40.0, 80.0
+        profil = [SegmentProfil(0, 5, "sain", "S"),
+                  SegmentProfil(5, 6, "degrade", "D"),
+                  SegmentProfil(6, 36, "sain", "S")]
+        b.sondages = [
+            Sondage(grade=0, bois_sain_cm=5, bois_altere_cm=35,
+                    compartimentation="active", profil=profil,
+                    commentaire="Import\nÎlots de bois sain après la zone "
+                    "dégradée : dessinés plus tard, non comptés dans la PRBS"),
+            Sondage(grade=100, bois_sain_cm=5, bois_altere_cm=35),
+            Sondage(grade=200, bois_sain_cm=40, profil=[
+                SegmentProfil(0, 30, "sain", "S")])]
+        return a
+
+    def test_recalcul_et_releves_archives(self) -> None:
+        a = self._arbre()
+        a.campagnes = [Releve(date="01/01/2025", arbre=self._arbre())]
+        ch = Chantier()
+        ch.arbres = [a]
+        self.assertEqual(recalculer_bois_sain(ch), (2, ["343"]))
+        for x in (a, a.campagnes[0].arbre):
+            s = x.brins[0].sondages
+            self.assertEqual([t.bois_sain_cm for t in s], [35, 5, 40])
+            self.assertEqual(s[0].bois_altere_cm, 5)
+            self.assertEqual(s[0].compartimentation, "active")
+            self.assertIn("additionné", s[0].commentaire)
+            self.assertNotIn("non comptés", s[0].commentaire)
+        # Deuxième passage : plus rien à faire.
+        self.assertEqual(recalculer_bois_sain(ch), (0, []))
 
 
 class DirectionTests(unittest.TestCase):

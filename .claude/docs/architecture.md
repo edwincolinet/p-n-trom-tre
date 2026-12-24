@@ -222,10 +222,13 @@ rejoue le lecteur sur une vraie campagne, hors dépôt).
 - `convertir_profil(segments, rayon_local)` : segments contigus fusionnés ;
   seule l'analyse compte (Edwin 2026-12-17) : début non analysé = hors de l'arbre (`segments_analyses`), fin non analysée = non mesurée (`profondeur_analysee_cm`), trou au milieu = bloquant (`trous_analyse`) ; écorce de tête = écorce, sinon écorce de l'arbre et dégradation qui la comprend ;
   bois dégradé/cavité dès la surface ⟹ dégradation externe (`comprend_ecorce`
-  seulement s'il n'y a pas d'écorce) ; PRBS = la 1re plage saine contiguë
-  (paroi totale, profondeur de dégradation externe incluse) ; sain jusqu'au
+  seulement s'il n'y a pas d'écorce) ; PRBS = tout le bois sain additionné, jusqu'à R
+  (décision 2026-12-24 ; paroi totale, profondeur de dégradation externe incluse) ; sain jusqu'au
   bout du forage ⟹ PRBS = R (+ note « centre non atteint » si forage < R) ;
-  îlots sains intérieurs notés, pas comptés. Écrêté à R.
+  derrière un défaut, seul le bois analysé compte. Écrêté à R.
+- `recalculer_bois_sain(chantier)` : applique cette règle aux profils déjà
+  importés (≤ 4.3), relevés archivés compris ; menu Fichier, jamais
+  automatique.
 - `problemes_ligne` / `problemes_arbre` → (bloquants, avertissements) : nom
   suspect (« 59P1190 »), unité absente, direction absente ou hors des 16 non
   mappée, hauteur absente ou écart ≥ 5 cm (y compris avec un arbre existant),

@@ -1144,6 +1144,20 @@ TRANSLATIONS = {
         "locale della sua direzione."
     ),
     "Ø général sur écorce (cm)": "Ø generale con corteccia (cm)",
+    "Recalculer les sondages importés…": "Ricalcola i sondaggi importati…",
+    "Recalculer les sondages importés": "Ricalcola i sondaggi importati",
+    "Tous les sondages importés sont déjà à jour.":
+        "Tutti i sondaggi importati sono già aggiornati.",
+    (
+        "{n} sondage(s) à mettre à jour, arbre(s) : {arbres}.\n\nTout "
+        "le bois sain mesuré sera additionné, y compris derrière une "
+        "zone dégradée. La classe de ces arbres peut changer."
+    ): (
+        "{n} sondaggio/i da aggiornare, albero/i: {arbres}.\n\nTutto "
+        "il legno sano misurato verrà sommato, anche dietro una zona "
+        "degradata. La classe di questi alberi può cambiare."
+    ),
+    "{n} sondage(s) recalculé(s).": "{n} sondaggio/i ricalcolato/i.",
     "Importer des sondages (.rgp)…": "Importa sondaggi (.rgp)…",
     "Les directions saisies sont en :": "Le direzioni inserite sono in:",
     "Mesure": "Misura",

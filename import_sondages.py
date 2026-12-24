@@ -32,8 +32,12 @@ toutes les règles vivent ici, testées sans affichage :
   fait foi et l'écart est signalé.
 - Hauteurs : un arbre n'est importable que si ses sondages sont dans un
   même plan (écart < 5 cm, cf. `import_rgp.controler_hauteurs`).
-- PRBS en cas d'alternance : **paroi externe jusqu'au premier dégradé** ;
-  les îlots sains intérieurs ne comptent pas (notés dans le commentaire).
+- PRBS en cas d'alternance : **tout le bois sain du sondage additionné**,
+  de part et d'autre des zones dégradées ou des cavités, sans exception
+  d'épaisseur (décision 2026-12-24 — remplace « paroi externe jusqu'au
+  premier dégradé », où un défaut de 1 cm près de l'écorce suffisait à
+  classer l'arbre en rouge). Compté jusqu'au centre au plus ; derrière un
+  défaut, seul le bois analysé compte.
 - Dégradé dès l'écorce : **dégradation externe** limitée à cette seule
   direction (`DegradationExterne.direction_unique`, dessinée centrée) ;
   le sondage porte la paroi totale (convention du logiciel :
@@ -247,6 +251,16 @@ def resume_segments(segments: Sequence[Segment]) -> str:
 # Profil → sondage
 # ----------------------------------------------------------------------
 
+#: Note du commentaire quand du bois sain est compté derrière un défaut.
+NOTE_BOIS_SAIN_ADDITIONNE = (
+    "Bois sain additionné de part et d'autre des zones altérées : "
+    "{cm:.2f} cm comptés derrière la première")
+#: Note écrite par les versions ≤ 4.3 (PRBS arrêtée au premier défaut).
+_NOTE_ILOTS_NON_COMPTES = (
+    "Îlots de bois sain après la zone dégradée : "
+    "dessinés plus tard, non comptés dans la PRBS")
+
+
 @dataclass
 class ProfilConverti:
     """Ce qu'un profil devient dans le modèle actuel (une direction)."""
@@ -288,7 +302,7 @@ def convertir_profil(segments: Sequence[Segment],
     est retenue et une dégradation dès la surface comprend l'écorce.
 
     Suppose les libellés reconnus (`NON_RECONNU` est bloquant en amont) ;
-    un segment non reconnu arrête la paroi saine par prudence.
+    un segment non reconnu n'est jamais compté comme sain, par prudence.
     """
     segs = _fusionner(segments_analyses(segments))
     notes: List[str] = []
@@ -330,11 +344,16 @@ def convertir_profil(segments: Sequence[Segment],
         sain_fin = bois[j][1]
         j += 1
     reste = bois[j:]
-    if reste and any(n == SAIN for _d, _f, n in reste[1:]):
-        notes.append("Îlots de bois sain après la zone dégradée : "
-                     "dessinés plus tard, non comptés dans la PRBS")
+    # Bois sain derrière une altération, jusqu'au centre au plus (au-delà,
+    # le forage traverse la paroi opposée).
+    limite = R if R > 0 else float("inf")
+    derriere = sum(max(0.0, min(f, limite) - d)
+                   for d, f, n in reste if n == SAIN)
+    if derriere > 0:
+        notes.append(NOTE_BOIS_SAIN_ADDITIONNE.format(cm=derriere))
 
-    # 4. Fin de la paroi : arrêtée par une altération, ou forage épuisé.
+    # 4. Total : paroi externe + bois sain derrière les altérations, ou
+    #    forage épuisé sans altération.
     if not reste and sain_fin > pos:
         if R > 0 and sain_fin < R - _JOINT_CM:
             notes.append(f"Centre non atteint ({sain_fin:.2f} cm de bois "
@@ -342,7 +361,7 @@ def convertir_profil(segments: Sequence[Segment],
                          "altération détectée")
         paroi = R if R > 0 else sain_fin
     else:
-        paroi = sain_fin
+        paroi = min(sain_fin, limite) + derriere
     if R > 0:
         paroi = min(paroi, R)
     # Sans écorce mesurée, la dégradation part de la surface de l'arbre :
@@ -655,6 +674,52 @@ def _ecrire_arbre(arbre: Arbre, lignes: Sequence[LigneImport],
     brin.renumeroter_sondages()
     brin.degradations_externes.sort(key=lambda dg: dg.grade_debut)
     brin.renumeroter_degradations()
+
+
+def _recalculer_brin(brin: Brin) -> int:
+    n = 0
+    for s in brin.sondages:
+        if not s.profil:
+            continue
+        r_loc = brin.rayon_a_grade(s.grade)
+        if r_loc <= 0:
+            continue
+        p = convertir_profil(
+            [Segment(sg.debut_cm, sg.fin_cm, sg.nature, sg.libelle)
+             for sg in s.profil], r_loc, brin.ep_a_grade(s.grade))
+        note = next((x for x in p.notes if x.startswith(
+            NOTE_BOIS_SAIN_ADDITIONNE.split(" : ")[0])), None)
+        # Sans bois sain derrière un défaut, la règle n'a rien changé.
+        if note is None or p.bois_sain_cm <= s.bois_sain_cm + 0.01:
+            continue
+        s.bois_sain_cm = p.bois_sain_cm
+        s.bois_altere_cm = max(0.0, r_loc - p.bois_sain_cm)
+        if _NOTE_ILOTS_NON_COMPTES in s.commentaire:
+            s.commentaire = s.commentaire.replace(
+                _NOTE_ILOTS_NON_COMPTES, note)
+        else:
+            s.commentaire = "\n".join(
+                x for x in (s.commentaire, note) if x)
+        n += 1
+    return n
+
+
+def recalculer_bois_sain(chantier: Chantier) -> Tuple[int, List[str]]:
+    """Applique la règle « tout le bois sain additionné » aux sondages déjà
+    importés, depuis leur profil conservé (missions des versions ≤ 4.3).
+    Les relevés archivés suivent, sinon l'évolution comparerait deux règles.
+    Une PRBS retapée à la main n'a plus de profil : jamais touchée.
+
+    ``(nombre de sondages modifiés, n° des arbres concernés)``."""
+    total, arbres = 0, []
+    for a in chantier.arbres:
+        n = sum(_recalculer_brin(b)
+                for x in [a, *(r.arbre for r in a.campagnes)]
+                for b in x.brins)
+        if n:
+            total += n
+            arbres.append(a.numero_arbre)
+    return total, arbres
 
 
 def _mediane(valeurs: List[float]) -> float:

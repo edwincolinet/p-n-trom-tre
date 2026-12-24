@@ -3,6 +3,17 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
+## À venir
+
+- **Sondages importés (.rgp) : tout le bois sain compte dans le t/R.** La
+  PRBS s'arrêtait à la première dégradation : un défaut de 1 cm près de
+  l'écorce classait l'arbre en rouge. Elle additionne désormais tout le bois
+  sain mesuré par le sondage, jusqu'au centre, y compris derrière une zone
+  dégradée ou une cavité. La saisie manuelle ne change pas.
+- **Fichier → « Recalculer les sondages importés… »** applique cette règle
+  aux missions déjà importées (relevés archivés compris), après
+  confirmation ; annulable avec Ctrl+Z.
+
 ## 4.3.0 — 2026-12-17 (courbes importées : évolution, dessin près de l'écorce, seule l'analyse compte)
 
 ### Évolution (ré-inspection)
