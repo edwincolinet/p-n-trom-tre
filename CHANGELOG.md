@@ -3,9 +3,7 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## À venir
-
-## À venir
+## 4.4.0 — 2026-12-24 (tout le bois sain des sondages importés, t/R au rayon local, case « Douteux » retirée)
 
 - **Case « Douteux (~) » retirée** de l'onglet Sondages et de la fenêtre
   d'édition d'un sondage : simple marquage, sans effet sur le t/R, la classe
