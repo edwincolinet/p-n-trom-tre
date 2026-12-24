@@ -662,24 +662,6 @@ TRANSLATIONS = {
         "(a trunk is never perfectly cylindrical). Leave empty "
         "to use the general diameter from the Identification tab.",
 
-    "Sondage incertain (angle de mèche, pression, accès difficile…). "
-    "Reste compté dans le diagnostic, mais préfixé « ~ » dans les "
-    "exports (PDF, XLSX, CSV) pour signaler la mesure comme moins "
-    "fiable.":
-        "Uncertain sounding (drill angle, pressure, difficult access…). "
-        "Still counted in the diagnosis, but prefixed with « ~ » in "
-        "exports (PDF, XLSX, CSV) to flag the measurement as less "
-        "reliable.",
-
-    "Case « Douteux (~) » : marque un sondage incertain (angle de "
-    "mèche, pression, accès difficile…). La valeur reste comptée "
-    "dans le diagnostic, mais est préfixée « ~ » dans les exports "
-    "(PDF, XLSX, CSV) pour signaler la mesure comme moins fiable.":
-        "« Uncertain (~) » checkbox: marks a sounding as uncertain (drill "
-        "angle, pressure, difficult access…). The value stays counted in "
-        "the diagnosis, but is prefixed with « ~ » in exports (PDF, XLSX, "
-        "CSV) to flag it.",
-
     "Double-cliquez pour le détail (commentaire, grade)":
         "Double-click for details (comment, grade)",
 
@@ -853,8 +835,6 @@ TRANSLATIONS = {
     'Export PDF annulé — aucun fichier écrit.': 'PDF export cancelled — no file written.',
     "Le fichier a été déplacé ou supprimé.": "The file has been moved or deleted.",
 
-    "Douteux (~)":                        "Uncertain (~)",
-    "Sondage incertain (mesure douteuse)": "Uncertain sounding (doubtful reading)",
 
     "Enregistrer comme modèle…":          "Save as template…",
     "Nouvelle mission depuis un modèle…": "New project from template…",
@@ -1162,6 +1142,20 @@ TRANSLATIONS = {
         " of its direction."
     ),
     "Ø général sur écorce (cm)": "Overall Ø over bark (cm)",
+    "Recalculer les sondages importés…": "Recalculate imported drillings…",
+    "Recalculer les sondages importés": "Recalculate imported drillings",
+    "Tous les sondages importés sont déjà à jour.":
+        "All imported drillings are already up to date.",
+    (
+        "{n} sondage(s) à mettre à jour, arbre(s) : {arbres}.\n\nTout "
+        "le bois sain mesuré sera additionné, y compris derrière une "
+        "zone dégradée. La classe de ces arbres peut changer."
+    ): (
+        "{n} drilling(s) to update, tree(s): {arbres}.\n\nAll measured "
+        "sound wood will be added up, including behind a decayed zone. "
+        "The class of these trees may change."
+    ),
+    "{n} sondage(s) recalculé(s).": "{n} drilling(s) recalculated.",
     "Importer des sondages (.rgp)…": "Import drillings (.rgp)…",
     "Les directions saisies sont en :": "Entered directions are in:",
     "Mesure": "Measurement",

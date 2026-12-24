@@ -636,24 +636,6 @@ TRANSLATIONS = {
         "(un tronco non è mai perfettamente cilindrico). Lasciare vuoto "
         "per usare il diametro generale della scheda Identificazione.",
 
-    "Sondage incertain (angle de mèche, pression, accès difficile…). "
-    "Reste compté dans le diagnostic, mais préfixé « ~ » dans les "
-    "exports (PDF, XLSX, CSV) pour signaler la mesure comme moins "
-    "fiable.":
-        "Sondaggio incerto (angolo di sonda, pressione, accesso "
-        "difficile…). Resta conteggiato nella diagnosi, ma preceduto da "
-        "« ~ » negli export (PDF, XLSX, CSV) per segnalare la misura come "
-        "meno affidabile.",
-
-    "Case « Douteux (~) » : marque un sondage incertain (angle de "
-    "mèche, pression, accès difficile…). La valeur reste comptée "
-    "dans le diagnostic, mais est préfixée « ~ » dans les exports "
-    "(PDF, XLSX, CSV) pour signaler la mesure comme moins fiable.":
-        "Casella « Incerto (~) »: segna un sondaggio come incerto (angolo "
-        "di sonda, pressione, accesso difficile…). Il valore resta "
-        "conteggiato nella diagnosi, ma è preceduto da « ~ » negli "
-        "export (PDF, XLSX, CSV) per segnalarlo.",
-
     "Double-cliquez pour le détail (commentaire, grade)":
         "Doppio clic per i dettagli (commento, grado)",
 
@@ -823,8 +805,6 @@ TRANSLATIONS = {
     'Export PDF annulé — aucun fichier écrit.': 'Esportazione PDF annullata — nessun file scritto.',
     "Le fichier a été déplacé ou supprimé.": "Il file è stato spostato o eliminato.",
 
-    "Douteux (~)":                        "Incerto (~)",
-    "Sondage incertain (mesure douteuse)": "Sondaggio incerto (misura dubbia)",
 
     "Enregistrer comme modèle…":          "Salva come modello…",
     "Nouvelle mission depuis un modèle…": "Nuovo progetto da modello…",
@@ -1144,6 +1124,20 @@ TRANSLATIONS = {
         "locale della sua direzione."
     ),
     "Ø général sur écorce (cm)": "Ø generale con corteccia (cm)",
+    "Recalculer les sondages importés…": "Ricalcola i sondaggi importati…",
+    "Recalculer les sondages importés": "Ricalcola i sondaggi importati",
+    "Tous les sondages importés sont déjà à jour.":
+        "Tutti i sondaggi importati sono già aggiornati.",
+    (
+        "{n} sondage(s) à mettre à jour, arbre(s) : {arbres}.\n\nTout "
+        "le bois sain mesuré sera additionné, y compris derrière une "
+        "zone dégradée. La classe de ces arbres peut changer."
+    ): (
+        "{n} sondaggio/i da aggiornare, albero/i: {arbres}.\n\nTutto "
+        "il legno sano misurato verrà sommato, anche dietro una zona "
+        "degradata. La classe di questi alberi può cambiare."
+    ),
+    "{n} sondage(s) recalculé(s).": "{n} sondaggio/i ricalcolato/i.",
     "Importer des sondages (.rgp)…": "Importa sondaggi (.rgp)…",
     "Les directions saisies sont en :": "Le direzioni inserite sono in:",
     "Mesure": "Misura",

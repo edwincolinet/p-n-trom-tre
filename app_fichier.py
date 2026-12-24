@@ -19,6 +19,7 @@ fournit `_RECOVERY_PATH`.
 
 from __future__ import annotations
 
+import copy
 import logging
 import tkinter as tk
 from contextlib import AbstractContextManager
@@ -618,6 +619,32 @@ class FichierMixin(_MixinBase):
             "complété(s).").format(s=rapport.nb_sondages,
                                    c=len(rapport.arbres_crees),
                                    m=len(rapport.arbres_completes)))
+
+    def action_recalculer_bois_sain(self) -> None:
+        """Sondages importés par une version ≤ 4.3 : recalcule leur bois sain
+        (total du sondage) depuis le profil conservé. Jamais automatique :
+        la classe d'un arbre déjà rendu au client peut changer."""
+        from import_sondages import recalculer_bois_sain
+
+        titre = _("Recalculer les sondages importés")
+        # Essai sur une copie : on annonce les arbres avant d'écrire.
+        n, arbres = recalculer_bois_sain(copy.deepcopy(self.chantier))
+        if not n:
+            messagebox.showinfo(titre, _(
+                "Tous les sondages importés sont déjà à jour."))
+            return
+        if not messagebox.askyesno(titre, _(
+                "{n} sondage(s) à mettre à jour, arbre(s) : {arbres}.\n\n"
+                "Tout le bois sain mesuré sera additionné, y compris derrière "
+                "une zone dégradée. La classe de ces arbres peut changer."
+                ).format(n=n, arbres=", ".join(arbres))):
+            return
+        avant = chantier_to_dict(self.chantier)
+        recalculer_bois_sain(self.chantier)
+        self.push_undo_snapshot(avant)
+        self._refresh_tree_arbres()
+        self._load_arbre_to_ui()
+        self.set_status(_("{n} sondage(s) recalculé(s).").format(n=n))
 
     def _apres_changement_historique(self) -> None:
         with self._suspend_sync_block():
