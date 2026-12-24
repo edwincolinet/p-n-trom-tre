@@ -3,13 +3,20 @@
 La version applicative vit dans `penetrometre.__version__` (affichée
 dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.CORRECTIF`.
 
-## Non publié
+## À venir
 
 - **Case « Douteux (~) » retirée** de l'onglet Sondages et de la fenêtre
   d'édition d'un sondage : simple marquage, sans effet sur le t/R, la classe
   ni le dessin. Les exports (PDF, XLSX, HTML, CSV) ne préfixent plus le n° de
   sondage d'un « ~ ». Les missions existantes s'ouvrent normalement (la clé
   `incertain` du JSON est ignorée) ; le marquage déjà saisi est perdu.
+- **t/R supérieurs à 100 % corrigés** : la fiche PDF, le CSV des sondages et
+  le tableau de l'onglet Diagnostic divisaient la PRBS de chaque sondage par
+  le rayon général de l'arbre au lieu du rayon local de la direction. Une
+  direction saine jusqu'au centre pouvait afficher 101 %, et la classe d'un
+  sondage proche d'un seuil pouvait être fausse. Ces trois sorties donnent
+  désormais les mêmes t/R que les tableaux Excel, ODS et HTML. Le t/R minimal
+  et la classe de l'arbre étaient déjà justes et ne changent pas.
 
 ## 4.3.0 — 2026-12-17 (courbes importées : évolution, dessin près de l'écorce, seule l'analyse compte)
 

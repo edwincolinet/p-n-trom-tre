@@ -34,6 +34,7 @@ from diagnostic import (
     degradation_externe_par_grade,
     mission_completeness_warnings,
     mission_synthesis_rows,
+    ratio_tR_par_grade,
 )
 from dialogs import ProgressDialog
 from export import (
@@ -589,6 +590,8 @@ def export_csv_mission(parent: tk.Misc, chantier: Chantier) -> None:
                     R = b.rayon_tronc_cm
                     # Rayon ET dégradations externes sont propres au brin.
                     deg_ext_par_grade = degradation_externe_par_grade(b)
+                    # t/R au rayon LOCAL de chaque direction.
+                    ratios = ratio_tR_par_grade(b)
                     # Repli sur l'indice si `label` est vide (cf.
                     # `model.label_brin`).
                     label = (b.label or label_brin(i)) if multi else ""
@@ -598,7 +601,7 @@ def export_csv_mission(parent: tk.Misc, chantier: Chantier) -> None:
                                  if s.grade in GRADES else 0)
                         deg_ext = deg_ext_par_grade[idx_g]
                         prbs_adj = max(0.0, s.prbs_cm - deg_ext)
-                        ratio_adj = prbs_adj / R if R > 0 else 0.0
+                        ratio_adj = ratios[idx_g]
                         tR_pct = f"{100*ratio_adj:.1f}"
                         # Le port reste une donnée du genet.
                         classe = classer_prbs(ratio_adj, a.port_arbre)

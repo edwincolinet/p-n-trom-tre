@@ -33,6 +33,7 @@ from diagnostic import (
     FUSION_WARN_TEXT,
     degradation_externe_par_grade,
     genet_summary_tagged,
+    ratio_tR_par_grade,
     sondage_non_concluant,
 )
 from dialogs import ask_date
@@ -527,10 +528,11 @@ class DiagnosticPane(ttk.Frame):
             multi = len(a.brins) > 1
             port = a.port_arbre
             for b in a.brins:
-                R = b.rayon_tronc_cm
-                if R <= 0:
+                if b.rayon_tronc_cm <= 0:
                     continue
                 deg_ext_par_grade = degradation_externe_par_grade(b)
+                # t/R au rayon LOCAL de chaque direction.
+                ratios = ratio_tR_par_grade(b)
                 for s in b.sondages:
                     direction = DIRECTION_LABELS.get(s.grade, "")
                     if not direction and s.grade in GRADES:
@@ -546,7 +548,7 @@ class DiagnosticPane(ttk.Frame):
                                  if s.grade in GRADES else 0)
                     deg_ext = deg_ext_par_grade[idx_grade]
                     prbs_adj = max(0.0, s.prbs_cm - deg_ext)
-                    ratio = prbs_adj / R if R > 0 else 0.0
+                    ratio = ratios[idx_grade]
                     if sondage_non_concluant(b, s, port):
                         classe = CLASSE_NON_CONCLUANT
                         tag = "non_concluant"
