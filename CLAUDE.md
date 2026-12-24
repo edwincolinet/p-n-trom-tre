@@ -239,6 +239,10 @@ penetrometre.py  (Tk + main) ← undo.py
   diagnostic** ; champs omis du JSON quand vides (`persistence._sans_profil_vide`
   ⟹ une mission sans import s'écrit comme avant). PRBS retapée avec une autre
   valeur (grille au focus-out, dialogue) ⟹ `oublier_profil()`.
+  **PRBS d'un profil = tout le bois sain additionné** jusqu'au centre, même
+  derrière un dégradé épais ou une cavité (`convertir_profil`, décision
+  2026-12-24 ; avant : arrêt au premier défaut). Missions antérieures :
+  Fichier → « Recalculer les sondages importés… » (`recalculer_bois_sain`).
   **Dessin** (étape 4) : `diagnostic.profil_render_data` (source unique Tk/PIL)
   → bande liserée le long de la direction, couleur par nature
   (`palette.COULEUR_NATURE_PROFIL` ; cavité = `COLOR_CAVITE`, distincte du

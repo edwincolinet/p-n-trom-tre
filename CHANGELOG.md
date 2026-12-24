@@ -5,6 +5,8 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
 
 ## À venir
 
+## À venir
+
 - **Case « Douteux (~) » retirée** de l'onglet Sondages et de la fenêtre
   d'édition d'un sondage : simple marquage, sans effet sur le t/R, la classe
   ni le dessin. Les exports (PDF, XLSX, HTML, CSV) ne préfixent plus le n° de
@@ -17,6 +19,14 @@ dans « À propos » et journalisée au démarrage). Format : `MAJEUR.MINEUR.COR
   sondage proche d'un seuil pouvait être fausse. Ces trois sorties donnent
   désormais les mêmes t/R que les tableaux Excel, ODS et HTML. Le t/R minimal
   et la classe de l'arbre étaient déjà justes et ne changent pas.
+- **Sondages importés (.rgp) : tout le bois sain compte dans le t/R.** La
+  PRBS s'arrêtait à la première dégradation : un défaut de 1 cm près de
+  l'écorce classait l'arbre en rouge. Elle additionne désormais tout le bois
+  sain mesuré par le sondage, jusqu'au centre, y compris derrière une zone
+  dégradée ou une cavité. La saisie manuelle ne change pas.
+- **Fichier → « Recalculer les sondages importés… »** applique cette règle
+  aux missions déjà importées (relevés archivés compris), après
+  confirmation ; annulable avec Ctrl+Z.
 
 ## 4.3.0 — 2026-12-17 (courbes importées : évolution, dessin près de l'écorce, seule l'analyse compte)
 

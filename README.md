@@ -483,8 +483,9 @@ les doublons sont écartés. Un **dialogue de vérification** (unité des
 directions, direction ramenée sur l'une des 16, hauteur, Ø sur écorce, nom
 suspect) précède l'écriture ; un arbre dont les sondages ne sont pas dans un
 même plan (écart de hauteur ≥ 5 cm) n'est pas importé. L'import est annulable
-(Ctrl+Z). Règles : PRBS = bois sain depuis l'écorce jusqu'à la première
-altération ; bois dégradé dès l'écorce = dégradation externe sur cette seule
+(Ctrl+Z). Règles : PRBS = tout le bois sain du sondage additionné, jusqu'au
+centre, même derrière une zone altérée (missions des versions ≤ 4.3 :
+**Fichier → Recalculer les sondages importés…**) ; bois dégradé dès l'écorce = dégradation externe sur cette seule
 direction. Le profil du forage est conservé et dessiné (case « Détail des
 sondages importés ») ; un forage arrêté dans le bois sain avant le centre,
 dont la paroi forée est sous le seuil vert, est « non concluant » (non

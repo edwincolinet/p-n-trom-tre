@@ -1142,6 +1142,20 @@ TRANSLATIONS = {
         " of its direction."
     ),
     "Ø général sur écorce (cm)": "Overall Ø over bark (cm)",
+    "Recalculer les sondages importés…": "Recalculate imported drillings…",
+    "Recalculer les sondages importés": "Recalculate imported drillings",
+    "Tous les sondages importés sont déjà à jour.":
+        "All imported drillings are already up to date.",
+    (
+        "{n} sondage(s) à mettre à jour, arbre(s) : {arbres}.\n\nTout "
+        "le bois sain mesuré sera additionné, y compris derrière une "
+        "zone dégradée. La classe de ces arbres peut changer."
+    ): (
+        "{n} drilling(s) to update, tree(s): {arbres}.\n\nAll measured "
+        "sound wood will be added up, including behind a decayed zone. "
+        "The class of these trees may change."
+    ),
+    "{n} sondage(s) recalculé(s).": "{n} drilling(s) recalculated.",
     "Importer des sondages (.rgp)…": "Import drillings (.rgp)…",
     "Les directions saisies sont en :": "Entered directions are in:",
     "Mesure": "Measurement",
